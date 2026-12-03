@@ -68,7 +68,15 @@ contract HazardEpochController is Ownable {
         breachRecorder = msg.sender;
     }
 
-    receive() external payable {} // HBAR held for CCIP fees
+    event FeesFunded(address from, uint256 amount);
+
+    receive() external payable {}
+
+    /// @notice Explicit HBAR top-up for CCIP fees and the scheduled call's gas (this contract is the schedule payer).
+    ///         Hedera does not run receive() on native HBAR transfers, so use this.
+    function fundFees() external payable {
+        emit FeesFunded(msg.sender, msg.value);
+    }
 
     // ---------------------------------------------------------------- admin
 
