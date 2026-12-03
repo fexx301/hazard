@@ -127,16 +127,24 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
     event JuniorPremiumClaimed(bytes32 indexed agentId, uint32 indexed epochId, address operator, uint256 amount);
     event SeniorYieldCrystallised(bytes32 indexed agentId, uint32 indexed epochId, uint256 amount);
 
-    constructor(IPoolManager poolManager_, IERC20 collateral_, address ccipRouter_, uint64 hederaSelector_, address sepoliaBnM_)
+    /// @param owner_ explicit, because under CREATE2 the deployer factory would otherwise be msg.sender
+    constructor(
+        IPoolManager poolManager_,
+        IERC20 collateral_,
+        address ccipRouter_,
+        uint64 hederaSelector_,
+        address sepoliaBnM_,
+        address owner_
+    )
         HazardSettlementReceiver(ccipRouter_, hederaSelector_, sepoliaBnM_)
         EIP712("HazardHook", "1")
-        Ownable(msg.sender)
+        Ownable(owner_)
     {
         poolManager = poolManager_;
         collateral = collateral_;
         breach = new BreachToken();
         coverRouter = new HazardCoverRouter(poolManager_);
-        watchAttester = msg.sender;
+        watchAttester = owner_;
         Hooks.validateHookPermissions(IHooks(address(this)), getHookPermissions());
     }
 

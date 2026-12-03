@@ -57,7 +57,7 @@ contract HazardHookTest is Test {
         );
         deployCodeTo(
             "HazardHook.sol:HazardHook",
-            abi.encode(IPoolManager(address(manager)), IERC20(address(usd)), router, HEDERA, address(bnm)),
+            abi.encode(IPoolManager(address(manager)), IERC20(address(usd)), router, HEDERA, address(bnm), address(this)),
             flagged
         );
         hook = HazardHook(flagged);
