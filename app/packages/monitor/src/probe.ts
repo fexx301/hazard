@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const MONITOR_DATA_DIR = path.resolve(__dirname, '../data');
+export const MONITOR_DATA_DIR = process.env.HAZARD_MONITOR_DATA_DIR ?? path.resolve(__dirname, '../data');
 export const ENDPOINTS_MANIFEST_PATH = path.join(MONITOR_DATA_DIR, 'endpoints-165.json');
 export const TELEMETRY_LATEST_PATH = path.join(MONITOR_DATA_DIR, 'telemetry-latest.json');
 export const TELEMETRY_HISTORY_PATH = path.join(MONITOR_DATA_DIR, 'telemetry-history.jsonl');

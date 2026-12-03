@@ -22,7 +22,7 @@ HOOK = E.HOOK
 HZUSD = "0xB8B3fF0c118931BC821615838586ba43FC2a55fF"
 VERIFIER = "0x52D449bedFd5B0a1Ce68300c25d653033799070A"
 CONTROLLER = "0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC"
-ORACLE_URL = "https://stellar-doable-each.ngrok-free.dev/oracle/v1/quote?pair=HBAR-SAUCE"
+ORACLE_URL = "https://hazard-cds.fly.dev/oracle/v1/quote?pair=HBAR-SAUCE"
 EPOCH_HOURS = 8  # long enough that HIP-1215 can't settle the week clean in the middle of a rehearsal
 CONTROLLER_MIN_HBAR = 25
 

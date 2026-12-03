@@ -168,7 +168,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
     },
   ];
 
-  const ACTIVITY_FILE = path.join(__dirname, '../data/activity.json');
+  const ACTIVITY_FILE = path.join(process.env.HAZARD_DATA_DIR ?? path.join(__dirname, '../data'), 'activity.json');
   try {
     const saved = JSON.parse(fs.readFileSync(ACTIVITY_FILE, 'utf8'));
     if (Array.isArray(saved) && saved.length) activity.splice(0, activity.length, ...saved);

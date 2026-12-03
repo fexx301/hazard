@@ -78,12 +78,12 @@
     }
   },
   "services": {
-    "publicBaseUrl": "https://stellar-doable-each.ngrok-free.dev",
-    "ensGatewayUrl": "https://stellar-doable-each.ngrok-free.dev/ens/{sender}/{data}.json",
+    "publicBaseUrl": "https://hazard-cds.fly.dev",
+    "ensGatewayUrl": "https://hazard-cds.fly.dev/ens/{sender}/{data}.json",
     "ensGatewaySigner": "0xBD4C008444770495196127F9e6564B0Cd8785921",
-    "oracleUrl": "https://stellar-doable-each.ngrok-free.dev/oracle/v1/quote?pair=HBAR-SAUCE",
-    "apiUrl": "https://stellar-doable-each.ngrok-free.dev/api",
-    "webUrl": "https://stellar-doable-each.ngrok-free.dev"
+    "oracleUrl": "https://hazard-cds.fly.dev/oracle/v1/quote?pair=HBAR-SAUCE",
+    "apiUrl": "https://hazard-cds.fly.dev/api",
+    "webUrl": "https://hazard-cds.fly.dev"
   },
   "attackLab": {
     "note": "Persistent live fixtures on the real HazardHook. Attack Lab #2-#4 are eth_calls against these; nothing is simulated.",
