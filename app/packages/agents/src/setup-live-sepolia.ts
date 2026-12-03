@@ -1,3 +1,4 @@
+import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ethers } from 'ethers';
@@ -200,41 +201,49 @@ async function main() {
 
   console.log('=== 6. Generating ENSIP-28 signed account consents & ENSIP-31 payment preferences for Opus ===');
   const issuedAt = new Date().toISOString();
+  // ENSIP-28 (data records): accounts[<chainId>] + accounts[<chainId>][<lowercase account>] = abi.encode(expiresAt, sig),
+  // sig = EIP-712 Consent{node, accountChainId, account, expiresAt}, domain "ENS Name Owned Accounts" v1 on Sepolia.
+  // ENSIP-31 (data record): payment-preference = concatenated ERC-7930 addresses (here: USDC 0.0.429274 on chain 296).
+  // The records themselves are written on-chain by contracts/script/ens_setup.py (ensip28 / ensip31 steps).
+  const CONSENT_EXPIRES = 1827878400n; // 2027-12-03
+  const ENSIP31_HEDERA_USDC = '0x00010000020128140000000000000000000000000000000000068cda';
   const makeConsent = async (ensName: string, signer: ethers.Wallet, hederaAccountId: string) => {
-    const caip10Sepolia = `eip155:11155111:${signer.address}`;
-    const caip10Hedera = `eip155:296:${signer.address}`;
-    const statement = `I authorize ${ensName} to link account ${caip10Sepolia} and Hedera ${hederaAccountId} (${caip10Hedera}) under ENSIP-28.`;
-    const signature = await signer.signMessage(statement);
+    const node = ethers.namehash(ensName);
+    const proofs: Record<string, string> = {};
+    for (const chainId of [296, 11155111]) {
+      const sig = await signer.signTypedData(
+        { name: 'ENS Name Owned Accounts', version: '1', chainId: 11155111 },
+        {
+          Consent: [
+            { name: 'node', type: 'bytes32' },
+            { name: 'accountChainId', type: 'uint256' },
+            { name: 'account', type: 'address' },
+            { name: 'expiresAt', type: 'uint256' },
+          ],
+        },
+        { node, accountChainId: chainId, account: signer.address, expiresAt: CONSENT_EXPIRES },
+      );
+      proofs[`accounts[${chainId}][${signer.address.toLowerCase()}]`] = ethers.AbiCoder.defaultAbiCoder().encode(
+        ['uint256', 'bytes'],
+        [CONSENT_EXPIRES, sig],
+      );
+    }
     return {
       ensName,
       evmAddress: signer.address,
       hederaAccountId,
-      ensip28: {
-        key: `accounts[${caip10Hedera}]`,
-        sepoliaKey: `accounts[${caip10Sepolia}]`,
-        statement,
-        issuedAt,
-        signature,
-      },
-      ensip31: {
-        key: 'payment-preference',
-        value: JSON.stringify({
-          v: 1,
-          network: 'hedera:testnet',
-          asset: '0.0.429274',
-          symbol: 'USDC',
-          payTo: hederaAccountId,
-          evmAddress: signer.address,
-          facilitator: 'https://api.testnet.blocky402.com',
-          defaultAmountAtomic: '10000',
-        }),
-      },
+      ensip28: { chains: [296, 11155111], expiresAt: Number(CONSENT_EXPIRES), proofs },
+      ensip31: { key: 'payment-preference', valueHex: ENSIP31_HEDERA_USDC, meaning: 'USDC 0.0.429274 on Hedera Testnet (eip155:296)' },
     };
   };
 
   const agentData = {
     generatedAt: issuedAt,
-    gatewaySignerAddress: w1.address,
+    // dedicated gateway key (~/.config/hazard/gateway.env), never an operator/desk wallet
+    gatewaySignerAddress:
+      (fs.existsSync(path.join(os.homedir(), '.config/hazard/gateway.env'))
+        ? fs.readFileSync(path.join(os.homedir(), '.config/hazard/gateway.env'), 'utf8').match(/ENS_GATEWAY_SIGNER_ADDRESS=(0x[0-9a-fA-F]{40})/)?.[1]
+        : undefined) ?? 'unset',
     oracleQuoteUrl,
     discoverySetTextTxs: txLog,
     selfRatingProof: { blocked: selfRatingBlocked, error: selfRatingError },

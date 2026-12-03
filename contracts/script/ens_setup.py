@@ -198,6 +198,101 @@ def step_prune(s, breached="price-oracle", successor="price-oracle-v2"):
     print(f"pruned {old['name']} -> {new_name}")
 
 
+# ENSIP-31: concatenated ERC-7930 addresses; one entry = Circle USDC (HTS 0.0.429274 = 0x...068cda) on Hedera Testnet (296)
+ENSIP31_HEDERA_USDC = "0x00010000020128140000000000000000000000000000000000068cda"
+HCS_TOPIC = "0.0.11716623"
+
+
+def step_ensip31(s):
+    """ENSIP-31 payment preference (protocol-locked: TERM_DRIFT_TX is judged against it) + HCS topic record."""
+    pr = s["permissionedResolver"]
+    for label, info in s["subnames"].items():
+        done = info.setdefault("records", [])
+        if "payment-preference" not in done:
+            send(pr, "setData(bytes32,string,bytes)", info["node"], "payment-preference", ENSIP31_HEDERA_USDC)
+            done.append("payment-preference")
+            save(s)
+        if "agent.risk.hcs_topic" not in done:
+            send(pr, "setText(bytes32,string,string)", info["node"], "agent.risk.hcs_topic", HCS_TOPIC)
+            done.append("agent.risk.hcs_topic")
+            save(s)
+
+
+DESK_KEYS = {"price-oracle": "OPERATOR", "buyer": "BUYER_LP", "hunter": "HUNTER"}
+ACCOUNT_CHAINS = [296, 11155111]  # each desk wallet is the same EVM address on Hedera Testnet and Sepolia
+CONSENT_EXPIRES = 1827878400  # 2027-12-03, inside ENSIP-28's two-year limit
+
+
+def _desk_key(role):
+    for line in (Path.home() / ".config/hazard/desks.env").read_text().splitlines():
+        if line.startswith(f"{role}_PRIVATE_KEY="):
+            return line.split("=", 1)[1].strip()
+    raise SystemExit(f"{role} key missing")
+
+
+def _consent_sig(node, chain_id, account, key):
+    """ENSIP-28 EIP-712 Consent, domain {name: "ENS Name Owned Accounts", version: "1", chainId: 11155111} (no verifyingContract)."""
+    typed = {
+        "types": {
+            "EIP712Domain": [{"name": "name", "type": "string"}, {"name": "version", "type": "string"}, {"name": "chainId", "type": "uint256"}],
+            "Consent": [{"name": "node", "type": "bytes32"}, {"name": "accountChainId", "type": "uint256"},
+                        {"name": "account", "type": "address"}, {"name": "expiresAt", "type": "uint256"}],
+        },
+        "primaryType": "Consent",
+        "domain": {"name": "ENS Name Owned Accounts", "version": "1", "chainId": 11155111},
+        "message": {"node": node, "accountChainId": chain_id, "account": account, "expiresAt": CONSENT_EXPIRES},
+    }
+    r = subprocess.run(["cast", "wallet", "sign", "--data", json.dumps(typed), "--private-key", key], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit("sign failed: " + r.stderr[:200].replace(key, "<key>"))
+    return r.stdout.strip()
+
+
+def step_ensip28(s):
+    """ENSIP-28 owned accounts: accounts-chains, accounts[<chain>], and EIP-712 consent proofs signed by each desk wallet."""
+    pr = s["permissionedResolver"]
+    for label, role in DESK_KEYS.items():
+        info = s["subnames"][label]
+        done = info.setdefault("records", [])
+        if "ensip28" in done:
+            continue
+        key = _desk_key(role)
+        account = cast("wallet", "address", "--private-key", key)
+        lower = account.lower()
+        send(pr, "setData(bytes32,string,bytes)", info["node"], "accounts-chains", cast("abi-encode", "f(uint256,uint256)", *map(str, ACCOUNT_CHAINS)))
+        for chain in ACCOUNT_CHAINS:
+            send(pr, "setData(bytes32,string,bytes)", info["node"], f"accounts[{chain}]", cast("abi-encode", "f(address)", account))
+            sig = _consent_sig(info["node"], chain, account, key)
+            _verify_consent(info["node"], chain, account, sig)  # recover with ethers before writing anything
+            send(pr, "setData(bytes32,string,bytes)", info["node"], f"accounts[{chain}][{lower}]",
+                 cast("abi-encode", "f(uint256,bytes)", str(CONSENT_EXPIRES), sig))
+        done.append("ensip28")
+        save(s)
+
+
+def _verify_consent(node, chain, account, sig):
+    js = ("const {ethers}=require('ethers');const [n,c,a,e,sig]=process.argv.slice(1);"
+          "const r=ethers.verifyTypedData({name:'ENS Name Owned Accounts',version:'1',chainId:11155111},"
+          "{Consent:[{name:'node',type:'bytes32'},{name:'accountChainId',type:'uint256'},{name:'account',type:'address'},{name:'expiresAt',type:'uint256'}]},"
+          "{node:n,accountChainId:c,account:a,expiresAt:e},sig);process.stdout.write(r)")
+    r = subprocess.run(["node", "-e", js, node, str(chain), account, str(CONSENT_EXPIRES), sig],
+                       capture_output=True, text=True, cwd=Path(__file__).resolve().parents[2] / "app")
+    if r.stdout.lower() != account.lower():
+        raise SystemExit(f"ENSIP-28 consent for {account} on {chain} recovers to {r.stdout or r.stderr[:200]}")
+
+
+def _domain_sep():
+    return cast("keccak", cast("abi-encode", "f(bytes32,bytes32,bytes32,uint256)",
+                               cast("keccak", "EIP712Domain(string name,string version,uint256 chainId)"),
+                               cast("keccak", "ENS Name Owned Accounts"), cast("keccak", "1"), "11155111"))
+
+
+def _consent_hash(node, chain, account):
+    return cast("keccak", cast("abi-encode", "f(bytes32,bytes32,uint256,address,uint256)",
+                               cast("keccak", "Consent(bytes32 node,uint256 accountChainId,address account,uint256 expiresAt)"),
+                               node, str(chain), account, str(CONSENT_EXPIRES)))
+
+
 def step_verify(s):
     for label, info in s.get("subnames", {}).items():
         resolved = cast("call", UNIVERSAL_RESOLVER, "resolve(bytes,bytes)(bytes,address)",

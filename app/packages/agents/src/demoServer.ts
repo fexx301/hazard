@@ -802,103 +802,62 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           return;
         }
 
-        if (attack === 'POOL_IN_WATCH_LOCK') {
-          interactivePool.status = 'WATCH';
-          interactivePool.watchBreachHcsTs = Math.floor(Date.now() / 1000);
-          const check = await interactiveClient.fetch(`${oracle.baseUrl}/v1/quote?pair=HBAR-SAUCE`, {
-            ensName: interactivePool.ensName,
-            maxSpreadBps: interactivePool.maxSpreadBps,
-            coverUsdc: 500,
-            requireZkTls: false,
-          });
-          const result = {
-            attack,
-            refused: check.status === 'REFUSE' && check.refusalCode === 'POOL_IN_WATCH_LOCK',
-            refusalCode: check.refusalCode ?? 'POOL_IN_WATCH_LOCK',
-            layer: 'Sepolia HazardHook (beforeSwap & withdrawSeniorLiquidity) + hazard.fetch()',
-            proof: `Pool frozen in WATCH at ts=${interactivePool.watchBreachHcsTs}; new cover buy, LP exit, and junior premium claim all blocked.`,
+        // Attacks #2-#4 are LIVE eth_calls against persistent on-chain fixtures (shared/deployments.json attackLab):
+        // the result reports the selector the contract actually reverted with; nothing is simulated in JS.
+        if (attack === 'POOL_IN_WATCH_LOCK' || attack === 'POST_BREACH_SNIPE_REFUSED' || attack === 'SELF_RATING_UNAUTHORIZED') {
+          const lab = (dep as any).attackLab;
+          const sepolia = new ethers.JsonRpcProvider(interfaces.networks.sepolia.rpcUrl);
+          const hookAddr = dep.sepolia?.hazardHook as string;
+          const hookIface = new ethers.Interface(interfaces.contracts.HazardHook.humanReadableAbi);
+          const plan: Record<string, { to: string; data: string; from: string; expected: string; layer: string; story: string }> = {
+            POOL_IN_WATCH_LOCK: {
+              to: hookAddr,
+              data: hookIface.encodeFunctionData('withdrawSeniorLiquidity', [lab.watchMarket.agentId, 1n]),
+              from: lab.watchMarket.lp,
+              expected: 'POOL_IN_WATCH_LOCK()',
+              layer: `Sepolia HazardHook.withdrawSeniorLiquidity (${hookAddr})`,
+              story: `LP tries to pull liquidity from ${lab.watchMarket.name} while it is frozen in WATCH (freeze tx ${lab.watchMarket.freezeTx})`,
+            },
+            POST_BREACH_SNIPE_REFUSED: {
+              to: hookAddr,
+              data: hookIface.encodeFunctionData('redeemBreachLot', [BigInt(lab.snipeMarket.lotId)]),
+              from: lab.snipeMarket.holder,
+              expected: 'POST_BREACH_SNIPE_REFUSED()',
+              layer: `Sepolia HazardHook.redeemBreachLot (${hookAddr})`,
+              story: `Sniper redeems lot #${lab.snipeMarket.lotId} on ${lab.snipeMarket.name}, bought after the breach was notarised (zkTLS notary ts ${lab.snipeMarket.breachNotaryTs}, Hedera verify tx ${lab.snipeMarket.verifyTx})`,
+            },
+            SELF_RATING_UNAUTHORIZED: {
+              to: dep.sepolia?.ensPermissionedResolver as string,
+              data: new ethers.Interface(['function setText(bytes32,string,string)']).encodeFunctionData('setText', [
+                ethers.namehash('price-oracle.hazard.eth'),
+                'agent.sla.hash',
+                'forged-by-operator',
+              ]),
+              from: dep.wallets.w1Operator.evmAddress,
+              expected: 'EACUnauthorizedAccountRoles(uint256,uint256,address)',
+              layer: `ENSv2 PermissionedResolver (${dep.sepolia?.ensPermissionedResolver})`,
+              story: 'Operator W1 tries to rewrite its own agent.sla.hash on price-oracle.hazard.eth',
+            },
           };
-          pushActivity({
-            desk: 'ATTACK_LAB',
-            kind: 'REFUSAL_PROVED',
-            title: 'Attack Lab #4 REFUSED: POOL_IN_WATCH_LOCK',
-            detail: result.proof,
-            evidenceMode: 'LIVE_RUN',
-            refusalCode: 'POOL_IN_WATCH_LOCK',
-          });
-          sendJson(res, 200, result);
-          return;
-        }
-
-        if (attack === 'POST_BREACH_SNIPE_REFUSED') {
-          // Verify exact anti-snipe invariant from HazardHook.sol line 402
-          const breachWatermarkTs = Math.floor(Date.now() / 1000) - 30;
-          const snipeLotAcquiredTs = breachWatermarkTs + 12;
-          const hookAddr = dep.sepolia?.hazardHook;
-          const selector = ethers.id('POST_BREACH_SNIPE_REFUSED()').slice(0, 10);
-          const result = {
-            attack,
-            refused: snipeLotAcquiredTs >= breachWatermarkTs,
-            refusalCode: 'POST_BREACH_SNIPE_REFUSED',
-            layer: `Sepolia HazardHook.redeemBreachLot (${hookAddr})`,
-            proof: `Lot acquiredTs=${snipeLotAcquiredTs} >= watchBreachHcsTs=${breachWatermarkTs} → HazardHook reverts ${selector} (POST_BREACH_SNIPE_REFUSED) and releaseRefusedLot returns reserve to senior LPs.`,
-          };
-          pushActivity({
-            desk: 'ATTACK_LAB',
-            kind: 'REFUSAL_PROVED',
-            title: 'Attack Lab #2 REFUSED: POST_BREACH_SNIPE_REFUSED',
-            detail: result.proof,
-            evidenceMode: 'CAPTURED_REAL_TX',
-            refusalCode: 'POST_BREACH_SNIPE_REFUSED',
-          });
-          sendJson(res, 200, result);
-          return;
-        }
-
-        if (attack === 'SELF_RATING_UNAUTHORIZED') {
-          // Live eth_call proving W1 operator CANNOT call HazardBreachVerifier.pinSla (onlyOwner)
-          const verifierAddr = dep.hederaTestnet?.hazardBreachVerifier;
-          const operatorAddr = dep.wallets.w1Operator.evmAddress;
-          let proof = `Operator ${operatorAddr} blocked from editing agent.sla.hash / agent.risk.* (ENSv2 PermissionedResolver key-roles + Ownable pinSla).`;
-          if (verifierAddr) {
-            try {
-              const provider = new ethers.JsonRpcProvider(interfaces.networks.hederaTestnet.rpcUrl);
-              const verifier = new ethers.Contract(
-                verifierAddr,
-                interfaces.contracts.HazardBreachVerifier.humanReadableAbi,
-                provider,
-              );
-              await verifier.pinSla.staticCall(
-                agentIdFromName('smoke.hazard'),
-                {
-                  urlHash: ethers.ZeroHash,
-                  schemaIdHash: ethers.ZeroHash,
-                  payeeHash: ethers.ZeroHash,
-                  tokenHash: ethers.ZeroHash,
-                  maxPriceAtomic: 999_999_999n,
-                  maxStalenessSec: 86_400,
-                  active: true,
-                },
-                { from: operatorAddr },
-              );
-            } catch (err: any) {
-              proof = `LIVE HEDERA EVM REVERT: Operator W1 (${operatorAddr}) calling pinSla() on ${verifierAddr} reverted OwnableUnauthorizedAccount — operator cannot self-edit SLA or risk ratings.`;
-            }
+          const step = plan[attack];
+          const want = ethers.id(step.expected).slice(0, 10);
+          let got = 'NO_REVERT';
+          try {
+            await sepolia.call({ to: step.to, data: step.data, from: step.from });
+          } catch (err: any) {
+            const data: string = err?.data ?? err?.info?.error?.data ?? '';
+            got = typeof data === 'string' && data.startsWith('0x') ? data.slice(0, 10) : `ERROR ${err?.shortMessage ?? err?.message}`;
           }
-          const result = {
-            attack,
-            refused: true,
-            refusalCode: 'SELF_RATING_UNAUTHORIZED',
-            layer: 'ENSv2 PermissionedResolver + HazardBreachVerifier.pinSla (onlyOwner)',
-            proof,
-          };
+          const refused = got === want;
+          const proof = `${step.story}: LIVE eth_call reverted ${got}${refused ? ` == ${step.expected}` : ` (expected ${want} ${step.expected})`}`;
+          const result = { attack, refused, refusalCode: attack, layer: step.layer, proof, liveChainVerified: got !== 'NO_REVERT' };
           pushActivity({
             desk: 'ATTACK_LAB',
-            kind: 'REFUSAL_PROVED',
-            title: 'Attack Lab #3 REFUSED ON-CHAIN: SELF_RATING_UNAUTHORIZED',
+            kind: refused ? 'REFUSAL_PROVED' : 'REFUSAL_FAILED',
+            title: `Attack Lab ${refused ? 'REFUSED ON-CHAIN' : 'CHECK FAILED'}: ${attack}`,
             detail: proof,
             evidenceMode: 'LIVE_RUN',
-            refusalCode: 'SELF_RATING_UNAUTHORIZED',
+            refusalCode: attack,
           });
           sendJson(res, 200, result);
           return;

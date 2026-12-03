@@ -16,7 +16,10 @@
         "grant:agent-context",
         "grant:agent-endpoint[x402]",
         "grant:agent-endpoint[mcp]",
-        "grant:description"
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic",
+        "ensip28"
       ]
     },
     "buyer": {
@@ -30,7 +33,10 @@
         "grant:agent-context",
         "grant:agent-endpoint[x402]",
         "grant:agent-endpoint[mcp]",
-        "grant:description"
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic",
+        "ensip28"
       ]
     },
     "hunter": {
@@ -44,7 +50,10 @@
         "grant:agent-context",
         "grant:agent-endpoint[x402]",
         "grant:agent-endpoint[mcp]",
-        "grant:description"
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic",
+        "ensip28"
       ]
     }
   },

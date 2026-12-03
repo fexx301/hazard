@@ -1,4 +1,7 @@
+import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import { ethers } from 'ethers';
 import {
   POOL_STATUS_BY_CODE,
@@ -17,6 +20,17 @@ const TEXT_IFACE = new ethers.Interface([
   'function text(bytes32 node, string key) view returns (string)',
 ]);
 const ABI_CODER = ethers.AbiCoder.defaultAbiCoder();
+
+/** Reads ENS_GATEWAY_SIGNER_KEY from ~/.config/hazard/gateway.env (dedicated gateway key, mode 600). */
+function readGatewayEnvKey(): string | undefined {
+  const file = process.env.HAZARD_GATEWAY_ENV ?? path.join(os.homedir(), '.config/hazard/gateway.env');
+  try {
+    const line = fs.readFileSync(file, 'utf8').split('\n').find((l) => l.startsWith('ENS_GATEWAY_SIGNER_KEY='));
+    return line?.slice('ENS_GATEWAY_SIGNER_KEY='.length).trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export interface EnsGatewayOptions {
   port?: number;
@@ -127,15 +141,24 @@ export async function createEnsGatewayServer(
   const deployments = loadDeployments();
   const interfaces = loadInterfaces();
 
-  let signerKey = options.signerPrivateKey ?? process.env.ENS_GATEWAY_SIGNER_KEY ?? '';
+  // The gateway signs risk data about every agent, so it must NEVER use an operator/desk key
+  // (that would let the price-oracle operator sign its own empirical_fail_bps = self-rating).
+  // Dedicated key lives in ~/.config/hazard/gateway.env (ENS_GATEWAY_SIGNER_KEY).
+  let signerKey =
+    options.signerPrivateKey ?? process.env.ENS_GATEWAY_SIGNER_KEY ?? readGatewayEnvKey() ?? '';
   if (!signerKey) {
+    // Ephemeral fallback strictly for offline unit tests; the on-chain resolver will reject its signatures
+    signerKey = ethers.Wallet.createRandom().privateKey;
+  }
+  const deskAddresses = (() => {
     try {
-      const wallets = loadDeskWallets();
-      signerKey = wallets.OPERATOR.privateKey;
+      return Object.values(loadDeskWallets()).map((w) => ethers.computeAddress(w.privateKey).toLowerCase());
     } catch {
-      // Ephemeral fallback strictly for offline unit tests
-      signerKey = ethers.Wallet.createRandom().privateKey;
+      return [] as string[];
     }
+  })();
+  if (deskAddresses.includes(ethers.computeAddress(signerKey).toLowerCase())) {
+    throw new Error('ENS gateway signer must not be a desk/operator wallet (self-rating). Use ~/.config/hazard/gateway.env');
   }
   const signingKey = new ethers.SigningKey(signerKey);
   const signerAddress = ethers.computeAddress(signingKey.publicKey);

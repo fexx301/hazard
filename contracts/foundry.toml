@@ -23,6 +23,8 @@ remappings = [
   "reclaim/=lib/reclaim-solidity-sdk/contracts/",
 ]
 
+fs_permissions = [{ access = "read", path = "../shared" }]
+
 [fuzz]
 runs = 1000
 

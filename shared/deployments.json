@@ -80,9 +80,29 @@
   "services": {
     "publicBaseUrl": "https://stellar-doable-each.ngrok-free.dev",
     "ensGatewayUrl": "https://stellar-doable-each.ngrok-free.dev/ens/{sender}/{data}.json",
-    "ensGatewaySigner": "0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d",
+    "ensGatewaySigner": "0xBD4C008444770495196127F9e6564B0Cd8785921",
     "oracleUrl": "https://stellar-doable-each.ngrok-free.dev/oracle/v1/quote?pair=HBAR-SAUCE",
     "apiUrl": "https://stellar-doable-each.ngrok-free.dev/api",
     "webUrl": "https://stellar-doable-each.ngrok-free.dev"
+  },
+  "attackLab": {
+    "note": "Persistent live fixtures on the real HazardHook. Attack Lab #2-#4 are eth_calls against these; nothing is simulated.",
+    "watchMarket": {
+      "name": "attack-watch.hazard.eth",
+      "agentId": "0x4084af1291756c1f48b982c158bec5dd25a792f11fd92090d94870065d1b2bc9",
+      "lp": "0xe79418DFA5e37646339f1e77480391c2500F55d5",
+      "freezeTx": "0xae8ab4bda18259a02661e9cda59278b2bdea05c7c78389740b67952c8fb1ae72"
+    },
+    "snipeMarket": {
+      "name": "attack-snipe.hazard.eth",
+      "agentId": "0xe12018f6e7a00a7368c400e236ebd6d44342902b4a627f042377939f66e35a6c",
+      "lotId": 1,
+      "holder": "0xe79418DFA5e37646339f1e77480391c2500F55d5",
+      "breachNotaryTs": 1796322294,
+      "verifyTx": "0x956572d88fa2760e81ae61454e2e237a99e3cba1890eb10209c105b8c6be30de",
+      "finalizeTx": "0xf1d299f5a08ffeb3b7a2c6dc65fd4b3a8a37eb13a7b00e332a72c2969c6ab59f",
+      "ccipMessageId": "0x1acc0028ef68c902fabd0afb594163ac1e6990a5a1dda9badcf2aec6a1ad0763",
+      "slaNote": "Fixture SLA is deliberately strict (0 s staleness) so the real captured proof counts as a breach; labelled as an Attack Lab fixture."
+    }
   }
 }
