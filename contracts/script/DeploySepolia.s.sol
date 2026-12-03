@@ -21,7 +21,9 @@ contract DeploySepolia is Script {
 
     function run() external {
         vm.startBroadcast();
-        HazardTestUSD usd = new HazardTestUSD();
+        // reuse an existing hzUSD when given (Sepolia's repriced gas made forge's simulated limits too low)
+        address existing = vm.envOr("HZUSD", address(0));
+        HazardTestUSD usd = existing == address(0) ? new HazardTestUSD() : HazardTestUSD(existing);
 
         uint160 flags = uint160(Hooks.BEFORE_ADD_LIQUIDITY_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG);
         bytes memory args = abi.encode(POOL_MANAGER, IERC20(address(usd)), CCIP_ROUTER, HEDERA_SELECTOR, SEPOLIA_BNM, msg.sender);
@@ -29,6 +31,7 @@ contract DeploySepolia is Script {
 
         HazardHook hook = new HazardHook{salt: salt}(POOL_MANAGER, IERC20(address(usd)), CCIP_ROUTER, HEDERA_SELECTOR, SEPOLIA_BNM, msg.sender);
         require(address(hook) == predicted, "hook address mismatch");
+        console2.logBytes32(salt);
         hook.initializePool();
         vm.stopBroadcast();
 

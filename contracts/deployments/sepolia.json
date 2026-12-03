@@ -1,0 +1,13 @@
+{
+  "chainId": 11155111,
+  "deployedAt": "2026-12-03",
+  "hzUSD": "0xB8B3fF0c118931BC821615838586ba43FC2a55fF",
+  "HazardHook": "0x13b78c64dEa00389A698d2b07967AdF76A2E8888",
+  "BREACH": "0xD5f6B1aB47356714aA3323843fAEA8F7Ce4dA818",
+  "HazardCoverRouter": "0xFbe687F9e3CC5ea81ee351A148aeEcA6593E0F0d",
+  "poolId": "0x42b17998fb15abdee17cc768014e82f82b3abb3b030c6ef6cffd4fb31c10e7ca",
+  "hookDeployTx": "0x3b6776b903a7a8bbe10b150f2706c921cf846b6c361dad3570e2dc83152518d1",
+  "initializePoolTx": "0x902fb05faafc8f6c2ca81b30b01f92bd551297e39944128fcb62c9c652bd304a",
+  "notes": "Sepolia runs Glamsterdam gas pricing: forge script's simulated gas is ~5x too low. Deploy with node estimates (forge create / cast send). Hook CREATE2 deploy used 43.95M gas.",
+  "smokeMarket": { "agentId": "keccak256('smoke.hazard')", "liveBuy": "500 BREACH for 9.968442 hzUSD, spread 180->238 bps" }
+}
