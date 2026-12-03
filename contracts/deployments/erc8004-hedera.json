@@ -1,0 +1,21 @@
+{
+  "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+  "chainId": 296,
+  "agents": {
+    "price-oracle": {
+      "agentId": 211,
+      "ens": "price-oracle.hazard.eth",
+      "tx": "0xfbf9164e3359d7a34ad7ea3a9e59c9cb2ea3598195ab571b2978faf05bc6fd8c"
+    },
+    "buyer": {
+      "agentId": 212,
+      "ens": "buyer.hazard.eth",
+      "tx": "0x75b387d978970bb0868cb69f8b5fa17d88a2d2593e9b970c93f7043c42f30539"
+    },
+    "hunter": {
+      "agentId": 213,
+      "ens": "hunter.hazard.eth",
+      "tx": "0x0f6361042b4038556a9282bd5277ff701427c1206cc38769934c44d5b7d25ba9"
+    }
+  }
+}

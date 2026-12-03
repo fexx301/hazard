@@ -1,0 +1,53 @@
+{
+  "permissionedResolver": "0xdd82401e40bfd78b69e217fd50a65afebf565455",
+  "userRegistry": "0xc37a3cfd2be2637d1cc9c9c3d946603604c38ec0",
+  "hazardEnsResolver": "0x30A3E06B4A7f412E85be03c97E8964e516508f06",
+  "committedAt": 1796320419,
+  "root": "hazard.eth",
+  "subnames": {
+    "price-oracle": {
+      "name": "price-oracle.hazard.eth",
+      "node": "0x116a2632b5f84f450faa39efc2bfb484f3145777a9b671f7738c659dc22117cc",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][211]",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description"
+      ]
+    },
+    "buyer": {
+      "name": "buyer.hazard.eth",
+      "node": "0xe5cf2bbab9c2606f830dcb023f6bdab272cc8be4d4295828385edab01151bc94",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][212]",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description"
+      ]
+    },
+    "hunter": {
+      "name": "hunter.hazard.eth",
+      "node": "0x63a83faae0ddf883a21d1b112545988a4766f750efb5ee750a4cc34f7f0ba36b",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][213]",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description"
+      ]
+    }
+  },
+  "universalResolverV2": "0x85edf8b6b7d4211e2b07aa687506b746357b92cf",
+  "note": "Resolve through UniversalResolverV2; the legacy 0xeEeE proxy (viem's Sepolia default) returns ResolverNotFound for ENSv2 subregistry names. agentId of each market = namehash(name)."
+}
