@@ -268,7 +268,10 @@ function Header({ state, busy, onRefresh }: { state: HazardTerminalState | null;
     <header className="bg-sheet">
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
         <div className="flex items-baseline gap-4">
-          <span className="font-display text-[30px] font-bold leading-none tracking-tight">Hazard</span>
+          <span className="flex items-center gap-2.5">
+            <img src="/hazard-mark.svg" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
+            <span className="font-display text-[30px] font-bold leading-none tracking-tight">Hazard</span>
+          </span>
           <span className="hidden text-[15px] text-stone sm:inline">Credit risk for AI agents’ suppliers</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">

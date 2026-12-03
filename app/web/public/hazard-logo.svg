@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Hazard Protocol logo">
+  <rect width="1024" height="1024" fill="#0F1F27"/>
+  <!-- Upper-left stem sliced by ascending spread shear -->
+  <path d="M292 218H426V473L292 526Z" fill="#F7F9F8"/>
+  <!-- Lower-left stem fused with rising calibrated bridge to horizontal cutoff -->
+  <path d="M292 546L598 426H732V483L426 604V806H292Z" fill="#F7F9F8"/>
+  <!-- Lower-right stem separated by parallel diagonal cut -->
+  <path d="M598 556L732 503V806H598Z" fill="#F7F9F8"/>
+  <!-- Signal Vermilion threshold cutoff block -->
+  <rect x="598" y="218" width="134" height="190" fill="#C2361F"/>
+</svg>
