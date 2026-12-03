@@ -1,42 +1,82 @@
 @import "tailwindcss";
 
+/* Hazard design tokens: a forecast bulletin, not a trading terminal.
+   One hazard ramp (clear -> watch -> warning) carries meaning; everything else is ink on fog. */
+@theme {
+  --color-fog: #e7ecea;
+  --color-sheet: #f7f9f8;
+  --color-ink: #0f1f27;
+  --color-stone: #5a6a70;
+  --color-mist: #c9d3d0;
+  --color-line: #d3dbd8;
+  --color-clear: #2d7a5f;
+  --color-clear-soft: #dcebe4;
+  --color-watch: #d79a00;
+  --color-watch-ink: #8a6200;
+  --color-watch-soft: #f6e8c3;
+  --color-warning: #c2361f;
+  --color-warning-soft: #f5ddd7;
+
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
 @layer base {
-  :root {
-    color-scheme: dark;
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  html {
+    color-scheme: light;
+    background: var(--color-fog);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 1, "lnum" 1;
+    -webkit-font-smoothing: antialiased;
   }
-
-  .font-mono-num {
-    font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
-    font-variant-numeric: tabular-nums;
+  ::selection {
+    background: var(--color-watch-soft);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  a {
+    text-underline-offset: 3px;
   }
 }
 
-/* Subtle institutional terminal background texture */
-.terminal-grid {
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
+/* The only orchestrated motion: the forecast needle travelling to a new reading. */
+.needle {
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .needle {
+    transition: none;
+  }
 }
 
-input[type="range"].hazard-dial {
+input[type="range"].stop-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 4px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #10b981 0%, #f59e0b 45%, #ef4444 100%);
-  outline: none;
+  background: linear-gradient(90deg, var(--color-clear) 0%, var(--color-watch) 50%, var(--color-warning) 100%);
 }
-
-input[type="range"].hazard-dial::-webkit-slider-thumb {
+input[type="range"].stop-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-sheet);
+  border: 2px solid var(--color-ink);
+  cursor: pointer;
+}
+input[type="range"].stop-slider::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #f8fafc;
-  border: 2px solid #090b0e;
-  box-shadow: 0 0 0 2px rgba(248, 250, 252, 0.35);
+  background: var(--color-sheet);
+  border: 2px solid var(--color-ink);
   cursor: pointer;
 }

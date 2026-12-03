@@ -21,6 +21,55 @@ const TEXT_IFACE = new ethers.Interface([
 ]);
 const ABI_CODER = ethers.AbiCoder.defaultAbiCoder();
 
+const UR_IFACE = new ethers.Interface(['function resolve(bytes name, bytes data) view returns (bytes, address)']);
+const DATA_IFACE = new ethers.Interface(['function data(bytes32 node, string key) view returns (bytes)']);
+
+/** ENSIP-31 value (concatenated ERC-7930 addresses) in plain words; Hedera long-zero addresses shown as 0.0.N. */
+function describePaymentPreference(hex: string): string {
+  const b = ethers.getBytes(hex);
+  const out: string[] = [];
+  for (let i = 0; i + 6 <= b.length; ) {
+    const refLen = b[i + 4];
+    const chainId = Number(ethers.toBigInt(b.slice(i + 5, i + 5 + refLen)));
+    const addrLen = b[i + 5 + refLen];
+    const addr = ethers.hexlify(b.slice(i + 6 + refLen, i + 6 + refLen + addrLen));
+    i += 6 + refLen + addrLen;
+    const asset = addrLen === 0 ? 'native coin' : chainId === 296 && /^0x0{24}/.test(addr) ? `token 0.0.${ethers.toBigInt(addr)}` : addr;
+    out.push(`${asset} on chain ${chainId}${chainId === 296 ? ' (Hedera Testnet)' : ''}`);
+  }
+  return out.join(', ') || '(empty)';
+}
+
+/** Resolves text records live through ENS UniversalResolver V2, the same path any ENS client takes. */
+async function resolveOnchainRecords(
+  provider: ethers.JsonRpcProvider,
+  universalResolver: string,
+  name: string,
+  node: string,
+  keys: string[],
+): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const dns = ethers.dnsEncode(name);
+  await Promise.all(
+    keys.map(async (key) => {
+      try {
+        const data = await provider.call({ to: universalResolver, data: UR_IFACE.encodeFunctionData('resolve', [dns, TEXT_IFACE.encodeFunctionData('text', [node, key])]) });
+        out[key] = TEXT_IFACE.decodeFunctionResult('text', UR_IFACE.decodeFunctionResult('resolve', data)[0])[0];
+      } catch {
+        out[key] = '(not resolvable)';
+      }
+    }),
+  );
+  try {
+    const data = await provider.call({ to: universalResolver, data: UR_IFACE.encodeFunctionData('resolve', [dns, DATA_IFACE.encodeFunctionData('data', [node, 'payment-preference'])]) });
+    const raw = DATA_IFACE.decodeFunctionResult('data', UR_IFACE.decodeFunctionResult('resolve', data)[0])[0];
+    out['payment-preference'] = describePaymentPreference(raw);
+  } catch {
+    out['payment-preference'] = '(not resolvable)';
+  }
+  return out;
+}
+
 /** Reads ENS_GATEWAY_SIGNER_KEY from ~/.config/hazard/gateway.env (dedicated gateway key, mode 600). */
 function readGatewayEnvKey(): string | undefined {
   const file = process.env.HAZARD_GATEWAY_ENV ?? path.join(os.homedir(), '.config/hazard/gateway.env');
@@ -401,18 +450,30 @@ export async function createEnsGatewayServer(
             signature: signedSample.sig,
           },
           records: {
-            'agent.risk.spread_bps': String(market.spreadBps),
-            'agent.risk.coverage_usdc': market.coverageUsdc,
-            'agent.risk.status': market.status,
+            ...(await resolveOnchainRecords(
+              new ethers.JsonRpcProvider(process.env.SEPOLIA_RPC_URL ?? interfaces.networks.sepolia.rpcUrl),
+              dep.sepolia?.universalResolverV2 ?? '0x85edf8b6b7d4211e2b07aa687506b746357b92cf',
+              fullName,
+              node,
+              [
+                'agent.risk.spread_bps',
+                'agent.risk.coverage_usdc',
+                'agent.risk.status',
+                'agent.risk.pool_address',
+                'agent.risk.hcs_topic',
+                'agent.sla.hash',
+                'description',
+                'agent-context',
+                'agent-endpoint[x402]',
+                'agent-endpoint[mcp]',
+                `agent-registration[${erc7930HederaRegistry}][${erc8004Id}]`,
+              ],
+            )),
+            // served by this gateway over CCIP-Read (signed); shown directly rather than looping back through ngrok
             'agent.risk.empirical_fail_bps': empiricalFailBps,
             'agent.risk.last_hcs_seq': lastHcsSeq,
-            'agent.risk.pool_address': dep.sepolia?.hazardHook ?? '',
-            'agent.risk.hcs_topic': dep.hederaTestnet?.hcsTopicId ?? '',
-            'agent-endpoint[x402]': `${dep.services?.oracleUrl ?? 'http://localhost:4102'}/v1/quote?pair=HBAR-SAUCE`,
-            'agent-endpoint[mcp]': 'stdio://@hazard/mcp#hazard_paid_fetch',
-            [`agent-registration[${erc7930HederaRegistry}][${erc8004Id}]`]: '1',
-            'payment-preference': 'hedera:testnet/hts:0.0.429274',
           },
+          recordSources: { onchain: 'ENS UniversalResolver V2', gateway: ['agent.risk.empirical_fail_bps', 'agent.risk.last_hcs_seq'] },
           market,
         });
         return;

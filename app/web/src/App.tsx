@@ -1,69 +1,99 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  Flame,
-  Gauge,
-  Globe,
-  Layers,
-  Play,
-  RefreshCw,
-  RotateCcw,
-  ShieldAlert,
-  ShieldCheck,
-  Terminal,
-  TrendingDown,
-  Zap,
-} from 'lucide-react';
-import { RiskDial } from './components/RiskDial';
+import { Check, Copy, ExternalLink, RefreshCw, RotateCcw } from 'lucide-react';
+import { ForecastDial } from './components/ForecastDial';
 import { CurveChart } from './components/CurveChart';
-import type { HazardTerminalState } from './types';
+import type { ActivityEvent, HazardTerminalState } from './types';
 
-type TabKey = 'dial' | 'monitor' | 'curve' | 'ledger' | 'attacks';
+type TabKey = 'forecast' | 'failures' | 'pricing' | 'identity' | 'attacks';
 
-const ATTACK_CASES = [
+const TABS: { id: TabKey; label: string }[] = [
+  { id: 'forecast', label: 'Forecast' },
+  { id: 'failures', label: 'Real-world failures' },
+  { id: 'pricing', label: 'Pricing and payouts' },
+  { id: 'identity', label: 'ENS and audit log' },
+  { id: 'attacks', label: 'Attack lab' },
+];
+
+const STATUS_LABEL: Record<string, string> = {
+  INSURED: 'Insured',
+  WATCH: 'On watch',
+  BREACHED: 'Breached',
+  UNINITIALIZED: 'Not open yet',
+};
+
+const DESK_LABEL: Record<ActivityEvent['desk'], string> = {
+  BUYER: 'Buyer agent',
+  HUNTER: 'Hunter',
+  ORACLE: 'Price oracle',
+  MARKET_MOVER: 'Market mover',
+  ATTACK_LAB: 'Attack lab',
+  PROTOCOL: 'Protocol',
+};
+
+const EVIDENCE_LABEL: Record<ActivityEvent['evidenceMode'], string> = {
+  LIVE_RUN: 'Live',
+  CAPTURED_REAL_TX: 'Recorded transaction',
+  EMPIRICAL_SCAN: 'Endpoint scan',
+  SIMULATED_DESK: 'Simulated',
+};
+
+const ROW_LABEL: Record<string, string> = {
+  PRICE_DRIFT_HIGHER: 'Overcharging',
+  PRICE_DRIFT_LOWER: 'Cheaper than listed',
+  DEAD_OR_ERROR: 'Down',
+  MATCH: 'As listed',
+  NON_402_OTHER: 'No paywall',
+};
+
+const ATTACKS = [
   {
     id: 'SPREAD_EXCEEDS_MAX_BPS',
-    title: '1. Overspread Trade Attempt (2,100 bps > 500 bps)',
-    target: 'Hedera Agent Kit v4 SpreadGuardrailPolicy (AbstractPolicy)',
-    description:
-      'Forces Desk 1 Buyer to attempt a 1.0 HBAR SaucerSwap swap while CDS spread is 2,100 bps. Proves deterministic policy abort with 0 HBAR spent.',
+    attempt: 'Make the buyer trade while the odds of failure are 21%',
+    defence: 'The buyer agent’s trading policy refuses before any HBAR moves.',
+    where: 'Hedera Agent Kit policy',
   },
   {
     id: 'POST_BREACH_SNIPE_REFUSED',
-    title: '2. Post-Breach Sniper Redemption',
-    target: 'Sepolia HazardHook.redeemBreachLot (0x13b7…8888)',
-    description:
-      'Verifies anti-snipe watermark enforcement: any BREACH lot with acquiredTs >= watchBreachHcsTs reverts POST_BREACH_SNIPE_REFUSED().',
+    attempt: 'Buy cover after the failure is already known, then claim the payout',
+    defence: 'The live hook refuses to pay a lot bought after the breach was notarised.',
+    where: 'Uniswap v4 hook on Sepolia',
   },
   {
     id: 'SELF_RATING_UNAUTHORIZED',
-    title: '3. Operator Self-Rating Tamper Attempt',
-    target: 'ENSv2 PermissionedResolver + Hedera HazardBreachVerifier.pinSla',
-    description:
-      'Executes a LIVE on-chain staticCall from Operator W1 attempting to alter its own SLA/rating. Reverts OwnableUnauthorizedAccount / unauthorized.',
+    attempt: 'The oracle operator rewrites its own SLA record on ENS',
+    defence: 'ENS access control rejects the write: only the protocol can set risk and SLA records.',
+    where: 'ENSv2 PermissionedResolver',
   },
   {
     id: 'POOL_IN_WATCH_LOCK',
-    title: '4. Mid-Dispute LP Exit / New Cover During WATCH',
-    target: 'Sepolia HazardHook WATCH Lock + hazard.fetch()',
-    description:
-      'Freezes the pool into WATCH status and proves new cover purchases, senior LP withdrawals, and junior claims are blocked.',
+    attempt: 'Pull underwriting money out while a breach is being settled',
+    defence: 'The live hook locks withdrawals on a market that is on watch.',
+    where: 'Uniswap v4 hook on Sepolia',
   },
   {
     id: 'UNGRIEFABLE_TRIGGER_REJECTED',
-    title: '5. Latency / 5xx Griefing Claim Attempt',
-    target: 'LIVE Hedera EVM HazardBreachVerifier (0x52D4…070A)',
-    description:
-      'Executes a LIVE read-only eth_call against deployed Hedera HazardBreachVerifier with non-breach trigger (BreachType.NONE). Proves revert UNGRIEFABLE_TRIGGER_REJECTED().',
+    attempt: 'Claim a payout because the oracle was slow or returned errors',
+    defence: 'Slowness and 5xx errors are warnings only; the verifier rejects them as payout triggers.',
+    where: 'Breach verifier on Hedera',
   },
 ];
 
+type Verdict = 'full' | 'reduced' | 'refused';
+const VERDICT_STYLE: Record<Verdict, { text: string; chip: string; figure: string }> = {
+  full: { text: 'Full size', chip: 'bg-clear-soft text-clear', figure: 'text-clear' },
+  reduced: { text: 'Reduced', chip: 'bg-watch-soft text-watch-ink', figure: 'text-watch-ink' },
+  refused: { text: 'Refused', chip: 'bg-warning-soft text-warning', figure: 'text-warning' },
+};
+
+const short = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '—');
+const pct = (bps: number, d = 2) => `${(bps / 100).toFixed(d)}%`;
+const usd = (v?: string | number) => {
+  const n = typeof v === 'string' ? parseFloat(v) : v ?? 0;
+  return `$${n.toLocaleString(undefined, { maximumFractionDigits: n < 100 ? 2 : 0 })}`;
+};
+
 export function App() {
-  const [tab, setTab] = useState<TabKey>('dial');
+  const [tab, setTab] = useState<TabKey>('forecast');
   const [state, setState] = useState<HazardTerminalState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,12 +103,11 @@ export function App() {
   const fetchState = useCallback(async (fresh = false) => {
     try {
       const res = await fetch(`/api/state${fresh ? '?fresh=1' : ''}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as HazardTerminalState;
-      setState(data);
+      if (!res.ok) throw new Error(`The live state API answered ${res.status}.`);
+      setState((await res.json()) as HazardTerminalState);
       setError(null);
     } catch (e: any) {
-      setError(e?.message ?? 'Failed to load Risk Terminal API');
+      setError(`Can’t reach the Hazard API: ${e?.message ?? 'unknown error'}. Check that the demo server is running.`);
     }
   }, []);
 
@@ -98,38 +127,24 @@ export function App() {
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? `Action failed (${res.status})`);
+      if (!res.ok) throw new Error(data?.error ?? `failed with ${res.status}`);
       await fetchState(true);
       return data;
     } catch (e: any) {
-      setError(e?.message ?? 'Action failed');
+      setError(`That action didn’t complete: ${e?.message ?? 'unknown error'}.`);
       return null;
     } finally {
       setBusy(null);
     }
   };
 
-  const handleDialChange = async (nextMaxSpreadBps: number) => {
-    if (!state) return;
-    // Optimistic UI update for crisp responsiveness
+  const handleStopChange = async (nextMaxSpreadBps: number) => {
     setState((prev) => {
       if (!prev) return prev;
       const s = prev.interactiveMarket.currentSpreadBps;
       const full = prev.interactiveMarket.fullSizeBelowBps;
-      const m =
-        s <= full
-          ? 10_000
-          : s >= nextMaxSpreadBps
-            ? 0
-            : Math.floor(((nextMaxSpreadBps - s) * 10_000) / (nextMaxSpreadBps - full));
-      return {
-        ...prev,
-        interactiveMarket: {
-          ...prev.interactiveMarket,
-          maxSpreadBps: nextMaxSpreadBps,
-          sizing: { marginalSpreadBps: s, sizeMultiplierBps: m },
-        },
-      };
+      const m = s <= full ? 10_000 : s >= nextMaxSpreadBps ? 0 : Math.floor(((nextMaxSpreadBps - s) * 10_000) / (nextMaxSpreadBps - full));
+      return { ...prev, interactiveMarket: { ...prev.interactiveMarket, maxSpreadBps: nextMaxSpreadBps, sizing: { marginalSpreadBps: s, sizeMultiplierBps: m } } };
     });
     await fetch('/api/config/dial', {
       method: 'POST',
@@ -139,7 +154,12 @@ export function App() {
   };
 
   const market = state?.interactiveMarket;
-  const snippet = `const res = await hazard.fetch(url, { ensName: "${market?.ensName ?? 'price-oracle.hazard.eth'}", maxSpreadBps: ${market?.maxSpreadBps ?? 500}, coverUsdc: ${market?.coverUsdc ?? 500} });`;
+  const dep = state?.deployments;
+  const m = market?.sizing.sizeMultiplierBps ?? 10_000;
+  const verdict: Verdict =
+    !market || market.status === 'WATCH' || market.status === 'BREACHED' || m === 0 ? 'refused' : m < 10_000 ? 'reduced' : 'full';
+  const tradeHbar = verdict === 'refused' ? 0 : m / 10_000;
+  const snippet = `await hazard.fetch(url, { ensName: "${market?.ensName ?? 'price-oracle.hazard.eth'}", maxSpreadBps: ${market?.maxSpreadBps ?? 500}, coverUsdc: ${market?.coverUsdc ?? 500} })`;
 
   const copySnippet = () => {
     navigator.clipboard?.writeText(snippet).catch(() => {});
@@ -147,833 +167,663 @@ export function App() {
     setTimeout(() => setCopied(false), 1800);
   };
 
-  const isRefused =
-    !market ||
-    market.status === 'WATCH' ||
-    market.status === 'BREACHED' ||
-    market.sizing.sizeMultiplierBps === 0;
-  const isReduced =
-    Boolean(market) && !isRefused && (market?.sizing.sizeMultiplierBps ?? 10_000) < 10_000;
-
   return (
-    <div className="terminal-grid min-h-[100dvh] bg-[#090B0E] pb-20 text-[#E6EBF2]">
-      {/* Top Institutional Ticker Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090B0E]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md border border-emerald-500/40 bg-emerald-500/10 font-mono-num text-sm font-bold text-emerald-400">
-              HZ
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-mono-num text-base font-bold tracking-wider text-white">
-                  HAZARD
-                </h1>
-                <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono-num text-[10px] text-slate-300">
-                  AGENT CDS TERMINAL
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400">
-                Hedera Execution &amp; HCS · Sepolia Uniswap v4 Curve · ENSv2 + Chainlink CCIP
-              </p>
-            </div>
-          </div>
+    <div className="min-h-[100dvh] pb-24">
+      <Header state={state} busy={busy} onRefresh={() => fetchState(true)} />
 
-          {/* Live Dual-Chain Telemetry Strip */}
-          <div className="flex flex-wrap items-center gap-3 font-mono-num text-xs">
-            <div className="rounded-md border border-slate-800 bg-[#0D1117] px-2.5 py-1.5">
-              <span className="text-slate-500">SAUCERSWAP V1: </span>
-              <span className="text-slate-100">
-                {state?.liveChain?.saucerswapPool
-                  ? `1 HBAR = ${state.liveChain.saucerswapPool.oneHbarQuoteSauce.toFixed(2)} SAUCE`
-                  : 'loading…'}
-              </span>
-            </div>
-            <div className="rounded-md border border-slate-800 bg-[#0D1117] px-2.5 py-1.5">
-              <span className="text-slate-500">165-API DRIFT: </span>
-              <span className="text-amber-300">
-                {state?.telemetry
-                  ? `${state.telemetry.summary.priceDriftHigher} higher · ${state.telemetry.summary.deadOrError} dead (${state.telemetry.summary.observedHigherOrDeadBps} bps)`
-                  : 'loading…'}
-              </span>
-            </div>
-            <div className="rounded-md border border-slate-800 bg-[#0D1117] px-2.5 py-1.5">
-              <span className="text-slate-500">HCS TOPIC: </span>
-              <a
-                href={`https://hashscan.io/testnet/topic/${state?.deployments?.hederaTestnet?.hcsTopicId ?? '0.0.11716623'}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-emerald-400 hover:underline"
-              >
-                {state?.deployments?.hederaTestnet?.hcsTopicId ?? '0.0.11716623'}
-              </a>
-            </div>
+      <nav aria-label="Views" className="border-b border-line">
+        <div className="mx-auto flex max-w-[1320px] gap-6 overflow-x-auto px-5 sm:px-8">
+          {TABS.map(({ id, label }) => (
             <button
-              onClick={() => fetchState(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-slate-200 hover:border-slate-500"
-              title="Refresh live chain state"
+              key={id}
+              onClick={() => setTab(id)}
+              aria-current={tab === id ? 'page' : undefined}
+              className={`-mb-px shrink-0 border-b-2 py-3 text-[15px] transition-colors ${
+                tab === id ? 'border-ink font-semibold text-ink' : 'border-transparent text-stone hover:text-ink'
+              }`}
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} strokeWidth={1.75} />
-              Sync
+              {label}
             </button>
-          </div>
+          ))}
         </div>
+      </nav>
 
-        {/* Navigation Tabs */}
-        <div className="mx-auto flex max-w-[1440px] gap-1 overflow-x-auto border-t border-slate-800/70 px-4 py-1.5 sm:px-6">
-          {[
-            { id: 'dial', label: 'Risk Dial & Desks', icon: Gauge },
-            { id: 'monitor', label: '165-Endpoint Scan', icon: Activity },
-            { id: 'curve', label: 'v4 Curve & Waterfall', icon: Layers },
-            { id: 'ledger', label: 'ENSv2 + HCS Ledger', icon: Globe },
-            { id: 'attacks', label: 'Attack Lab (5 Refusals)', icon: ShieldAlert },
-          ].map(({ id, label, icon: Icon }) => {
-            const active = tab === id;
-            return (
-              <button
-                key={id}
-                onClick={() => setTab(id as TabKey)}
-                className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition ${
-                  active
-                    ? 'bg-slate-800 text-white shadow-sm'
-                    : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-[1320px] px-5 py-8 sm:px-8">
         {error && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-3 text-xs text-red-200">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" strokeWidth={1.75} />
-            <span>{error}</span>
-          </div>
+          <p role="alert" className="mb-6 border-l-4 border-warning bg-warning-soft px-4 py-3 text-[15px] text-ink">
+            {error}
+          </p>
         )}
+        {!state && !error && <p className="text-stone">Reading live state from Hedera and Sepolia…</p>}
 
-        {/* TAB 1: ONE-DIAL SUPPLIER RISK TERMINAL (Spec v2.5 Default Front Screen) */}
-        {tab === 'dial' && market && (
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-            {/* Left 7 columns: Dial + Action Deck + Live Proof Banner */}
-            <div className="space-y-5 xl:col-span-7">
-              <RiskDial
-                ensName={market.ensName}
-                status={market.status}
-                spreadBps={market.currentSpreadBps}
-                fullSizeBelowBps={market.fullSizeBelowBps}
-                maxSpreadBps={market.maxSpreadBps}
-                sizeMultiplierBps={market.sizing.sizeMultiplierBps}
-                coverUsdc={market.coverUsdc}
-                quotedCostUsdc={market.quoteForCover?.costUsdc}
-                effectiveRateBps={market.quoteForCover?.effectiveRateBps}
-                cachedLotId={market.cachedBuyerLotId}
-                onDialChange={handleDialChange}
-              />
-
-              {/* Interactive Autonomous Desk Controls */}
-              <div className="rounded-xl border border-slate-800/90 bg-[#0D1117] p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/70 pb-3">
-                  <div>
-                    <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">
-                      Live Three-Desk Execution Controls
-                    </h3>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Real Blocky402 Circle USDC ($0.01) x402 · Real SaucerSwap V1 Swaps · Real Hedera HCS Audit
-                    </p>
-                  </div>
-                  <span className="font-mono-num text-[11px] text-slate-400">
-                    ORACLE MODE:{' '}
-                    <strong className="text-amber-300">{state?.oracle?.faultMode ?? 'NORMAL'}</strong>
-                  </span>
-                </div>
-
-                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <button
-                    disabled={Boolean(busy)}
-                    onClick={() =>
-                      runAction('buyer', '/api/action/buyer-cycle', {
-                        maxSpreadBps: market.maxSpreadBps,
-                        fullSizeBelowBps: market.fullSizeBelowBps,
-                        coverUsdc: market.coverUsdc,
-                      })
-                    }
-                    className="flex items-center justify-between rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-left transition hover:bg-emerald-500/20 disabled:opacity-50"
-                  >
-                    <div>
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
-                        <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Desk 1: Run Buyer Agent
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-slate-400">
-                        {isRefused
-                          ? 'Will REFUSE SPREAD_EXCEEDS_MAX_BPS (0 HBAR)'
-                          : `x402 ($0.01 USDC) → Swap ${(market.sizing.sizeMultiplierBps / 10_000).toFixed(2)} HBAR on SaucerSwap`}
-                      </div>
-                    </div>
-                  </button>
-
-                  <button
-                    disabled={Boolean(busy)}
-                    onClick={() =>
-                      runAction('hunter1', '/api/action/hunter-short', {
-                        sharesUsdc: 416,
-                        warningSignal: 'LATENCY_SPIKE',
-                        latencyMs: 1420,
-                      })
-                    }
-                    className="flex items-center justify-between rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-left transition hover:bg-amber-500/20 disabled:opacity-50"
-                  >
-                    <div>
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                        <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Desk 2: Canary Short #1 (+$416)
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-slate-400">
-                        Beat 3 · Pushes spread to ~375 bps → Buyer halves trade to 0.5 HBAR
-                      </div>
-                    </div>
-                  </button>
-
-                  <button
-                    disabled={Boolean(busy)}
-                    onClick={() =>
-                      runAction('hunter2', '/api/action/hunter-short', {
-                        sharesUsdc: 2000,
-                        warningSignal: 'POOL_DIVERGENCE',
-                        poolDivergenceBps: 14,
-                      })
-                    }
-                    className="flex items-center justify-between rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-left transition hover:bg-red-500/20 disabled:opacity-50"
-                  >
-                    <div>
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-red-300">
-                        <Flame className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Desk 2: Canary Short #2 (+$2,000)
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-slate-400">
-                        Beat 4 · Spikes spread past 2,000 bps → Buyer aborts trade outright
-                      </div>
-                    </div>
-                  </button>
-
-                  <button
-                    disabled={Boolean(busy)}
-                    onClick={() =>
-                      runAction('stale', '/api/action/oracle-fault', {
-                        mode: state?.oracle?.faultMode === 'STALE_40MIN' ? 'NORMAL' : 'STALE_40MIN',
-                        freezeSnapshotFirst: true,
-                      })
-                    }
-                    className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-left transition hover:border-slate-500 disabled:opacity-50"
-                  >
-                    <div>
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
-                        <Zap className="h-3.5 w-3.5 text-amber-400" strokeWidth={1.75} />
-                        Desk 3: Toggle 40-Min Stale Quote Fault
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-slate-400">
-                        Act 4 · Freezes pre-move snapshot &amp; serves STALE_DATA_200
-                      </div>
-                    </div>
-                  </button>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2">
-                  <button
-                    disabled={Boolean(busy)}
-                    onClick={() =>
-                      runAction('mover', '/api/action/market-mover', { hbarAmount: '50.0' })
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#090B0E] px-3 py-1.5 text-[11px] font-medium text-slate-300 hover:border-amber-500/50 hover:text-amber-200 disabled:opacity-50"
-                  >
-                    W4 Labeled Testnet Pool Move (50 HBAR · ~13 bps)
-                  </button>
-
-                  <button
-                    disabled={Boolean(busy)}
-                    onClick={() => runAction('reset', '/api/action/reset')}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 px-3 py-1.5 text-[11px] text-slate-400 hover:border-slate-600 hover:text-white disabled:opacity-50"
-                  >
-                    <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
-                    Reset to 180 bps Baseline
-                  </button>
-                </div>
-              </div>
-
-              {/* Live On-Chain Verified Contracts Banner */}
-              <div className="rounded-xl border border-slate-800/90 bg-[#0D1117] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold uppercase tracking-wider text-slate-300">
-                    Live Deployed Testnet Contracts (Sepolia + Hedera 296)
-                  </span>
-                  <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-mono-num text-[10px] text-emerald-300">
-                    LIVE ON-CHAIN
-                  </span>
-                </div>
-                <div className="mt-3 grid grid-cols-1 gap-2 font-mono-num text-[11px] sm:grid-cols-2">
-                  <a
-                    href={`https://sepolia.etherscan.io/address/${state?.deployments?.sepolia?.hazardHook}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded border border-slate-800 bg-[#090B0E] px-3 py-2 hover:border-slate-600"
-                  >
-                    <span className="text-slate-400">Sepolia HazardHook (v4)</span>
-                    <span className="flex items-center gap-1 text-emerald-300">
-                      0x13b7…8888 <ExternalLink className="h-3 w-3" />
-                    </span>
-                  </a>
-                  <a
-                    href={`https://hashscan.io/testnet/contract/${state?.deployments?.hederaTestnet?.hazardEpochController}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded border border-slate-800 bg-[#090B0E] px-3 py-2 hover:border-slate-600"
-                  >
-                    <span className="text-slate-400">Hedera EpochController</span>
-                    <span className="flex items-center gap-1 text-emerald-300">
-                      0xeF64…EcFC <ExternalLink className="h-3 w-3" />
-                    </span>
-                  </a>
-                  <a
-                    href={`https://hashscan.io/testnet/contract/${state?.deployments?.hederaTestnet?.hazardBreachVerifier}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded border border-slate-800 bg-[#090B0E] px-3 py-2 hover:border-slate-600"
-                  >
-                    <span className="text-slate-400">Hedera BreachVerifier</span>
-                    <span className="flex items-center gap-1 text-emerald-300">
-                      0x52D4…070A <ExternalLink className="h-3 w-3" />
-                    </span>
-                  </a>
-                  <a
-                    href={`https://sepolia.etherscan.io/address/${state?.deployments?.sepolia?.hazardEnsResolver}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded border border-slate-800 bg-[#090B0E] px-3 py-2 hover:border-slate-600"
-                  >
-                    <span className="text-slate-400">Sepolia HazardEnsResolver</span>
-                    <span className="flex items-center gap-1 text-emerald-300">
-                      0x30A3…8f06 <ExternalLink className="h-3 w-3" />
-                    </span>
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Right 5 columns: Live Execution Tape */}
-            <div className="rounded-xl border border-slate-800/90 bg-[#0D1117] p-5 xl:col-span-5">
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
-                <div className="flex items-center gap-2">
-                  <Terminal className="h-4 w-4 text-emerald-400" strokeWidth={1.75} />
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-200">
-                    Live Execution &amp; Guardrail Tape
-                  </h3>
-                </div>
-                <span className="font-mono-num text-[11px] text-slate-500">
-                  {state?.activity?.length ?? 0} events
-                </span>
-              </div>
-
-              <div className="mt-4 max-h-[620px] space-y-3 overflow-y-auto pr-1">
-                {(state?.activity ?? []).map((ev) => {
-                  const isRef = Boolean(ev.refusalCode) || ev.kind === 'REFUSE';
-                  return (
-                    <div
-                      key={ev.id}
-                      className={`rounded-lg border p-3.5 ${
-                        isRef
-                          ? 'border-red-500/40 bg-red-950/20'
-                          : 'border-slate-800 bg-[#090B0E]'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-slate-300">
-                            {ev.desk}
-                          </span>
-                          <span className="font-mono-num text-[10px] text-slate-500">
-                            {ev.evidenceMode}
-                          </span>
-                        </div>
-                        <span className="font-mono-num text-[10px] text-slate-500">
-                          {new Date(ev.at).toLocaleTimeString()}
-                        </span>
-                      </div>
-                      <div
-                        className={`mt-1.5 text-xs font-semibold ${
-                          isRef ? 'text-red-300' : 'text-slate-100'
-                        }`}
-                      >
-                        {ev.title}
-                      </div>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-400">{ev.detail}</p>
-                      <div className="mt-2 flex flex-wrap items-center gap-3 font-mono-num text-[10px] text-slate-400">
-                        {ev.spreadBps !== undefined && <span>spread: {ev.spreadBps} bps</span>}
-                        {ev.executedHbar !== undefined && (
-                          <span>
-                            size: {ev.executedHbar}/{ev.proposedHbar ?? '1.0'} HBAR
-                          </span>
-                        )}
-                        {ev.hcsSequence !== undefined && <span>HCS seq #{ev.hcsSequence}</span>}
-                        {ev.explorerUrl && (
-                          <a
-                            href={ev.explorerUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-emerald-400 hover:underline"
-                          >
-                            Explorer <ExternalLink className="h-2.5 w-2.5" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+        {tab === 'forecast' && market && (
+          <Forecast
+            state={state!}
+            verdict={verdict}
+            tradeHbar={tradeHbar}
+            busy={busy}
+            runAction={runAction}
+            onStopChange={handleStopChange}
+          />
         )}
-
-        {/* TAB 2: 165-ENDPOINT EMPIRICAL X402 SCAN */}
-        {tab === 'monitor' && state?.telemetry && (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-[#0D1117] p-5">
-              <div>
-                <div className="text-[11px] uppercase tracking-[0.16em] text-amber-300">
-                  Empirical Evidence · 165 Real Kite Catalog x402 Endpoints on Base (Outside Estimate for Hedera)
-                </div>
-                <h2 className="mt-1 text-lg font-semibold text-white">
-                  Live Longitudinal Price-Drift &amp; Outage Monitor
-                </h2>
-                <p className="mt-1 text-xs text-slate-400">
-                  Last live unpaid 402 sweep: {new Date(state.telemetry.sweptAt).toLocaleString()} (
-                  {(state.telemetry.durationMs / 1000).toFixed(1)}s) · Zero LLM or Reclaim quota spent
-                </p>
-              </div>
-              <button
-                disabled={Boolean(busy)}
-                onClick={() => runAction('sweep', '/api/action/sweep')}
-                className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${busy === 'sweep' ? 'animate-spin' : ''}`} />
-                Run Live 165-Endpoint Sweep Now
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <div className="rounded-xl border border-slate-800 bg-[#0D1117] p-4">
-                <div className="text-[11px] uppercase tracking-wider text-slate-400">
-                  Overcharging (&gt; Listed)
-                </div>
-                <div className="mt-1 font-mono-num text-2xl font-bold text-red-400">
-                  {state.telemetry.summary.priceDriftHigher} / {state.telemetry.totalEndpoints}
-                </div>
-                <div className="mt-1 font-mono-num text-xs text-slate-500">
-                  {state.telemetry.summary.observedHigherOnlyBps} bps · Nov 4 baseline:{' '}
-                  {state.telemetry.nov4BaselineSummary.higher}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-slate-800 bg-[#0D1117] p-4">
-                <div className="text-[11px] uppercase tracking-wider text-slate-400">
-                  Dead / 5xx / Timeout
-                </div>
-                <div className="mt-1 font-mono-num text-2xl font-bold text-amber-300">
-                  {state.telemetry.summary.deadOrError} / {state.telemetry.totalEndpoints}
-                </div>
-                <div className="mt-1 font-mono-num text-xs text-slate-500">
-                  Nov 4 baseline: {state.telemetry.nov4BaselineSummary.deadOrError} (worsened!)
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-slate-800 bg-[#0D1117] p-4">
-                <div className="text-[11px] uppercase tracking-wider text-slate-400">
-                  Combined Higher + Dead
-                </div>
-                <div className="mt-1 font-mono-num text-2xl font-bold text-white">
-                  {(state.telemetry.summary.observedHigherOrDeadBps / 100).toFixed(1)}%
-                </div>
-                <div className="mt-1 font-mono-num text-xs text-slate-500">
-                  {state.telemetry.summary.observedHigherOrDeadBps} bps → served via ENS CCIP-Read
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-slate-800 bg-[#0D1117] p-4">
-                <div className="text-[11px] uppercase tracking-wider text-slate-400">
-                  Live Latency (p50 / p95)
-                </div>
-                <div className="mt-1 font-mono-num text-2xl font-bold text-slate-100">
-                  {state.telemetry.summary.p50LatencyMs}ms
-                </div>
-                <div className="mt-1 font-mono-num text-xs text-slate-500">
-                  p95: {state.telemetry.summary.p95LatencyMs}ms · {state.telemetry.history.length}{' '}
-                  sweeps logged
-                </div>
-              </div>
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0D1117]">
-              <div className="border-b border-slate-800 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Live Drifting &amp; Failing Endpoints (Top 20 Sample)
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-800 bg-[#090B0E] font-mono-num text-[11px] uppercase text-slate-400">
-                    <tr>
-                      <th className="px-4 py-2.5">Endpoint</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5">Listed USD</th>
-                      <th className="px-4 py-2.5">Live 402 USD</th>
-                      <th className="px-4 py-2.5">HTTP</th>
-                      <th className="px-4 py-2.5">Latency</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/70 font-mono-num">
-                    {state.telemetry.topDriftRows.map((row) => (
-                      <tr key={row.id} className="hover:bg-slate-900/60">
-                        <td className="max-w-[340px] truncate px-4 py-2.5 text-slate-200">
-                          {row.url}
-                        </td>
-                        <td className="px-4 py-2.5">
-                          <span
-                            className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
-                              row.classification === 'PRICE_DRIFT_HIGHER'
-                                ? 'bg-red-500/15 text-red-300'
-                                : row.classification === 'DEAD_OR_ERROR'
-                                  ? 'bg-amber-500/15 text-amber-300'
-                                  : 'bg-slate-800 text-slate-300'
-                            }`}
-                          >
-                            {row.classification}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2.5 text-slate-400">
-                          ${row.listedUsd.toFixed(4)}
-                        </td>
-                        <td className="px-4 py-2.5 text-white">
-                          {row.liveAmountUsd !== null ? `$${row.liveAmountUsd.toFixed(4)}` : '—'}
-                        </td>
-                        <td className="px-4 py-2.5 text-slate-400">{row.liveHttp ?? 'ERR'}</td>
-                        <td className="px-4 py-2.5 text-slate-400">{row.latencyMs}ms</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: UNISWAP V4 CURVE, WATERFALL & CCIP SETTLEMENT */}
-        {tab === 'curve' && market && (
-          <div className="space-y-5">
-            <CurveChart
-              series={state?.curveSeries ?? []}
-              currentOIUsdc={Number(market.breachOIUsdc)}
-              qCapUsdc={Number(market.qCapUsdc)}
-              currentSpreadBps={market.currentSpreadBps}
-              maxSpreadBps={market.maxSpreadBps}
-              fullSizeBelowBps={market.fullSizeBelowBps}
-            />
-
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              {/* Bond & Senior Waterfall */}
-              <div className="rounded-xl border border-slate-800 bg-[#0D1117] p-5">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">
-                  Loss-Absorption Waterfall (Theorem 2: Negative-EV Self-Sabotage)
-                </h3>
-                <p className="mt-1 text-xs text-slate-400">
-                  Operator&apos;s first-loss bond absorbs 100% of initial breach payouts before senior LP capital is touched. Buying all Q_cap and failing on purpose is strictly negative EV.
-                </p>
-
-                <div className="mt-4 space-y-3 font-mono-num text-xs">
-                  <div className="rounded-lg border border-amber-500/30 bg-amber-950/15 p-3.5">
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-amber-300">
-                        Tier 1 — Operator First-Loss Bond (B)
-                      </span>
-                      <span className="font-bold text-white">${market.juniorBondUsdc} hzUSD</span>
-                    </div>
-                    <div className="mt-1 text-[11px] text-slate-400">
-                      Slashed 100% on SETTLED_BREACHED · Earns 5% clean-epoch yield (forfeited on breach)
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/15 p-3.5">
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-emerald-300">
-                        Tier 2 — Senior LP Pool (L) + CCIP-BnM Rebate
-                      </span>
-                      <span className="font-bold text-white">
-                        ${market.seniorLiquidityUsdc} hzUSD
-                      </span>
-                    </div>
-                    <div className="mt-1 text-[11px] text-slate-400">
-                      Covers OI above B (capped at Q_cap = min(B+L, 1.45·B) = ${market.qCapUsdc}) · Earns 95% premiums + CCIP-BnM rebates
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Live Verified Autonomous HIP-1215 -> CCIP -> Sepolia Proof */}
-              <div className="rounded-xl border border-slate-800 bg-[#0D1117] p-5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">
-                    Verified Autonomous Cross-Chain Settlement
-                  </h3>
-                  <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono-num text-[10px] font-semibold text-emerald-300">
-                    SETTLED_CLEAN (56s)
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-400">
-                  Hedera HIP-1215 (0x16b) fired autonomously with zero keeper, dispatched Chainlink CCIP 2.0 to Sepolia HazardHook 0x13b7…8888, and crystallised senior/junior premiums.
-                </p>
-
-                <div className="mt-4 space-y-2 font-mono-num text-xs">
-                  <div className="flex justify-between border-b border-slate-800/70 pb-2">
-                    <span className="text-slate-500">Live Sepolia smoke.hazard</span>
-                    <span className="text-slate-200">
-                      {state?.liveChain?.sepoliaSmokeMarket
-                        ? `Epoch #${state.liveChain.sepoliaSmokeMarket.epochId} · ${state.liveChain.sepoliaSmokeMarket.status} · ${state.liveChain.sepoliaSmokeMarket.currentSpreadBps} bps`
-                        : '500 BREACH → 9.968442 hzUSD (180→238 bps)'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between border-b border-slate-800/70 pb-2">
-                    <span className="text-slate-500">Live price-oracle.hazard.eth</span>
-                    <span className="text-emerald-300">
-                      {state?.liveChain?.sepoliaPrimaryMarket
-                        ? `B=$${state.liveChain.sepoliaPrimaryMarket.juniorBondHzUsd} · L=$${state.liveChain.sepoliaPrimaryMarket.seniorLiquidityHzUsd} · ${state.liveChain.sepoliaPrimaryMarket.currentSpreadBps} bps`
-                        : 'Pending registration'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between pt-1">
-                    <span className="text-slate-500">CCIP Message Proof</span>
-                    <a
-                      href="https://ccip.chain.link/msg/0x570b2ace88177df8724d743d4455d678298246bb6dc5f6dfc4da162f4d1785eb"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-emerald-400 hover:underline"
-                    >
-                      0x570b…85eb <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: ENSv2 + HEDERA HCS LIVE LEDGER */}
-        {tab === 'ledger' && (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* Left: ENSv2 Fleet & CCIP-Read Inspector */}
-            <div className="rounded-xl border border-slate-800 bg-[#0D1117] p-5 lg:col-span-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-200">
-                    ENSv2 Fleet &amp; ERC-3668 CCIP-Read Inspector
-                  </h3>
-                  <p className="mt-0.5 font-mono-num text-[11px] text-slate-400">
-                    UniversalResolver V2: 0x85ed…92cf · Gateway Signer:{' '}
-                    {state?.ensGateway?.signerAddress?.slice(0, 10)}…
-                  </p>
-                </div>
-                <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-mono-num text-[10px] text-emerald-300">
-                  ENSIP-25/26/28/31
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-2 font-mono-num text-xs">
-                {Object.entries(state?.ensGateway?.profile?.records ?? {}).map(([k, v]) => (
-                  <div
-                    key={k}
-                    className="flex flex-col gap-0.5 rounded border border-slate-800/80 bg-[#090B0E] px-3 py-2"
-                  >
-                    <span className="text-[10px] text-slate-500">{k}</span>
-                    <span className="break-all text-slate-200">{String(v)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right: Live Hedera HCS Topic Stream */}
-            <div className="rounded-xl border border-slate-800 bg-[#0D1117] p-5 lg:col-span-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-200">
-                    Live Hedera HCS Audit Topic ({state?.deployments?.hederaTestnet?.hcsTopicId})
-                  </h3>
-                  <p className="mt-0.5 font-mono-num text-[11px] text-slate-400">
-                    Authoritative Mirror Node consensus_timestamp anti-snipe watermarks
-                  </p>
-                </div>
-                <a
-                  href={`https://hashscan.io/testnet/topic/${state?.deployments?.hederaTestnet?.hcsTopicId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-mono-num text-xs text-emerald-400 hover:underline"
-                >
-                  HashScan <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-
-              <div className="mt-4 max-h-[540px] space-y-2.5 overflow-y-auto pr-1 font-mono-num text-xs">
-                {(state?.liveChain?.hcsMessages ?? []).map((m) => (
-                  <div
-                    key={m.sequenceNumber}
-                    className="rounded-lg border border-slate-800 bg-[#090B0E] p-3"
-                  >
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-semibold text-emerald-300">
-                        SEQ #{m.sequenceNumber} · {m.payload?.kind}
-                      </span>
-                      <span className="text-slate-500">ts: {m.consensusTimestamp}</span>
-                    </div>
-                    <div className="mt-1 text-slate-200">{m.payload?.thesis}</div>
-                    <div className="mt-1.5 flex flex-wrap gap-3 text-[10px] text-slate-400">
-                      <span>decision: {m.payload?.decision ?? 'n/a'}</span>
-                      {m.payload?.spreadBps !== undefined && (
-                        <span>spread: {m.payload.spreadBps} bps</span>
-                      )}
-                      {m.payload?.executedHbar && (
-                        <span>
-                          swap: {m.payload.executedHbar}/{m.payload.proposedHbar} HBAR
-                        </span>
-                      )}
-                      {m.payload?.breachType && m.payload.breachType !== 'NONE' && (
-                        <span className="text-red-400">breach: {m.payload.breachType}</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 5: ATTACK LAB (ALL 5 ADVERSARIAL REFUSALS) */}
+        {tab === 'failures' && state && <Failures state={state} busy={busy} runAction={runAction} />}
+        {tab === 'pricing' && market && <Pricing state={state!} />}
+        {tab === 'identity' && state && <Identity state={state} />}
         {tab === 'attacks' && (
-          <div className="space-y-4">
-            <div className="rounded-xl border border-slate-800 bg-[#0D1117] p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-semibold text-white">
-                    Live Adversarial Attack Lab — 5 Deterministic Protocol Refusals
-                  </h2>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Click any attack vector to execute the refusal live against our Hedera Agent Kit policy, Sepolia HazardHook invariants, and deployed Hedera HazardBreachVerifier (0x52D4…070A).
-                  </p>
-                </div>
-                <button
-                  disabled={Boolean(busy)}
-                  onClick={async () => {
-                    for (const a of ATTACK_CASES) {
-                      const out = await runAction(a.id, '/api/action/attack-lab', { attack: a.id });
-                      if (out) {
-                        setAttackResults((prev) => ({ ...prev, [a.id]: out }));
-                      }
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-50"
-                >
-                  <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
-                  Run All 5 Refusal Proofs
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {ATTACK_CASES.map((c) => {
-                const res = attackResults[c.id];
-                return (
-                  <div
-                    key={c.id}
-                    className={`rounded-xl border p-5 ${
-                      res?.refused
-                        ? 'border-emerald-500/40 bg-emerald-950/10'
-                        : 'border-slate-800 bg-[#0D1117]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="text-sm font-semibold text-white">{c.title}</h3>
-                        <div className="mt-0.5 font-mono-num text-[11px] text-slate-400">
-                          {c.target}
-                        </div>
-                      </div>
-                      {res?.refused && (
-                        <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 font-mono-num text-[10px] font-bold text-emerald-300">
-                          <CheckCircle2 className="h-3 w-3" /> BLOCKED
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-400">{c.description}</p>
-
-                    {res && (
-                      <div className="mt-3 rounded-lg border border-slate-800 bg-[#090B0E] p-3 font-mono-num text-[11px] text-emerald-200">
-                        {res.proof}
-                      </div>
-                    )}
-
-                    <button
-                      disabled={Boolean(busy)}
-                      onClick={async () => {
-                        const out = await runAction(c.id, '/api/action/attack-lab', {
-                          attack: c.id,
-                        });
-                        if (out) setAttackResults((prev) => ({ ...prev, [c.id]: out }));
-                      }}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-500 disabled:opacity-50"
-                    >
-                      Fire Attack &amp; Verify Refusal
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <AttackLab
+            busy={busy}
+            results={attackResults}
+            run={async (id) => {
+              const out = await runAction(id, '/api/action/attack-lab', { attack: id });
+              if (out) setAttackResults((prev) => ({ ...prev, [id]: out }));
+            }}
+          />
         )}
       </main>
 
-      {/* Spec v2.5 Pinned Lower-Third hazard.fetch() Developer One-Liner */}
-      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-[#090B0E]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <span className="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono-num text-[10px] font-semibold text-emerald-300">
-              SDK / MCP
-            </span>
-            <code className="truncate font-mono-num text-xs text-slate-200">{snippet}</code>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`rounded px-2 py-0.5 font-mono-num text-[10px] font-bold ${
-                isRefused
-                  ? 'bg-red-500/15 text-red-400'
-                  : isReduced
-                    ? 'bg-amber-500/15 text-amber-300'
-                    : 'bg-emerald-500/15 text-emerald-300'
-              }`}
-            >
-              {isRefused
-                ? 'REFUSE · SPREAD_EXCEEDS_MAX_BPS'
-                : isReduced
-                  ? `REDUCED · m=${((market?.sizing.sizeMultiplierBps ?? 0) / 100).toFixed(0)}%`
-                  : 'ALLOW · FULL SIZE (1.0 HBAR)'}
-            </span>
-            <button
-              onClick={copySnippet}
-              className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono-num text-[11px] text-slate-300 hover:border-slate-500"
-            >
-              <Copy className="h-3 w-3" strokeWidth={1.75} />
-              {copied ? 'Copied' : 'Copy'}
-            </button>
-          </div>
+      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/15 bg-sheet/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 sm:px-8">
+          <span className="text-sm text-stone">One line for any agent</span>
+          <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">{snippet}</code>
+          <span className={`rounded px-2.5 py-1 text-sm font-semibold ${VERDICT_STYLE[verdict].chip}`}>
+            {verdict === 'full' && 'Allowed, full size'}
+            {verdict === 'reduced' && `Allowed, ${tradeHbar.toFixed(2)} HBAR`}
+            {verdict === 'refused' && 'Refused'}
+          </span>
+          <button
+            onClick={copySnippet}
+            className="inline-flex items-center gap-1.5 rounded border border-ink/20 px-3 py-1.5 text-sm hover:border-ink"
+          >
+            {copied ? <Check className="h-4 w-4" strokeWidth={2} /> : <Copy className="h-4 w-4" strokeWidth={1.75} />}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
         </div>
       </footer>
     </div>
   );
 }
+
+/* ------------------------------------------------------------------ header */
+
+function Header({ state, busy, onRefresh }: { state: HazardTerminalState | null; busy: string | null; onRefresh: () => void }) {
+  const market = state?.interactiveMarket;
+  const topic = state?.deployments?.hederaTestnet?.hcsTopicId ?? '0.0.11716623';
+  return (
+    <header className="bg-sheet">
+      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
+        <div className="flex items-baseline gap-4">
+          <span className="font-display text-[30px] font-bold leading-none tracking-tight">Hazard</span>
+          <span className="hidden text-[15px] text-stone sm:inline">Credit risk for AI agents’ suppliers</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
+          {market && (
+            <span>
+              <span className="font-semibold">{market.ensName}</span>{' '}
+              <span className="text-stone">
+                {STATUS_LABEL[market.status] ?? market.status}, week {market.epochId}
+              </span>
+            </span>
+          )}
+          <a className="text-stone underline decoration-mist hover:text-ink" href={`https://hashscan.io/testnet/topic/${topic}`} target="_blank" rel="noreferrer">
+            Audit log on Hedera
+          </a>
+          <button
+            onClick={onRefresh}
+            className="inline-flex items-center gap-1.5 rounded border border-ink/20 px-3 py-1.5 hover:border-ink"
+          >
+            <RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+            Refresh
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/* ------------------------------------------------------------------ forecast */
+
+function Forecast({
+  state,
+  verdict,
+  tradeHbar,
+  busy,
+  runAction,
+  onStopChange,
+}: {
+  state: HazardTerminalState;
+  verdict: Verdict;
+  tradeHbar: number;
+  busy: string | null;
+  runAction: (label: string, path: string, body?: Record<string, unknown>) => Promise<any>;
+  onStopChange: (bps: number) => void;
+}) {
+  const market = state.interactiveMarket;
+  const style = VERDICT_STYLE[verdict];
+  const breached = market.status === 'BREACHED';
+  const onWatch = market.status === 'WATCH';
+  const stale = state.oracle?.faultMode === 'STALE_40MIN';
+  const quote = market.quoteForCover;
+
+  const why = breached
+    ? 'The supplier was proven to have failed. Its market is closed and cover holders are being paid.'
+    : onWatch
+      ? 'A failure has been proven and is being settled. No new trades until it clears.'
+      : verdict === 'full'
+        ? `The odds are under ${pct(market.fullSizeBelowBps, 1)}, so the agent trades the full advised size.`
+        : verdict === 'reduced'
+          ? `The odds are between ${pct(market.fullSizeBelowBps, 1)} and ${pct(market.maxSpreadBps, 1)}, so the agent trades less.`
+          : `The odds are above the ${pct(market.maxSpreadBps, 1)} limit, so the agent refuses to trade.`;
+
+  const steps = [
+    {
+      key: 'buyer',
+      title: 'Buyer pays for advice and trades',
+      detail: '$0.01 over x402, then a SaucerSwap swap sized by the odds',
+      run: () => runAction('buyer', '/api/action/buyer-cycle', { maxSpreadBps: market.maxSpreadBps, fullSizeBelowBps: market.fullSizeBelowBps, coverUsdc: market.coverUsdc }),
+    },
+    {
+      key: 'hunter1',
+      title: 'Hunter bets $416 against the oracle',
+      detail: 'Odds rise to about 3.75%; the buyer halves its next trade',
+      run: () => runAction('hunter1', '/api/action/hunter-short', { sharesUsdc: 416, warningSignal: 'LATENCY_SPIKE', latencyMs: 1420 }),
+    },
+    {
+      key: 'hunter2',
+      title: 'Hunter bets $2,000 more',
+      detail: 'Odds jump past 20%; the buyer refuses outright',
+      run: () => runAction('hunter2', '/api/action/hunter-short', { sharesUsdc: 2000, warningSignal: 'POOL_DIVERGENCE', poolDivergenceBps: 14 }),
+    },
+    {
+      key: 'stale',
+      title: stale ? 'Oracle back to fresh prices' : 'Oracle serves 40-minute-old prices',
+      detail: stale ? 'Ends the stale-price fault' : 'The failure a zero-knowledge TLS proof will catch',
+      run: () => runAction('stale', '/api/action/oracle-fault', { mode: stale ? 'NORMAL' : 'STALE_40MIN', freezeSnapshotFirst: true }),
+    },
+    {
+      key: 'mover',
+      title: 'Move the quiet testnet pool',
+      detail: 'A labelled 50 HBAR swap, about 13 basis points',
+      run: () => runAction('mover', '/api/action/market-mover', { hbarAmount: '50.0' }),
+    },
+  ];
+
+  return (
+    <div className="space-y-10">
+      {/* the forecast: one figure, one dial, one decision */}
+      <section aria-labelledby="forecast-title" className="grid gap-10 lg:grid-cols-[1.25fr_1fr]">
+        <div>
+          <h1 id="forecast-title" className="max-w-[34ch] text-[22px] leading-snug">
+            Chance <span className="font-semibold">{market.ensName}</span> fails this week, as priced by the market
+          </h1>
+          <div className="mt-6">
+            <ForecastDial
+              oddsPct={market.currentSpreadBps / 100}
+              fullBelowPct={market.fullSizeBelowBps / 100}
+              stopAtPct={market.maxSpreadBps / 100}
+              breached={breached}
+              readout={breached ? '100%' : pct(market.currentSpreadBps, market.currentSpreadBps >= 1000 ? 1 : 2)}
+              readoutTone={breached ? 'fill-warning' : 'fill-ink'}
+            />
+          </div>
+          <p className="mt-6 text-[17px] leading-relaxed">
+            {quote ? (
+              <>
+                <span className="font-semibold">{usd(market.coverUsdc)} of cover costs {usd(quote.costUsdc)}</span> this week{' '}
+                <span className="text-stone">(an effective rate of {pct(quote.effectiveRateBps)}).</span>
+              </>
+            ) : (
+              <span className="text-stone">No cover can be bought while the market is closed.</span>
+            )}
+          </p>
+        </div>
+
+        <div className="lg:border-l lg:border-line lg:pl-10">
+          <h2 className="text-[22px] leading-snug">What the buyer agent may trade</h2>
+          <p className={`mt-2 font-display text-[88px] font-bold leading-none tracking-tight ${style.figure}`}>
+            {tradeHbar.toFixed(2)}
+            <span className="ml-3 align-baseline text-[32px] font-semibold text-stone">of 1.00 HBAR</span>
+          </p>
+          <p className="mt-3">
+            <span className={`rounded px-2.5 py-1 text-[15px] font-semibold ${style.chip}`}>{style.text}</span>
+          </p>
+          <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed">{why}</p>
+
+          <div className="mt-8 border-t border-line pt-6">
+            <label htmlFor="stop" className="flex items-baseline justify-between gap-4">
+              <span className="text-[17px]">Stop trading when the odds reach</span>
+              <span className="font-display text-[28px] font-semibold">{pct(market.maxSpreadBps, 1)}</span>
+            </label>
+            <input
+              id="stop"
+              type="range"
+              min={300}
+              max={1500}
+              step={50}
+              value={market.maxSpreadBps}
+              onChange={(e) => onStopChange(Number(e.target.value))}
+              className="stop-slider mt-4 w-full"
+            />
+            <p className="mt-3 text-[15px] text-stone">
+              Full size below {pct(market.fullSizeBelowBps, 1)}. Between the two, the trade shrinks in a straight line.
+              The AI may propose less, never more.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* the demo story is a real sequence, so it is numbered */}
+      <section aria-labelledby="story-title" className="border-t border-line pt-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-4">
+          <h2 id="story-title" className="text-[22px]">Run the story</h2>
+          <button
+            disabled={Boolean(busy)}
+            onClick={() => runAction('reset', '/api/action/reset')}
+            className="inline-flex items-center gap-1.5 text-[15px] text-stone underline decoration-mist hover:text-ink disabled:opacity-40"
+          >
+            <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
+            Reset the market to {pct(market.baselineSpreadBps, 1)}
+          </button>
+        </div>
+        <ol className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {steps.map((s, i) => (
+            <li key={s.key}>
+              <button
+                disabled={Boolean(busy)}
+                onClick={s.run}
+                className="group flex h-full w-full gap-3 rounded-md border border-ink/15 bg-sheet p-4 text-left transition-colors hover:border-ink disabled:opacity-50"
+              >
+                <span className="font-display text-[26px] font-bold leading-none text-mist group-hover:text-ink">{i + 1}</span>
+                <span>
+                  <span className="block font-semibold leading-snug">{busy === s.key ? 'Running…' : s.title}</span>
+                  <span className="mt-1 block text-sm leading-snug text-stone">{s.detail}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="grid gap-10 border-t border-line pt-8 lg:grid-cols-[1.4fr_1fr]">
+        <Tape events={state.activity ?? []} />
+        <Verify state={state} />
+      </section>
+    </div>
+  );
+}
+
+function Tape({ events }: { events: ActivityEvent[] }) {
+  return (
+    <div>
+      <h2 className="text-[22px]">What just happened</h2>
+      {events.length === 0 && <p className="mt-4 text-stone">Nothing yet. Run step 1 to watch the buyer trade.</p>}
+      <ol className="mt-4 max-h-[560px] space-y-0 overflow-y-auto">
+        {events.map((ev) => {
+          const refused = Boolean(ev.refusalCode) || ev.kind === 'REFUSE' || ev.kind === 'REFUSAL_PROVED';
+          const failed = ev.kind === 'REFUSAL_FAILED';
+          return (
+            <li key={ev.id} className={`border-l-4 py-3 pl-4 ${failed ? 'border-warning' : refused ? 'border-watch' : 'border-line'}`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-stone">
+                <span>
+                  <span className="font-semibold text-ink">{DESK_LABEL[ev.desk] ?? ev.desk}</span>{' '}
+                  {EVIDENCE_LABEL[ev.evidenceMode] ?? ev.evidenceMode}
+                </span>
+                <time dateTime={ev.at}>{new Date(ev.at).toLocaleTimeString()}</time>
+              </div>
+              <p className="mt-1 font-semibold leading-snug">{ev.title}</p>
+              <p className="mt-1 max-w-[80ch] text-[15px] leading-relaxed text-stone [overflow-wrap:anywhere]">{ev.detail}</p>
+              {(ev.spreadBps !== undefined || ev.executedHbar !== undefined || ev.hcsSequence !== undefined || ev.explorerUrl) && (
+                <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                  {ev.spreadBps !== undefined && <span>Odds {pct(ev.spreadBps)}</span>}
+                  {ev.executedHbar !== undefined && <span>Traded {ev.executedHbar} of {ev.proposedHbar ?? '1.0'} HBAR</span>}
+                  {ev.hcsSequence !== undefined && <span>Audit log entry {ev.hcsSequence}</span>}
+                  {ev.explorerUrl && (
+                    <a href={ev.explorerUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-mist hover:decoration-ink">
+                      View on explorer <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </a>
+                  )}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function Verify({ state }: { state: HazardTerminalState }) {
+  const d = state.deployments ?? {};
+  const ids = d.hederaTestnet?.erc8004AgentIds ?? {};
+  const rows: { name: string; what: string; href: string; addr: string }[] = [
+    { name: 'Credit market', what: 'Uniswap v4 hook on Sepolia', href: `https://sepolia.etherscan.io/address/${d.sepolia?.hazardHook}`, addr: d.sepolia?.hazardHook },
+    { name: 'Weekly settlement', what: 'HIP-1215 + CCIP controller on Hedera', href: `https://hashscan.io/testnet/contract/${d.hederaTestnet?.hazardEpochController}`, addr: d.hederaTestnet?.hazardEpochController },
+    { name: 'Failure proofs', what: 'zkTLS breach verifier on Hedera', href: `https://hashscan.io/testnet/contract/${d.hederaTestnet?.hazardBreachVerifier}`, addr: d.hederaTestnet?.hazardBreachVerifier },
+    { name: 'Live risk records', what: 'ENS resolver for hazard.eth', href: `https://sepolia.etherscan.io/address/${d.sepolia?.hazardEnsResolver}`, addr: d.sepolia?.hazardEnsResolver },
+    { name: 'Agent identities', what: `ERC-8004 agents ${[ids.priceOracle, ids.buyer, ids.hunter].filter(Boolean).join(', ')} on Hedera`, href: `https://hashscan.io/testnet/contract/${d.hederaTestnet?.erc8004IdentityRegistry}`, addr: d.hederaTestnet?.erc8004IdentityRegistry },
+  ];
+  return (
+    <div>
+      <h2 className="text-[22px]">Check it yourself</h2>
+      <p className="mt-1 text-[15px] text-stone">Everything here is a live testnet contract.</p>
+      <ul className="mt-4 divide-y divide-line border-y border-line">
+        {rows.map((r) => (
+          <li key={r.name}>
+            <a href={r.href} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-4 py-3 hover:bg-sheet">
+              <span>
+                <span className="block font-semibold">{r.name}</span>
+                <span className="block text-sm text-stone">{r.what}</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[13px] text-stone">
+                {short(r.addr)} <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ real-world failures */
+
+function Failures({ state, busy, runAction }: { state: HazardTerminalState; busy: string | null; runAction: (l: string, p: string) => Promise<any> }) {
+  const t = state.telemetry;
+  if (!t) return <p className="text-stone">No endpoint scan yet.</p>;
+  const s = t.summary;
+  const offline = s.deadOrError >= t.totalEndpoints;
+  const stats = [
+    { n: s.priceDriftHigher, label: 'charge more than they advertise', tone: 'text-warning' },
+    { n: s.deadOrError, label: 'were down or erroring', tone: 'text-watch-ink' },
+    { n: s.match, label: 'behaved as listed', tone: 'text-clear' },
+  ];
+  return (
+    <div className="space-y-8">
+      <section className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <h1 className="max-w-[30ch] font-display text-[44px] font-semibold leading-[1.05]">
+            {offline
+              ? 'The last scan had no network connection'
+              : `Of ${t.totalEndpoints} real paid APIs, ${s.priceDriftHigher + s.deadOrError} would have let an agent down`}
+          </h1>
+          <p className="mt-3 max-w-[70ch] text-[17px] leading-relaxed text-stone">
+            {offline
+              ? 'Every probe failed to resolve, so these numbers say nothing about the APIs. Run a new scan.'
+              : `Unpaid probes of the Kite catalog's x402 endpoints on Base, used as an outside estimate for Hedera. Scanned ${new Date(t.sweptAt).toLocaleString()}, taking ${(t.durationMs / 1000).toFixed(0)} seconds. No payments or proofs are spent.`}
+          </p>
+        </div>
+        <button
+          disabled={Boolean(busy)}
+          onClick={() => runAction('sweep', '/api/action/sweep')}
+          className="inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2.5 text-[15px] font-semibold text-sheet hover:bg-ink/85 disabled:opacity-50"
+        >
+          <RefreshCw className={`h-4 w-4 ${busy === 'sweep' ? 'animate-spin' : ''}`} strokeWidth={2} />
+          {busy === 'sweep' ? 'Scanning, about 80 seconds…' : 'Run a new scan'}
+        </button>
+      </section>
+
+      {!offline && (
+        <dl className="grid gap-6 border-y border-line py-6 sm:grid-cols-3">
+          {stats.map((st) => (
+            <div key={st.label}>
+              <dt className="sr-only">{st.label}</dt>
+              <dd>
+                <span className={`font-display text-[64px] font-bold leading-none ${st.tone}`}>{st.n}</span>
+                <span className="ml-2 text-[17px]">{st.label}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <section>
+        <h2 className="text-[22px]">The worst offenders</h2>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-[15px]">
+            <thead className="border-b border-ink/30 text-sm text-stone">
+              <tr>
+                <th className="py-2 pr-4 font-normal">Endpoint</th>
+                <th className="py-2 pr-4 font-normal">What happened</th>
+                <th className="py-2 pr-4 text-right font-normal">Listed price</th>
+                <th className="py-2 pr-4 text-right font-normal">Asked for</th>
+                <th className="py-2 text-right font-normal">Response time</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {t.topDriftRows.map((row) => (
+                <tr key={row.id}>
+                  <td className="max-w-[360px] truncate py-2.5 pr-4 font-mono text-[13px]">{row.url}</td>
+                  <td className={`py-2.5 pr-4 font-semibold ${row.classification === 'PRICE_DRIFT_HIGHER' ? 'text-warning' : row.classification === 'DEAD_OR_ERROR' ? 'text-watch-ink' : 'text-stone'}`}>
+                    {ROW_LABEL[row.classification] ?? row.classification}
+                  </td>
+                  <td className="py-2.5 pr-4 text-right">${row.listedUsd.toFixed(4)}</td>
+                  <td className="py-2.5 pr-4 text-right">{row.liveAmountUsd !== null ? `$${row.liveAmountUsd.toFixed(4)}` : row.liveHttp ? `HTTP ${row.liveHttp}` : 'No answer'}</td>
+                  <td className="py-2.5 text-right text-stone">{(row.latencyMs / 1000).toFixed(1)} s</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ pricing and payouts */
+
+function Pricing({ state }: { state: HazardTerminalState }) {
+  const market = state.interactiveMarket;
+  const bond = parseFloat(market.juniorBondUsdc);
+  const senior = parseFloat(market.seniorLiquidityUsdc);
+  const sold = parseFloat(market.breachOIUsdc);
+  const total = Math.max(1, bond + senior);
+  return (
+    <div className="space-y-12">
+      <section className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
+        <div>
+          <h1 className="font-display text-[40px] font-semibold leading-tight">The more cover people buy, the higher the odds</h1>
+          <p className="mt-2 max-w-[70ch] text-[17px] leading-relaxed text-stone">
+            Every purchase is a swap through a Uniswap v4 pool whose hook prices it on this curve. Buying cover is betting the supplier fails, so demand pushes the odds up.
+          </p>
+          <div className="mt-6 rounded-md bg-sheet p-4">
+            <CurveChart
+              series={state.curveSeries ?? []}
+              currentOIUsdc={sold}
+              qCapUsdc={Number(market.qCapUsdc)}
+              currentSpreadBps={market.currentSpreadBps}
+              maxSpreadBps={market.maxSpreadBps}
+              fullSizeBelowBps={market.fullSizeBelowBps}
+            />
+          </div>
+        </div>
+        <div className="space-y-4 lg:pt-24">
+          <Fact label="Cover sold this week" value={usd(sold)} note={`of ${usd(market.qCapUsdc)} available`} />
+          <Fact label="Premiums paid" value={usd(parseFloat(market.seniorPremiumsUsdc) + parseFloat(market.juniorPremiumsUsdc))} note="95% to underwriters, 5% to the operator if the week ends clean" />
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-[22px]">If the supplier fails, the operator’s bond pays first</h2>
+        <p className="mt-1 max-w-[75ch] text-[15px] text-stone">
+          Underwriters only lose money once the whole bond is gone. Failing on purpose always costs the operator more than it could collect, which the test suite proves for every bond size.
+        </p>
+        <div className="mt-6" aria-hidden="true">
+          <div className="relative flex h-14 overflow-hidden rounded-md">
+            <div className="flex items-center bg-watch px-4 font-semibold text-ink" style={{ width: `${(bond / total) * 100}%` }}>
+              Operator’s bond {usd(bond)}
+            </div>
+            <div className="flex items-center bg-clear px-4 font-semibold text-sheet" style={{ width: `${(senior / total) * 100}%` }}>
+              Underwriters {usd(senior)}
+            </div>
+            <div className="absolute inset-y-0 w-[3px] bg-ink" style={{ left: `${Math.min(100, (sold / total) * 100)}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-stone" style={{ marginLeft: `max(0px, calc(${Math.min(92, (sold / total) * 100)}% - 4rem))` }}>
+            Cover sold: {usd(sold)}
+          </p>
+        </div>
+      </section>
+
+      <section className="border-t border-line pt-8">
+        <h2 className="text-[22px]">Settlement runs itself</h2>
+        <p className="mt-1 max-w-[75ch] text-[15px] leading-relaxed text-stone">
+          At the end of each week, a transaction Hedera scheduled for itself (HIP-1215) closes the week and sends the verdict to Sepolia over Chainlink CCIP. No keeper or bot is involved.
+        </p>
+        <p className="mt-4 text-[15px]">
+          Last verified run: clean week settled 56 seconds after the scheduled close.{' '}
+          <a className="inline-flex items-center gap-1 underline decoration-mist hover:decoration-ink" target="_blank" rel="noreferrer"
+            href="https://ccip.chain.link/msg/0x570b2ace88177df8724d743d4455d678298246bb6dc5f6dfc4da162f4d1785eb">
+            View the CCIP message <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </a>
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function Fact({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <div className="border-l-4 border-ink pl-4">
+      <p className="text-[15px] text-stone">{label}</p>
+      <p className="font-display text-[44px] font-bold leading-tight">{value}</p>
+      <p className="text-sm text-stone">{note}</p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ ENS and audit log */
+
+function Identity({ state }: { state: HazardTerminalState }) {
+  const records: Record<string, unknown> = state.ensGateway?.profile?.records ?? {};
+  const topic = state.deployments?.hederaTestnet?.hcsTopicId;
+  const fromMarket = (k: string) => ['agent.risk.spread_bps', 'agent.risk.coverage_usdc', 'agent.risk.status'].includes(k);
+  const fromGateway = (k: string) => ['agent.risk.empirical_fail_bps', 'agent.risk.last_hcs_seq'].includes(k);
+  const LABEL: Record<string, string> = {
+    'agent.risk.spread_bps': 'Odds of failure (basis points)',
+    'agent.risk.coverage_usdc': 'Cover still available (hzUSD)',
+    'agent.risk.status': 'Market status',
+    'agent.risk.empirical_fail_bps': 'Failure rate seen across real APIs',
+    'agent.risk.last_hcs_seq': 'Latest audit log entry',
+    'agent.risk.pool_address': 'Credit market contract',
+    'agent.risk.hcs_topic': 'Audit log topic',
+    'agent.sla.hash': 'SLA fingerprint (protocol-locked)',
+    'description': 'Description (operator-editable)',
+    'agent-context': 'What the agent does (operator-editable)',
+    'agent-endpoint[x402]': 'Paid endpoint (operator-editable)',
+    'agent-endpoint[mcp]': 'MCP tool (operator-editable)',
+    'payment-preference': 'Accepted payment (ENSIP-31)',
+  };
+  const labelFor = (k: string) => LABEL[k] ?? (k.startsWith('agent-registration[') ? 'ERC-8004 identity on Hedera (ENSIP-25)' : k);
+  return (
+    <div className="grid gap-12 lg:grid-cols-2">
+      <section>
+        <h1 className="font-display text-[40px] font-semibold leading-tight">{state.ensGateway?.profile?.ensName ?? 'price-oracle.hazard.eth'}</h1>
+        <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-stone">
+          Resolved live through ENS, exactly as any ENS client sees it. Odds, cover and status are read from the credit market at lookup time. The operator can edit its description and endpoints, but not its risk or SLA records.
+        </p>
+        <dl className="mt-6 divide-y divide-line border-y border-line">
+          {Object.entries(records).map(([k, v]) => (
+            <div key={k} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,15rem)_1fr]">
+              <dt>
+                <span className="block text-[15px]">{labelFor(k)}</span>
+                <span className="block truncate font-mono text-[12px] text-stone" title={k}>{k}</span>
+              </dt>
+              <dd className="text-[15px] [overflow-wrap:anywhere]">
+                {String(v) || <span className="text-stone">not set</span>}
+                {fromMarket(k) && <span className="ml-2 text-sm text-clear">read live from the market</span>}
+                {fromGateway(k) && <span className="ml-2 text-sm text-stone">signed by the gateway (CCIP-Read)</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section>
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="font-display text-[40px] font-semibold leading-tight">Audit log</h2>
+          <a className="inline-flex items-center gap-1 text-[15px] underline decoration-mist hover:decoration-ink" target="_blank" rel="noreferrer"
+            href={`https://hashscan.io/testnet/topic/${topic}`}>
+            Topic {topic} on HashScan <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </a>
+        </div>
+        <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-stone">
+          Every decision, warning and breach proof is written to Hedera Consensus Service. Its consensus timestamps are the clock the market trusts.
+        </p>
+        <ol className="mt-6 max-h-[640px] space-y-0 overflow-y-auto border-t border-line">
+          {(state.liveChain?.hcsMessages ?? []).map((msg) => (
+            <li key={msg.sequenceNumber} className="border-b border-line py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-stone">
+                <span><span className="font-semibold text-ink">Entry {msg.sequenceNumber}</span> {String(msg.payload?.kind ?? '').toLowerCase().replace(/_/g, ' ')}</span>
+                <time>{new Date(msg.consensusTimestampSec * 1000).toLocaleString()}</time>
+              </div>
+              {msg.payload?.thesis && <p className="mt-1 text-[15px] leading-relaxed">{msg.payload.thesis}</p>}
+              <p className="mt-1 flex flex-wrap gap-x-5 text-sm text-stone">
+                {msg.payload?.decision && <span>Decision: {String(msg.payload.decision).toLowerCase()}</span>}
+                {msg.payload?.spreadBps !== undefined && <span>Odds {pct(msg.payload.spreadBps)}</span>}
+                {msg.payload?.executedHbar && <span>Traded {msg.payload.executedHbar} of {msg.payload.proposedHbar} HBAR</span>}
+                {msg.payload?.breachType && msg.payload.breachType !== 'NONE' && <span className="text-warning">Breach: {msg.payload.breachType}</span>}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ attack lab */
+
+function AttackLab({ busy, results, run }: { busy: string | null; results: Record<string, any>; run: (id: string) => Promise<void> }) {
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <h1 className="font-display text-[44px] font-semibold leading-tight">Try to cheat it</h1>
+          <p className="mt-2 max-w-[70ch] text-[17px] leading-relaxed text-stone">
+            Each attack is attempted against the live contracts or the agent’s policy. The result shows the exact error the chain returned.
+          </p>
+        </div>
+        <button
+          disabled={Boolean(busy)}
+          onClick={async () => {
+            for (const a of ATTACKS) await run(a.id);
+          }}
+          className="rounded-md bg-ink px-4 py-2.5 text-[15px] font-semibold text-sheet hover:bg-ink/85 disabled:opacity-50"
+        >
+          Try all five
+        </button>
+      </div>
+
+      <ol className="mt-8 divide-y divide-line border-y border-line">
+        {ATTACKS.map((a, i) => {
+          const res = results[a.id];
+          const blocked = res?.refused === true;
+          return (
+            <li key={a.id} className="grid gap-4 py-5 md:grid-cols-[2.5rem_1fr_auto]">
+              <span className="font-display text-[28px] font-bold leading-none text-mist">{i + 1}</span>
+              <div>
+                <p className="text-[17px] font-semibold">{a.attempt}</p>
+                <p className="mt-1 text-[15px] text-stone">{a.defence} <span className="text-ink">{a.where}.</span></p>
+                {res && (
+                  <p className={`mt-3 border-l-4 py-1 pl-3 text-[15px] leading-relaxed ${blocked ? 'border-clear' : 'border-warning'}`}>
+                    <span className={`font-semibold ${blocked ? 'text-clear' : 'text-warning'}`}>{blocked ? 'Blocked. ' : 'Not blocked. '}</span>
+                    <span className="break-words">{res.proof}</span>
+                  </p>
+                )}
+              </div>
+              <div className="md:pt-1">
+                <button
+                  disabled={Boolean(busy)}
+                  onClick={() => run(a.id)}
+                  className="rounded-md border border-ink/25 px-4 py-2 text-[15px] hover:border-ink disabled:opacity-50"
+                >
+                  {busy === a.id ? 'Trying…' : res ? 'Try again' : 'Try it'}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 export default App;

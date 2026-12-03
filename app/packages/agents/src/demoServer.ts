@@ -854,7 +854,11 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           pushActivity({
             desk: 'ATTACK_LAB',
             kind: refused ? 'REFUSAL_PROVED' : 'REFUSAL_FAILED',
-            title: `Attack Lab ${refused ? 'REFUSED ON-CHAIN' : 'CHECK FAILED'}: ${attack}`,
+            title: `${{
+              POOL_IN_WATCH_LOCK: 'Underwriter tried to pull money mid-dispute',
+              POST_BREACH_SNIPE_REFUSED: 'Sniper tried to claim cover bought after the failure',
+              SELF_RATING_UNAUTHORIZED: 'Operator tried to rewrite its own SLA on ENS',
+            }[attack as string]}: ${refused ? 'blocked on-chain' : 'NOT blocked'}`,
             detail: proof,
             evidenceMode: 'LIVE_RUN',
             refusalCode: attack,

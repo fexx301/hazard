@@ -10,6 +10,7 @@ interface CurveChartProps {
   fullSizeBelowBps: number;
 }
 
+/** Odds of failure (the market price of cover) against how much cover has been sold. */
 export const CurveChart: React.FC<CurveChartProps> = ({
   series,
   currentOIUsdc,
@@ -18,151 +19,61 @@ export const CurveChart: React.FC<CurveChartProps> = ({
   maxSpreadBps,
   fullSizeBelowBps,
 }) => {
-  const width = 680;
-  const height = 270;
-  const pad = { top: 20, right: 24, bottom: 38, left: 56 };
+  const width = 720;
+  const height = 300;
+  const pad = { top: 16, right: 20, bottom: 44, left: 52 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
+  const yMax = 3000; // 30% keeps the demo range (1.8% -> 3.75% -> 21%) readable
 
   const xOf = (q: number) => pad.left + (Math.min(qCapUsdc, Math.max(0, q)) / Math.max(1, qCapUsdc)) * plotW;
-  // Cap Y-axis at 3,000 bps (30%) for crisp visibility of 180 -> 375 -> 2,100 bps demo range
-  const yMax = 3000;
-  const yOf = (bps: number) =>
-    pad.top + plotH - (Math.min(yMax, Math.max(0, bps)) / yMax) * plotH;
+  const yOf = (bps: number) => pad.top + plotH - (Math.min(yMax, Math.max(0, bps)) / yMax) * plotH;
 
-  const pathD = series
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${xOf(p.openInterestUsdc).toFixed(1)} ${yOf(p.marginalSpreadBps).toFixed(1)}`)
-    .join(' ');
+  const band = (fromBps: number, toBps: number, fill: string) => (
+    <rect x={pad.left} width={plotW} y={yOf(toBps)} height={yOf(fromBps) - yOf(toBps)} fill={fill} />
+  );
 
-  const areaD = `${pathD} L ${xOf(qCapUsdc).toFixed(1)} ${yOf(0).toFixed(1)} L ${xOf(0).toFixed(1)} ${yOf(0).toFixed(1)} Z`;
-
+  const yTicks = [0, 500, 1000, 2000, 3000];
+  const xTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * qCapUsdc);
   const curX = xOf(currentOIUsdc);
   const curY = yOf(currentSpreadBps);
 
   return (
-    <div className="rounded-xl border border-slate-800/90 bg-[#0D1117] p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-200">
-            Uniswap v4 Bounded Cubic CDS Pricing Curve
-          </h3>
-          <p className="mt-0.5 font-mono-num text-xs text-slate-400">
-            p(q) = p₀ + (1 − p₀)(q / Q_cap)² · Cost(q₀→q₁) integrated exactly in HazardHook.beforeSwap
-          </p>
-        </div>
-        <div className="flex items-center gap-3 font-mono-num text-xs">
-          <span className="text-emerald-400">● Full ≤ {fullSizeBelowBps} bps</span>
-          <span className="text-red-400">--- Cutoff {maxSpreadBps} bps</span>
-        </div>
-      </div>
+    <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img"
+      aria-label={`Pricing curve. Current odds ${(currentSpreadBps / 100).toFixed(2)}% with $${Math.round(currentOIUsdc)} of cover sold out of $${Math.round(qCapUsdc)}.`}>
+      {band(0, fullSizeBelowBps, 'var(--color-clear-soft)')}
+      {band(fullSizeBelowBps, maxSpreadBps, 'var(--color-watch-soft)')}
+      {band(maxSpreadBps, yMax, 'var(--color-warning-soft)')}
 
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full overflow-visible">
-        <defs>
-          <linearGradient id="curveFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#10b981" stopOpacity="0.24" />
-            <stop offset="100%" stopColor="#10b981" stopOpacity="0.01" />
-          </linearGradient>
-        </defs>
-
-        {/* Horizontal grid lines */}
-        {[0, 500, 1000, 1500, 2000, 2500, 3000].map((bps) => (
-          <g key={bps}>
-            <line
-              x1={pad.left}
-              y1={yOf(bps)}
-              x2={width - pad.right}
-              y2={yOf(bps)}
-              stroke="#1e293b"
-              strokeWidth="1"
-            />
-            <text
-              x={pad.left - 8}
-              y={yOf(bps) + 4}
-              textAnchor="end"
-              className="fill-slate-500 font-mono-num text-[10px]"
-            >
-              {bps}
-            </text>
-          </g>
-        ))}
-
-        {/* Full-size threshold line */}
-        <line
-          x1={pad.left}
-          y1={yOf(fullSizeBelowBps)}
-          x2={width - pad.right}
-          y2={yOf(fullSizeBelowBps)}
-          stroke="#10b981"
-          strokeWidth="1.25"
-          strokeDasharray="4 4"
-          strokeOpacity="0.7"
-        />
-
-        {/* Max-spread refusal threshold line */}
-        <line
-          x1={pad.left}
-          y1={yOf(maxSpreadBps)}
-          x2={width - pad.right}
-          y2={yOf(maxSpreadBps)}
-          stroke="#ef4444"
-          strokeWidth="1.5"
-          strokeDasharray="6 4"
-        />
-
-        {/* Area & Curve */}
-        <path d={areaD} fill="url(#curveFill)" />
-        <path d={pathD} fill="none" stroke="#34d399" strokeWidth="2.5" />
-
-        {/* Live Open Interest marker */}
-        <line
-          x1={curX}
-          y1={pad.top}
-          x2={curX}
-          y2={pad.top + plotH}
-          stroke="#f8fafc"
-          strokeWidth="1"
-          strokeDasharray="3 3"
-          strokeOpacity="0.5"
-        />
-        <circle
-          cx={curX}
-          cy={curY}
-          r="6"
-          fill={currentSpreadBps >= maxSpreadBps ? '#ef4444' : currentSpreadBps > fullSizeBelowBps ? '#f59e0b' : '#10b981'}
-          stroke="#090b0e"
-          strokeWidth="2.5"
-        />
-        <text
-          x={Math.min(width - 140, Math.max(pad.left + 8, curX + 10))}
-          y={Math.max(pad.top + 14, curY - 10)}
-          className="fill-white font-mono-num text-[11px] font-semibold"
-        >
-          OI ${currentOIUsdc.toLocaleString()} · {currentSpreadBps} bps
-        </text>
-
-        {/* X axis ticks */}
-        {[0, 1500, 3000, 4500, 6500].map((q) => (
-          <text
-            key={q}
-            x={xOf(q)}
-            y={height - 10}
-            textAnchor="middle"
-            className="fill-slate-500 font-mono-num text-[10px]"
-          >
-            ${q.toLocaleString()}
+      {yTicks.map((b) => (
+        <g key={b}>
+          <line x1={pad.left} x2={pad.left + plotW} y1={yOf(b)} y2={yOf(b)} stroke="var(--color-line)" strokeWidth="1" />
+          <text x={pad.left - 10} y={yOf(b)} textAnchor="end" dominantBaseline="middle" fontSize="12" className="fill-stone">
+            {b / 100}%
           </text>
-        ))}
-
-        {/* Axis labels */}
-        <text
-          x={pad.left + plotW / 2}
-          y={height - 0}
-          textAnchor="middle"
-          className="fill-slate-400 text-[10px] uppercase tracking-wider"
-        >
-          Open Interest q (BREACH Cover, hzUSD) · Q_cap = ${qCapUsdc.toLocaleString()}
+        </g>
+      ))}
+      {xTicks.map((q) => (
+        <text key={q} x={xOf(q)} y={height - pad.bottom + 20} textAnchor="middle" fontSize="12" className="fill-stone">
+          ${Math.round(q).toLocaleString()}
         </text>
-      </svg>
-    </div>
+      ))}
+      <text x={pad.left + plotW / 2} y={height - 6} textAnchor="middle" fontSize="12" className="fill-stone">
+        Cover sold this week
+      </text>
+
+      <clipPath id="plot-area">
+        <rect x={pad.left} y={pad.top} width={plotW} height={plotH} />
+      </clipPath>
+      {/* unclamped line, clipped: past 30% it leaves the top of the chart instead of looking flat */}
+      <path d={series.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.openInterestUsdc).toFixed(1)} ${(pad.top + plotH - (p.marginalSpreadBps / yMax) * plotH).toFixed(1)}`).join(' ')}
+        fill="none" stroke="var(--color-ink)" strokeWidth="2.5" clipPath="url(#plot-area)" />
+
+      <line x1={curX} x2={curX} y1={curY} y2={pad.top + plotH} stroke="var(--color-ink)" strokeDasharray="3 4" />
+      <circle cx={curX} cy={curY} r="7" fill="var(--color-sheet)" stroke="var(--color-ink)" strokeWidth="3" />
+      <text x={Math.min(curX + 12, width - 150)} y={Math.max(curY - 12, pad.top + 12)} fontSize="13" fontWeight="600" className="fill-ink">
+        Now: {(currentSpreadBps / 100).toFixed(2)}%
+      </text>
+    </svg>
   );
 };
