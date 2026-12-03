@@ -30,5 +30,6 @@
     "outcome": "SETTLED_CLEAN",
     "seniorPremium": "9.470019 hzUSD",
     "juniorPremium": "0.498423 hzUSD"
-  }
+  },
+  "hederaBreachVerifier": "0x52D449bedFd5B0a1Ce68300c25d653033799070A"
 }
