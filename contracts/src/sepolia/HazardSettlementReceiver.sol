@@ -43,7 +43,7 @@ abstract contract HazardSettlementReceiver is IAny2EVMMessageReceiver, IERC165 {
     function ccipReceive(Client.Any2EVMMessage calldata message) external override {
         if (msg.sender != ccipRouter) revert InvalidRouter(msg.sender);
         if (message.sourceChainSelector != sourceChainSelector) revert WrongSourceChain(message.sourceChainSelector);
-        address sender = abi.decode(message.sender, (address));
+        address sender = _decodeSender(message.sender);
         if (sender != hederaController || sender == address(0)) revert WrongSender(sender);
         if (processedMessages[message.messageId]) revert DuplicateMessage(message.messageId);
         processedMessages[message.messageId] = true;
@@ -57,6 +57,13 @@ abstract contract HazardSettlementReceiver is IAny2EVMMessageReceiver, IERC165 {
 
         emit SettlementReceived(message.messageId, m.agentId, m.epochId, m.breached, delivered);
         _onEpochSettled(m, message.messageId);
+    }
+
+    /// @dev CCIP 2.0 OffRamps pass the raw 20-byte source address (seen live 2026-12-03); 1.x passed abi.encode(address).
+    function _decodeSender(bytes calldata sender) internal pure returns (address) {
+        if (sender.length == 20) return address(bytes20(sender));
+        if (sender.length == 32) return abi.decode(sender, (address));
+        revert WrongSender(address(0));
     }
 
     /// @dev Who may wire the Hedera controller is decided by the inheriting contract.

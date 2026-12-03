@@ -198,6 +198,16 @@ contract EpochSettlementTest is Test {
         probe.ccipReceive(m);
     }
 
+    function test_receiverAcceptsRaw20ByteSender_ccip2() public {
+        EpochSettlementMessage memory st = EpochSettlementMessage(AGENT, 1, false, 0, 0, 0, 0);
+        Client.Any2EVMMessage memory m = Client.Any2EVMMessage(
+            bytes32("raw"), router.HEDERA(), abi.encodePacked(address(controller)), abi.encode(st), new Client.EVMTokenAmount[](0)
+        );
+        vm.prank(address(router));
+        probe.ccipReceive(m);
+        assertEq(probe.settlements(), 1);
+    }
+
     function test_receiverRejectsRebateMismatch() public {
         EpochSettlementMessage memory s = EpochSettlementMessage(AGENT, 1, false, 0, 0, 0, 5);
         Client.Any2EVMMessage memory m = Client.Any2EVMMessage(
