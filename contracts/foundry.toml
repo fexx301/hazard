@@ -7,6 +7,9 @@ evm_version = "cancun" # Uniswap v4 uses transient storage
 via_ir = true
 optimizer = true
 optimizer_runs = 800
+# v4-core only compiles under its upstream settings (stack depth in Pool.sol); test-only, Sepolia uses the live PoolManager
+additional_compiler_profiles = [{ name = "v4core", via_ir = true, optimizer_runs = 44444444 }]
+compilation_restrictions = [{ paths = "lib/v4-periphery/lib/v4-core/src/**", optimizer_runs = 44444444 }]
 remappings = [
   "forge-std/=lib/forge-std/src/",
   "@uniswap/v4-core/=lib/v4-periphery/lib/v4-core/",
