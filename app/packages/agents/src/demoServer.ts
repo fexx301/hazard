@@ -24,10 +24,14 @@ import {
 import {
   agentIdFromName,
   createHazardClient,
+  getHederaProvider,
+  getSepoliaProvider,
+  quoteSepoliaBreachBuy,
   readHederaEpochState,
   readSepoliaMarketSnapshot,
-  type HazardMarketAdapter,
+  redeemBreachLotOnSepolia,
 } from '@hazard/sdk';
+import os from 'node:os';
 import {
   TELEMETRY_HISTORY_PATH,
   loadLatestTelemetry,
@@ -126,21 +130,15 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
   });
   const gateway = await createEnsGatewayServer({ port: gatewayPort });
 
-  // Interactive sandbox pool state mirroring Sepolia HazardHook math (used when user exercises
-  // interactive slider/beats without waiting for Sepolia blocks, alongside live Sepolia readouts!)
-  const interactivePool = {
-    ensName: deployments.sepolia?.ensSubnames?.priceOracle ?? 'price-oracle.hazard.eth',
-    epochId: 1,
-    juniorBond: 4_500n * USD_SCALE,
-    seniorLiquidity: 2_000n * USD_SCALE,
-    breachOI: 0n,
-    baselineSpreadBps: 180,
-    status: 'INSURED' as PoolStatus,
-    watchBreachHcsTs: 0,
-    seniorPremiumsAccrued: 0n,
-    juniorPremiumsAccrued: 0n,
-    lotCounter: 0,
-    cachedBuyerLotId: null as string | null,
+  // The demo runs on a REAL market on the live Sepolia HazardHook. Rehearse on rehearsal-N.hazard.eth
+  // (prepared by contracts/script/prepare_market.py); a breach closes a market for good, so the recorded take
+  // switches to price-oracle.hazard.eth. Nothing about the market is simulated in this process.
+  const demoMarkets = (process.env.HAZARD_DEMO_MARKETS ?? 'rehearsal-1.hazard.eth,rehearsal-2.hazard.eth,rehearsal-3.hazard.eth')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const demo = {
+    ensName: process.env.HAZARD_DEMO_ENS ?? demoMarkets[0],
     maxSpreadBps: 500,
     fullSizeBelowBps: 250,
     coverUsdc: 500,
@@ -172,46 +170,6 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
     if (activity.length > 100) activity.pop();
   }
 
-  // Adapter wired to interactivePool (with real Blocky402 x402 + real HCS + optional real SaucerSwap!)
-  const interactiveAdapter: HazardMarketAdapter = {
-    async getRiskSnapshot() {
-      const qCap = computeQCap(interactivePool.juniorBond, interactivePool.seniorLiquidity);
-      const q =
-        interactivePool.breachOI < qCap
-          ? quoteBreachBuyLocal(interactivePool, 1n * USD_SCALE)
-          : { marginalSpreadBps: 10_000 };
-      const spread =
-        interactivePool.status === 'BREACHED' ? 10_000 : q.marginalSpreadBps;
-      return {
-        marginalSpreadBps: spread,
-        coverageUsdc: formatUsdc6(qCap - interactivePool.breachOI),
-        status: interactivePool.status,
-        epochId: interactivePool.epochId,
-        resolvedVia: 'LOCAL_ADAPTER',
-      };
-    },
-    async quoteCover(_agentId, sharesUsdc) {
-      const q = quoteBreachBuyLocal(interactivePool, BigInt(Math.round(sharesUsdc * 1e6)));
-      return {
-        costAtomic: q.cost,
-        marginalSpreadBps: q.marginalSpreadBps,
-        effectiveRateBps: q.effectiveRateBps,
-        postTradeSpreadBps: q.postTradeSpreadBps,
-      };
-    },
-    async buyCover(_agentId, sharesUsdc) {
-      const shares = BigInt(Math.round(sharesUsdc * 1e6));
-      const q = quoteBreachBuyLocal(interactivePool, shares);
-      interactivePool.breachOI += shares;
-      interactivePool.seniorPremiumsAccrued += q.seniorPremium;
-      interactivePool.juniorPremiumsAccrued += q.juniorPremium;
-      interactivePool.lotCounter += 1;
-      const lotId = String(interactivePool.lotCounter);
-      interactivePool.cachedBuyerLotId = lotId;
-      return { lotId, costPaidAtomic: q.cost, fillTxHash: undefined };
-    },
-  };
-
   let walletsAvailable = false;
   try {
     loadDeskWallets();
@@ -220,30 +178,15 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
 
   const interactiveClient = createHazardClient({
     ensGatewayUrl: gateway.baseUrl,
-    marketAdapter: interactiveAdapter,
     disableHcs: !walletsAvailable,
   });
 
   const rig = createHazardAgentRig({
     offlineTestMode: !walletsAvailable,
-    maxSpreadBps: interactivePool.maxSpreadBps,
+    maxSpreadBps: demo.maxSpreadBps,
     runtime: {
       hazardClient: interactiveClient,
       disableHcs: !walletsAvailable,
-      hunterShortExecutor: async (_agentId, sharesUsdc) => {
-        const shares = BigInt(Math.round(sharesUsdc * 1e6));
-        const q = quoteBreachBuyLocal(interactivePool, shares);
-        interactivePool.breachOI += shares;
-        interactivePool.seniorPremiumsAccrued += q.seniorPremium;
-        interactivePool.juniorPremiumsAccrued += q.juniorPremium;
-        interactivePool.lotCounter += 1;
-        return {
-          lotId: String(interactivePool.lotCounter),
-          txHash: 'interactive-curve-fill',
-          costPaidAtomic: q.cost,
-          newSpreadBps: q.postTradeSpreadBps,
-        };
-      },
     },
   });
 
@@ -272,8 +215,8 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
     const topicId: string | null = dep.hederaTestnet?.hcsTopicId ?? null;
     const [smoke, primary, epoch, pool, hcs] = await Promise.all([
       readSepoliaMarketSnapshot('smoke.hazard').catch(() => null),
-      readSepoliaMarketSnapshot(interactivePool.ensName).catch(() => null),
-      readHederaEpochState('smoke.hazard', 1).catch(() => null),
+      readSepoliaMarketSnapshot(demo.ensName).catch(() => null),
+      readHederaEpochState(demo.ensName, 1).catch(() => null),
       readSaucerSwapPoolSnapshot().catch(() => null),
       topicId ? fetchHcsMessages(topicId, 25).catch(() => []) : Promise.resolve([]),
     ]);
@@ -308,28 +251,19 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
     return chainCache;
   }
 
-  function buildCurveSeries() {
-    const qCap = computeQCap(interactivePool.juniorBond, interactivePool.seniorLiquidity);
+  /** Pricing curve drawn from the market's ON-CHAIN parameters (bond, senior liquidity, baseline odds). */
+  function buildCurveSeries(m: any) {
+    if (!m) return [];
+    const pool = { juniorBond: BigInt(m.juniorBondAtomic), seniorLiquidity: BigInt(m.seniorLiquidityAtomic), breachOI: 0n, baselineSpreadBps: m.baselineSpreadBps };
+    const qCap = computeQCap(pool.juniorBond, pool.seniorLiquidity);
     const points = [];
-    const steps = 26;
-    for (let i = 0; i <= steps; i++) {
-      const qAtomic = (qCap * BigInt(i)) / BigInt(steps);
-      const qUsdc = Number(qAtomic) / 1e6;
-      const spreadBps =
-        i === steps
-          ? 10_000
-          : quoteBreachBuyLocal(
-              { ...interactivePool, breachOI: qAtomic },
-              1n * USD_SCALE,
-            ).marginalSpreadBps;
-      const sizing = computeSpreadSizing(
-        spreadBps,
-        interactivePool.fullSizeBelowBps,
-        interactivePool.maxSpreadBps,
-      );
+    for (let i = 0; i <= 26; i++) {
+      const qAtomic = (qCap * BigInt(i)) / 26n;
+      const spreadBps = i === 26 ? 10_000 : quoteBreachBuyLocal({ ...pool, breachOI: qAtomic }, 1n * USD_SCALE).marginalSpreadBps;
+      const sizing = computeSpreadSizing(spreadBps, demo.fullSizeBelowBps, demo.maxSpreadBps);
       points.push({
-        openInterestUsdc: Math.round(qUsdc),
-        utilizationPct: Math.round((i / steps) * 100),
+        openInterestUsdc: Math.round(Number(qAtomic) / 1e6),
+        utilizationPct: Math.round((i / 26) * 100),
         marginalSpreadBps: spreadBps,
         sizeMultiplierBps: sizing.sizeMultiplierBps,
         executedHbarAt1: Number((sizing.sizeMultiplierBps / 10_000).toFixed(2)),
@@ -337,6 +271,16 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
     }
     return points;
   }
+
+  const desks = walletsAvailable ? loadDeskWallets() : null;
+  const watchAttesterKey = (() => {
+    try {
+      const line = fs.readFileSync(path.join(os.homedir(), '.config/hazard/watch.env'), 'utf8').split('\n').find((l) => l.startsWith('WATCH_ATTESTER_KEY='));
+      return line?.split('=')[1]?.trim();
+    } catch {
+      return undefined;
+    }
+  })();
 
   const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') {
@@ -413,28 +357,16 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         const chain = await refreshChainCache(force);
         const telemetry = loadLatestTelemetry();
         const telemetryHistory = loadTelemetryHistory();
-        const qCap = computeQCap(interactivePool.juniorBond, interactivePool.seniorLiquidity);
-        const currentSpreadBps =
-          interactivePool.status === 'BREACHED'
-            ? 10_000
-            : interactivePool.breachOI >= qCap
-              ? 10_000
-              : quoteBreachBuyLocal(interactivePool, 1n * USD_SCALE).marginalSpreadBps;
-        const sizing = computeSpreadSizing(
-          currentSpreadBps,
-          interactivePool.fullSizeBelowBps,
-          interactivePool.maxSpreadBps,
-        );
+        const live = chain.sepoliaPrimaryMarket;
+        const currentSpreadBps = live ? (live.status === 'BREACHED' ? 10_000 : live.currentSpreadBps) : 0;
+        const sizing = computeSpreadSizing(currentSpreadBps, demo.fullSizeBelowBps, demo.maxSpreadBps);
         const sampleQuote =
-          interactivePool.breachOI + BigInt(interactivePool.coverUsdc) * USD_SCALE <= qCap
-            ? quoteBreachBuyLocal(
-                interactivePool,
-                BigInt(interactivePool.coverUsdc) * USD_SCALE,
-              )
+          live && live.status === 'INSURED' && Number(live.availableCoverAtomic) >= demo.coverUsdc * 1e6
+            ? await quoteSepoliaBreachBuy(demo.ensName, demo.coverUsdc).catch(() => null)
             : null;
 
         const ensProfile = await fetch(
-          `${gateway.baseUrl}/api/ens/${encodeURIComponent(interactivePool.ensName)}`,
+          `${gateway.baseUrl}/api/ens/${encodeURIComponent(demo.ensName)}`,
         )
           .then((r) => r.json())
           .catch(() => null);
@@ -449,35 +381,41 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
             signerAddress: gateway.signerAddress,
             profile: ensProfile,
           },
-          interactiveMarket: {
-            ensName: interactivePool.ensName,
-            epochId: interactivePool.epochId,
-            status: interactivePool.status,
-            baselineSpreadBps: interactivePool.baselineSpreadBps,
-            currentSpreadBps,
-            juniorBondUsdc: formatUsdc6(interactivePool.juniorBond),
-            seniorLiquidityUsdc: formatUsdc6(interactivePool.seniorLiquidity),
-            qCapUsdc: formatUsdc6(qCap),
-            breachOIUsdc: formatUsdc6(interactivePool.breachOI),
-            availableCoverUsdc: formatUsdc6(qCap - interactivePool.breachOI),
-            utilizationPct: Number(((Number(interactivePool.breachOI) / Number(qCap)) * 100).toFixed(1)),
-            seniorPremiumsUsdc: formatUsdc6(interactivePool.seniorPremiumsAccrued),
-            juniorPremiumsUsdc: formatUsdc6(interactivePool.juniorPremiumsAccrued),
-            cachedBuyerLotId: interactivePool.cachedBuyerLotId,
-            maxSpreadBps: interactivePool.maxSpreadBps,
-            fullSizeBelowBps: interactivePool.fullSizeBelowBps,
-            coverUsdc: interactivePool.coverUsdc,
-            sizing,
-            quoteForCover: sampleQuote
-              ? {
-                  coverUsdc: interactivePool.coverUsdc,
-                  costUsdc: formatUsdc6(sampleQuote.cost),
-                  effectiveRateBps: sampleQuote.effectiveRateBps,
-                  postTradeSpreadBps: sampleQuote.postTradeSpreadBps,
-                }
-              : null,
-          },
-          curveSeries: buildCurveSeries(),
+          demoMarkets,
+          interactiveMarket: live
+            ? {
+                source: 'SEPOLIA_HAZARD_HOOK',
+                ensName: demo.ensName,
+                epochId: live.epochId,
+                status: live.status,
+                baselineSpreadBps: live.baselineSpreadBps,
+                currentSpreadBps,
+                juniorBondUsdc: formatUsdc6(live.juniorBondAtomic),
+                seniorLiquidityUsdc: formatUsdc6(live.seniorLiquidityAtomic),
+                qCapUsdc: formatUsdc6(computeQCap(BigInt(live.juniorBondAtomic), BigInt(live.seniorLiquidityAtomic))),
+                breachOIUsdc: formatUsdc6(live.breachOIAtomic),
+                availableCoverUsdc: formatUsdc6(live.availableCoverAtomic),
+                utilizationPct: 0,
+                seniorPremiumsUsdc: formatUsdc6(live.seniorPremiumsAccruedAtomic),
+                juniorPremiumsUsdc: formatUsdc6(live.juniorPremiumsAccruedAtomic),
+                payoutReserveUsdc: formatUsdc6(live.payoutReserveAtomic),
+                watchBreachHcsTs: live.watchBreachHcsTs,
+                cachedBuyerLotId: null,
+                maxSpreadBps: demo.maxSpreadBps,
+                fullSizeBelowBps: demo.fullSizeBelowBps,
+                coverUsdc: demo.coverUsdc,
+                sizing,
+                quoteForCover: sampleQuote
+                  ? {
+                      coverUsdc: demo.coverUsdc,
+                      costUsdc: formatUsdc6(sampleQuote.costAtomic),
+                      effectiveRateBps: sampleQuote.effectiveRateBps,
+                      postTradeSpreadBps: sampleQuote.postTradeSpreadBps,
+                    }
+                  : null,
+              }
+            : null,
+          curveSeries: buildCurveSeries(live),
           liveChain: {
             sepoliaSmokeMarket: chain.sepoliaSmokeMarket,
             sepoliaPrimaryMarket: chain.sepoliaPrimaryMarket,
@@ -508,64 +446,66 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
       if (req.method === 'POST' && reqUrl.pathname === '/api/config/dial') {
         const body = await readJsonBody(req);
         if (typeof body.maxSpreadBps === 'number') {
-          interactivePool.maxSpreadBps = Math.max(100, Math.min(5000, Math.round(body.maxSpreadBps)));
+          demo.maxSpreadBps = Math.max(100, Math.min(5000, Math.round(body.maxSpreadBps)));
         }
         if (typeof body.fullSizeBelowBps === 'number') {
-          interactivePool.fullSizeBelowBps = Math.max(
+          demo.fullSizeBelowBps = Math.max(
             50,
-            Math.min(interactivePool.maxSpreadBps - 10, Math.round(body.fullSizeBelowBps)),
+            Math.min(demo.maxSpreadBps - 10, Math.round(body.fullSizeBelowBps)),
           );
         }
         if (typeof body.coverUsdc === 'number' && body.coverUsdc > 0) {
-          interactivePool.coverUsdc = Math.min(5000, Math.round(body.coverUsdc));
+          demo.coverUsdc = Math.min(5000, Math.round(body.coverUsdc));
         }
         sendJson(res, 200, {
           ok: true,
-          maxSpreadBps: interactivePool.maxSpreadBps,
-          fullSizeBelowBps: interactivePool.fullSizeBelowBps,
-          coverUsdc: interactivePool.coverUsdc,
+          maxSpreadBps: demo.maxSpreadBps,
+          fullSizeBelowBps: demo.fullSizeBelowBps,
+          coverUsdc: demo.coverUsdc,
         });
         return;
       }
 
-      // Reset interactive sandbox market back to clean baseline (180 bps, 0 OI)
+      // There is no on-chain reset: switch the demo to the next fresh, real market.
       if (req.method === 'POST' && reqUrl.pathname === '/api/action/reset') {
-        interactivePool.breachOI = 0n;
-        interactivePool.status = 'INSURED';
-        interactivePool.watchBreachHcsTs = 0;
-        interactivePool.seniorPremiumsAccrued = 0n;
-        interactivePool.juniorPremiumsAccrued = 0n;
-        interactivePool.cachedBuyerLotId = null;
+        const body = await readJsonBody(req);
+        const next = typeof body.ensName === 'string' && body.ensName
+          ? body.ensName
+          : demoMarkets[(demoMarkets.indexOf(demo.ensName) + 1) % demoMarkets.length];
+        demo.ensName = next;
         interactiveClient.clearCache();
         oracle.setFaultMode('NORMAL');
         pushActivity({
           desk: 'PROTOCOL',
-          kind: 'RESET',
-          title: 'Reset Interactive CDS Pool to Clean Baseline (180 bps)',
-          detail: 'B=$4,500, L=$2,000, Q_cap=$6,500, OI=$0, oracle fault=NORMAL.',
-          evidenceMode: 'SIMULATED_DESK',
-          spreadBps: 180,
-          sizeMultiplierBps: 10_000,
+          kind: 'SWITCH_MARKET',
+          title: `Switched to the fresh market ${next}`,
+          detail: 'On-chain cover cannot be un-sold, so each run of the story uses its own real market.',
+          evidenceMode: 'LIVE_RUN',
         });
-        sendJson(res, 200, { ok: true });
+        await refreshChainCache(true);
+        sendJson(res, 200, { ok: true, ensName: next });
         return;
       }
 
       // Action: Desk 1 Trading Buyer Cycle (real Blocky402 x402 + real SaucerSwap V1 swap + real HCS!)
       if (req.method === 'POST' && reqUrl.pathname === '/api/action/buyer-cycle') {
         const body = await readJsonBody(req);
-        const maxSpreadBps = Number(body.maxSpreadBps ?? interactivePool.maxSpreadBps);
-        const fullSizeBelowBps = Number(body.fullSizeBelowBps ?? interactivePool.fullSizeBelowBps);
-        const coverUsdc = Number(body.coverUsdc ?? interactivePool.coverUsdc);
+        const maxSpreadBps = Number(body.maxSpreadBps ?? demo.maxSpreadBps);
+        const fullSizeBelowBps = Number(body.fullSizeBelowBps ?? demo.fullSizeBelowBps);
+        const coverUsdc = Number(body.coverUsdc ?? demo.coverUsdc);
+        // A zkTLS proof (1 Reclaim proof) is captured when the oracle is serving faulty data, or on request.
+        // It must be taken over the PUBLIC oracle URL, byte-identical to the SLA pinned on Hedera.
+        const withProof = Boolean(body.withProof) || oracle.getState().faultMode !== 'NORMAL';
+        const publicOracle = loadDeployments().services?.oracleUrl as string | undefined;
 
         const out = await runDesk1BuyerCycle(rig, {
-          oracleUrl: `${oracle.baseUrl}/v1/quote?pair=HBAR-SAUCE`,
-          ensName: interactivePool.ensName,
+          oracleUrl: withProof && publicOracle ? publicOracle : `${oracle.baseUrl}/v1/quote?pair=HBAR-SAUCE`,
+          ensName: demo.ensName,
           maxSpreadBps,
           fullSizeBelowBps,
           coverUsdc,
           maxStalenessSec: 60,
-          requireZkTls: false,
+          requireZkTls: withProof,
         });
 
         if (out.fetchResult?.status === 'REFUSE') {
@@ -617,14 +557,10 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           | 'LATENCY_SPIKE'
           | 'HTTP_5XX'
           | 'POOL_DIVERGENCE';
-        const qCap = computeQCap(interactivePool.juniorBond, interactivePool.seniorLiquidity);
-        const curSpread =
-          interactivePool.breachOI >= qCap
-            ? 10_000
-            : quoteBreachBuyLocal(interactivePool, 1n * USD_SCALE).marginalSpreadBps;
+        const curSpread = (await readSepoliaMarketSnapshot(demo.ensName))?.currentSpreadBps ?? 0;
 
         const out = await runDesk2HunterShort(rig, {
-          ensName: interactivePool.ensName,
+          ensName: demo.ensName,
           currentSpreadBps: curSpread,
           warningSignal,
           latencyMs: Number(body.latencyMs ?? 2480),
@@ -699,6 +635,90 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         return;
       }
 
+      // ---- Act 4/5: breach settlement on real chains. Every step is permissionless or uses a dedicated key. ----
+
+      // Fast lane: freeze the market on WATCH, signed by the dedicated WATCH attester (never the deployer).
+      if (req.method === 'POST' && reqUrl.pathname === '/api/action/freeze-watch') {
+        if (!desks || !watchAttesterKey) throw new Error('freeze-watch needs desks.env and ~/.config/hazard/watch.env');
+        const agentId = agentIdFromName(demo.ensName);
+        const m = await readSepoliaMarketSnapshot(demo.ensName);
+        const e = await readHederaEpochState(demo.ensName, m?.epochId ?? 1);
+        if (!m || !e || !e.breachHcsTs) throw new Error('No verified breach on Hedera yet: run the buyer on stale advice first');
+        const ifaces = loadInterfaces();
+        const hookAddr = loadDeployments().sepolia.hazardHook;
+        const attester = new ethers.Wallet(watchAttesterKey);
+        const sig = await attester.signTypedData(
+          { name: 'HazardHook', version: '1', chainId: 11155111, verifyingContract: hookAddr },
+          { WatchAttestation: [
+              { name: 'agentId', type: 'bytes32' }, { name: 'epochId', type: 'uint32' }, { name: 'hcsConsensusTs', type: 'uint64' },
+              { name: 'breachType', type: 'uint8' }, { name: 'proofDigest', type: 'bytes32' } ] },
+          { agentId, epochId: m.epochId, hcsConsensusTs: e.breachHcsTs, breachType: 2, proofDigest: e.proofDigest },
+        );
+        const hook = new ethers.Contract(hookAddr, ifaces.contracts.HazardHook.humanReadableAbi, new ethers.Wallet(desks.HUNTER.privateKey, getSepoliaProvider()));
+        const tx = await hook.freezeWatch(agentId, m.epochId, e.breachHcsTs, 2, e.proofDigest, sig);
+        const rcpt = await tx.wait();
+        pushActivity({ desk: 'PROTOCOL', kind: 'WATCH_FROZEN', title: `${demo.ensName} frozen on watch`,
+          detail: `Verified breach at ${new Date(e.breachHcsTs * 1000).toISOString()} (zkTLS notary time). New cover and underwriter exits are blocked until settlement.`,
+          evidenceMode: 'LIVE_RUN', txHash: rcpt.hash, explorerUrl: `${ifaces.networks.sepolia.etherscanBaseUrl}/tx/${rcpt.hash}` });
+        await refreshChainCache(true);
+        sendJson(res, 200, { ok: true, txHash: rcpt.hash });
+        return;
+      }
+
+      // Settle: close the breached week on Hedera now (permissionless once a breach is recorded); CCIP carries the verdict.
+      if (req.method === 'POST' && reqUrl.pathname === '/api/action/settle') {
+        if (!desks) throw new Error('settle needs desks.env');
+        const ifaces = loadInterfaces();
+        const agentId = agentIdFromName(demo.ensName);
+        const m = await readSepoliaMarketSnapshot(demo.ensName);
+        const ctrl = new ethers.Contract(loadDeployments().hederaTestnet.hazardEpochController, ifaces.contracts.HazardEpochController.humanReadableAbi,
+          new ethers.Wallet(desks.HUNTER.privateKey, getHederaProvider()));
+        const tx = await ctrl.finalizeEpoch(agentId, m?.epochId ?? 1, { gasLimit: 1_000_000n });
+        const rcpt = await tx.wait();
+        const e = await readHederaEpochState(demo.ensName, m?.epochId ?? 1);
+        pushActivity({ desk: 'PROTOCOL', kind: 'EPOCH_DISPATCHED', title: `Verdict for ${demo.ensName} sent from Hedera to Sepolia`,
+          detail: `Chainlink CCIP message ${e?.ccipMessageId}. Delivery usually takes 35-60 seconds.`,
+          evidenceMode: 'LIVE_RUN', txHash: rcpt.hash, explorerUrl: `https://ccip.chain.link/msg/${e?.ccipMessageId}` });
+        sendJson(res, 200, { ok: true, txHash: rcpt.hash, ccipMessageId: e?.ccipMessageId });
+        return;
+      }
+
+      // Redeem: every unredeemed lot on the demo market, by its own holder (buyer W2 / hunter W3). Snipes are refused on-chain.
+      if (req.method === 'POST' && reqUrl.pathname === '/api/action/redeem') {
+        if (!desks) throw new Error('redeem needs desks.env');
+        const ifaces = loadInterfaces();
+        const hook = new ethers.Contract(loadDeployments().sepolia.hazardHook, ifaces.contracts.HazardHook.humanReadableAbi, getSepoliaProvider());
+        const agentId = agentIdFromName(demo.ensName).toLowerCase();
+        const keyOf: Record<string, string> = {
+          [desks.BUYER_LP.evmAddress.toLowerCase()]: desks.BUYER_LP.privateKey,
+          [desks.HUNTER.evmAddress.toLowerCase()]: desks.HUNTER.privateKey,
+        };
+        const n = Number(await hook.lotCount());
+        const results: any[] = [];
+        for (let id = n - 1; id >= 0 && id >= n - 60; id--) {
+          const lot = await hook.lots(id);
+          if (String(lot.agentId).toLowerCase() !== agentId || lot.redeemed) continue;
+          const key = keyOf[String(lot.holder).toLowerCase()];
+          if (!key) continue;
+          try {
+            const r = await redeemBreachLotOnSepolia({ privateKey: key, lotId: id });
+            results.push({ lotId: id, paid: formatUsdc6(r.payoutAtomic), txHash: r.txHash });
+            pushActivity({ desk: lot.holder.toLowerCase() === desks.HUNTER.evmAddress.toLowerCase() ? 'HUNTER' : 'BUYER', kind: 'REDEEMED',
+              title: `Lot ${id} paid ${formatUsdc6(r.payoutAtomic)} hzUSD`, detail: `Cover bought before the breach redeems 1:1.`,
+              evidenceMode: 'LIVE_RUN', txHash: r.txHash, explorerUrl: r.etherscanUrl });
+          } catch (err: any) {
+            const data: string = err?.data ?? err?.info?.error?.data ?? '';
+            const refused = typeof data === 'string' && data.startsWith(ethers.id('POST_BREACH_SNIPE_REFUSED()').slice(0, 10));
+            results.push({ lotId: id, refused: refused ? 'POST_BREACH_SNIPE_REFUSED' : (err?.shortMessage ?? 'reverted') });
+            if (refused) pushActivity({ desk: 'HUNTER', kind: 'REFUSE', title: `Lot ${id} refused: bought after the breach`,
+              detail: 'The hook pays nothing for cover bought at or after the notarised breach time.', evidenceMode: 'LIVE_RUN', refusalCode: 'POST_BREACH_SNIPE_REFUSED' });
+          }
+        }
+        await refreshChainCache(true);
+        sendJson(res, 200, { ok: true, results });
+        return;
+      }
+
       // Action: Attack Lab — live adversarial verification for all 5 protocol invariants!
       if (req.method === 'POST' && reqUrl.pathname === '/api/action/attack-lab') {
         const body = await readJsonBody(req);
@@ -707,10 +727,10 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
 
         if (attack === 'SPREAD_EXCEEDS_MAX_BPS') {
           const outStr = await rig.api.run('saucerswap_swap_tool', {
-            ensName: interactivePool.ensName,
+            ensName: demo.ensName,
             poolStatus: 'INSURED',
             marginalSpreadBps: 2100,
-            maxSpreadBps: interactivePool.maxSpreadBps,
+            maxSpreadBps: demo.maxSpreadBps,
             sizeMultiplierBps: 0,
             proposedHbar: '1.0',
             advisedHbar: '1.0',

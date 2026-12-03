@@ -55,6 +55,64 @@
         "agent.risk.hcs_topic",
         "ensip28"
       ]
+    },
+    "rehearsal-1": {
+      "name": "rehearsal-1.hazard.eth",
+      "node": "0x081284f5edd1bf94fa577a9718e4784db21d9d27bda7732daba7518bcd0362ab",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
+    },
+    "rehearsal-2": {
+      "name": "rehearsal-2.hazard.eth",
+      "node": "0x6c6e7809d606ae253d89d49818ba3ae8408be6fbad5bb463586771dd9051a9cd",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
+    },
+    "rehearsal-3": {
+      "name": "rehearsal-3.hazard.eth",
+      "node": "0x8f4b032d45f014c3192ddd69c32d17dfa1aad98327fa10282b40d58a909a5848",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
+    },
+    "rehearsal-1-v2": {
+      "name": "rehearsal-1-v2.hazard.eth",
+      "node": "0x4bbc2af8a0f07a3544491d4ac4b713c1fab90ce2d27ad3341541b818ca769815",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description"
+      ]
     }
   },
   "universalResolverV2": "0x85edf8b6b7d4211e2b07aa687506b746357b92cf",

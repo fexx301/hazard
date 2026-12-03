@@ -183,18 +183,27 @@ def step_prune(s, breached="price-oracle", successor="price-oracle-v2"):
         raise SystemExit(f"refusing to prune {old['name']}: hook status is {status}, not BREACHED (3)")
     pr = s["permissionedResolver"]
     new_name = f"{successor}.{ROOT_LABEL}.eth"
+    if successor not in s["subnames"] and call(s["userRegistry"], "getResolver(string)(address)", successor).lower() == s["hazardEnsResolver"].lower():
+        s["subnames"][successor] = {"name": new_name, "node": namehash(new_name)}  # registered by an earlier, interrupted run
+        save(s)
     if successor not in s["subnames"]:
         send(s["userRegistry"], "register(string,address,address,address,uint256,uint64)",
              successor, ME, "0x" + "00" * 20, s["hazardEnsResolver"], ALL_ROLES, str(int(time.time()) + YEAR))
         s["subnames"][successor] = {"name": new_name, "node": namehash(new_name)}
-        OPERATORS.setdefault(successor, OPERATORS[breached])
+        OPERATORS.setdefault(successor, OPERATORS.get(breached, OPERATORS["price-oracle"]))
         save(s)
-    count = int(call(pr, "text(bytes32,string)(string)", old["node"], "agent.risk.breach_count").strip('"') or 0)
-    send(pr, "setText(bytes32,string,string)", old["node"], "agent.risk.breach_count", str(count + 1))
-    send(pr, "setText(bytes32,string,string)", old["node"], "agent.successor", new_name)
-    send(pr, "setText(bytes32,string,string)", s["subnames"][successor]["node"], "agent.predecessor", old["name"])
+    OPERATORS.setdefault(successor, OPERATORS.get(breached, OPERATORS["price-oracle"]))
+    # idempotent: the breach is counted once, when the successor link is first written
+    if call(pr, "text(bytes32,string)(string)", old["node"], "agent.successor").strip('"') != new_name:
+        count = int(call(pr, "text(bytes32,string)(string)", old["node"], "agent.risk.breach_count").strip('"') or 0)
+        send(pr, "setText(bytes32,string,string)", old["node"], "agent.risk.breach_count", str(count + 1))
+        send(pr, "setText(bytes32,string,string)", old["node"], "agent.successor", new_name)
+        send(pr, "setText(bytes32,string,string)", s["subnames"][successor]["node"], "agent.predecessor", old["name"])
+    for label in list(s["subnames"]):
+        OPERATORS.setdefault(label, OPERATORS["price-oracle"])
     step_records(s)  # protocol-locked records + operator discovery grants for the successor
-    _set_fleet(s, [n for n in s.get("fleetActive", []) if n != old["name"]] + [new_name])
+    if old["name"] in s.get("fleetActive", []):  # rehearsal markets never enter the production fleet list
+        _set_fleet(s, [n for n in s["fleetActive"] if n != old["name"]] + [new_name])
     print(f"pruned {old['name']} -> {new_name}")
 
 

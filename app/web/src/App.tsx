@@ -314,37 +314,26 @@ function Forecast({
           ? `The odds are between ${pct(market.fullSizeBelowBps, 1)} and ${pct(market.maxSpreadBps, 1)}, so the agent trades less.`
           : `The odds are above the ${pct(market.maxSpreadBps, 1)} limit, so the agent refuses to trade.`;
 
+  const buy = (key: string) => () =>
+    runAction(key, '/api/action/buyer-cycle', { maxSpreadBps: market.maxSpreadBps, fullSizeBelowBps: market.fullSizeBelowBps, coverUsdc: market.coverUsdc });
+  // The order matters on a real market: the stale-advice trade has to happen before the odds pass the limit.
   const steps = [
-    {
-      key: 'buyer',
-      title: 'Buyer pays for advice and trades',
-      detail: '$0.01 over x402, then a SaucerSwap swap sized by the odds',
-      run: () => runAction('buyer', '/api/action/buyer-cycle', { maxSpreadBps: market.maxSpreadBps, fullSizeBelowBps: market.fullSizeBelowBps, coverUsdc: market.coverUsdc }),
-    },
-    {
-      key: 'hunter1',
-      title: 'Hunter bets $416 against the oracle',
-      detail: 'Odds rise to about 3.75%; the buyer halves its next trade',
-      run: () => runAction('hunter1', '/api/action/hunter-short', { sharesUsdc: 416, warningSignal: 'LATENCY_SPIKE', latencyMs: 1420 }),
-    },
-    {
-      key: 'hunter2',
-      title: 'Hunter bets $2,000 more',
-      detail: 'Odds jump past 20%; the buyer refuses outright',
-      run: () => runAction('hunter2', '/api/action/hunter-short', { sharesUsdc: 2000, warningSignal: 'POOL_DIVERGENCE', poolDivergenceBps: 14 }),
-    },
-    {
-      key: 'stale',
-      title: stale ? 'Oracle back to fresh prices' : 'Oracle serves 40-minute-old prices',
-      detail: stale ? 'Ends the stale-price fault' : 'The failure a zero-knowledge TLS proof will catch',
-      run: () => runAction('stale', '/api/action/oracle-fault', { mode: stale ? 'NORMAL' : 'STALE_40MIN', freezeSnapshotFirst: true }),
-    },
-    {
-      key: 'mover',
-      title: 'Move the quiet testnet pool',
-      detail: 'A labelled 50 HBAR swap, about 13 basis points',
-      run: () => runAction('mover', '/api/action/market-mover', { hbarAmount: '50.0' }),
-    },
+    { key: 'buyer', title: 'Buyer pays for advice and trades', detail: '$0.01 over x402, cover bought on the v4 hook, swap on SaucerSwap', run: buy('buyer') },
+    { key: 'hunter1', title: 'Hunter bets $416 against the oracle', detail: 'Odds rise to about 3.75%; the buyer’s next trade halves',
+      run: () => runAction('hunter1', '/api/action/hunter-short', { sharesUsdc: 416, warningSignal: 'LATENCY_SPIKE', latencyMs: 1420 }) },
+    { key: 'stale', title: stale ? 'Oracle back to fresh prices' : 'Oracle serves 40-minute-old prices', detail: stale ? 'Ends the stale-price fault' : 'The operator-side failure Hazard insures against',
+      run: () => runAction('stale', '/api/action/oracle-fault', { mode: stale ? 'NORMAL' : 'STALE_40MIN', freezeSnapshotFirst: true }) },
+    { key: 'mover', title: 'Move the quiet testnet pool', detail: 'A labelled 50 HBAR swap, about 13 basis points',
+      run: () => runAction('mover', '/api/action/market-mover', { hbarAmount: '50.0' }) },
+    { key: 'buyer2', title: 'Buyer trades on the stale advice', detail: 'Gets a worse fill; a zero-knowledge TLS proof of the stale quote is filed on Hedera', run: buy('buyer2') },
+    { key: 'hunter2', title: 'Hunter bets $2,000 more', detail: 'After the breach: odds jump past 20%, the buyer refuses, and this bet won’t pay',
+      run: () => runAction('hunter2', '/api/action/hunter-short', { sharesUsdc: 2000, warningSignal: 'POOL_DIVERGENCE', poolDivergenceBps: 14 }) },
+    { key: 'freeze', title: 'Freeze the market', detail: 'A signed attestation of the proven breach stops new cover and underwriter exits',
+      run: () => runAction('freeze', '/api/action/freeze-watch') },
+    { key: 'settle', title: 'Settle the week now', detail: 'Hedera sends the verdict to Sepolia over Chainlink CCIP, about a minute',
+      run: () => runAction('settle', '/api/action/settle') },
+    { key: 'redeem', title: 'Pay out cover', detail: 'Cover bought before the breach pays 1:1; the late bet is refused on-chain',
+      run: () => runAction('redeem', '/api/action/redeem') },
   ];
 
   return (
@@ -414,17 +403,20 @@ function Forecast({
       {/* the demo story is a real sequence, so it is numbered */}
       <section aria-labelledby="story-title" className="border-t border-line pt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-4">
-          <h2 id="story-title" className="text-[22px]">Run the story</h2>
+          <div>
+            <h2 id="story-title" className="text-[22px]">Run the story</h2>
+            <p className="mt-1 text-[15px] text-stone">Every step is a real transaction on {market.ensName}. Each takes 15 to 60 seconds.</p>
+          </div>
           <button
             disabled={Boolean(busy)}
             onClick={() => runAction('reset', '/api/action/reset')}
             className="inline-flex items-center gap-1.5 text-[15px] text-stone underline decoration-mist hover:text-ink disabled:opacity-40"
           >
             <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
-            Reset the market to {pct(market.baselineSpreadBps, 1)}
+            Switch to a fresh market
           </button>
         </div>
-        <ol className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {steps.map((s, i) => (
             <li key={s.key}>
               <button

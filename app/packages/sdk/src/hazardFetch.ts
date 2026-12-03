@@ -192,28 +192,12 @@ function createLiveMarketAdapter(
         }
       } catch {}
 
-      // 4. Fallback baseline before market registration
-      return {
-        marginalSpreadBps: 180,
-        coverageUsdc: '6500.00',
-        status: 'INSURED',
-        epochId: 1,
-        resolvedVia: 'LOCAL_ADAPTER',
-      };
+      // No invented numbers: if neither ENS nor the hook can be read, refuse to price risk at all.
+      throw new Error(`Cannot read the live risk of ${ensName} from ENS or the HazardHook; refusing to guess`);
     },
 
     async quoteCover(agentId: string, sharesUsdc: number) {
-      try {
-        return await quoteSepoliaBreachBuy(agentId, sharesUsdc);
-      } catch {
-        const q = quoteBreachBuyLocal(defaultPool, BigInt(Math.round(sharesUsdc * 1e6)));
-        return {
-          costAtomic: q.cost,
-          marginalSpreadBps: q.marginalSpreadBps,
-          effectiveRateBps: q.effectiveRateBps,
-          postTradeSpreadBps: q.postTradeSpreadBps,
-        };
-      }
+      return quoteSepoliaBreachBuy(agentId, sharesUsdc); // live hook quote only; errors propagate
     },
 
     async buyCover(agentId: string, sharesUsdc: number, maxCostAtomic: bigint) {
@@ -491,12 +475,18 @@ export function createHazardClient(config: HazardClientConfig = {}) {
               responseMatches: [
                 { type: 'regex', value: '"schema":"(?<schema>[^"]+)"' },
                 { type: 'regex', value: '"quoteTs":(?<quoteTs>\\d+)' },
+                // the sizing fields too, so the proven response can be checked as a whole quote (not misread as a schema violation)
+                { type: 'regex', value: '"recommendedHbarIn":"(?<recommendedHbarIn>[^"]+)"' },
+                { type: 'regex', value: '"expectedSauceOut":"(?<expectedSauceOut>[^"]+)"' },
+                { type: 'regex', value: '"minSauceOut":"(?<minSauceOut>[^"]+)"' },
               ],
             });
             zkProofDigest = zk.proofDigest;
             capturedOnchainProof = zk.onchainProof;
             // Parse response body from claimInfo or extracted parameters
-            let rawText = JSON.stringify(zk.extractedParameters);
+            // extracted values arrive as strings; quoteTs is numeric in the oracle's JSON
+            const ep = (zk.extractedParameters ?? {}) as Record<string, string>;
+            let rawText = JSON.stringify({ ...ep, ...(ep.quoteTs !== undefined ? { quoteTs: Number(ep.quoteTs) } : {}) });
             try {
               const paramsObj = JSON.parse(zk.proof.claimData?.parameters || '{}');
               if (typeof paramsObj.responseBody === 'string') rawText = paramsObj.responseBody;
