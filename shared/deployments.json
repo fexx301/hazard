@@ -1,0 +1,88 @@
+{
+  "freezeStatus": "DRAFT_FOR_OPUS_AND_USER_APPROVAL",
+  "updatedAt": "2026-12-03T17:37:18.041Z",
+  "wallets": {
+    "deployer": {
+      "owner": "Builder A (Opus)",
+      "evmAddress": "0xe79418DFA5e37646339f1e77480391c2500F55d5",
+      "hederaAccountId": "0.0.11698622"
+    },
+    "w1Operator": {
+      "owner": "Builder B (Neon)",
+      "role": "price-oracle",
+      "evmAddress": "0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d",
+      "hederaAccountId": "0.0.11654585"
+    },
+    "w2BuyerLp": {
+      "owner": "Builder B (Neon)",
+      "role": "buyer",
+      "evmAddress": "0x1b46489e6d6418F902ba985aEAfE25f061043919",
+      "hederaAccountId": "0.0.11654655"
+    },
+    "w3Hunter": {
+      "owner": "Builder B (Neon)",
+      "role": "hunter",
+      "evmAddress": "0xfBea61ACDF8B20231f1CCc209D80819C331Fd857",
+      "hederaAccountId": "0.0.11654658"
+    },
+    "w4MarketMover": {
+      "owner": "Builder B (Neon)",
+      "role": "market-mover",
+      "evmAddress": "0x6BaaC5C335566633CA41A265480d40c446AFe133",
+      "hederaAccountId": "0.0.11693472"
+    }
+  },
+  "sepolia": {
+    "chainId": 11155111,
+    "poolManager": "0xE03A1074c86CFeDd5C142C4F04F1a1536e203543",
+    "ccipRouter": "0x0BF3dE8c5D3e8A2B34D2BEeB17ABfCeBaf363A59",
+    "ccipBnM": "0xFd57b4ddBf88a4e07fF4e34C487b99af2Fe82a05",
+    "universalResolver": "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
+    "hzUsdToken": "0xB8B3fF0c118931BC821615838586ba43FC2a55fF",
+    "breachClaimToken": "0xD5f6B1aB47356714aA3323843fAEA8F7Ce4dA818",
+    "reclaimVerifier": null,
+    "hazardBreachVerifier": null,
+    "hazardHook": "0x13b78c64dEa00389A698d2b07967AdF76A2E8888",
+    "hazardEnsResolver": "0x30A3E06B4A7f412E85be03c97E8964e516508f06",
+    "ensRootName": "hazard.eth",
+    "ensSubnames": {
+      "priceOracle": "price-oracle.hazard.eth",
+      "buyer": "buyer.hazard.eth",
+      "hunter": "hunter.hazard.eth",
+      "priceOracleV2": null
+    },
+    "hazardCoverRouter": "0xFbe687F9e3CC5ea81ee351A148aeEcA6593E0F0d",
+    "v4PoolId": "0x42b17998fb15abdee17cc768014e82f82b3abb3b030c6ef6cffd4fb31c10e7ca",
+    "ensPermissionedResolver": "0xdd82401e40bfd78b69e217fd50a65afebf565455",
+    "ensUserRegistry": "0xc37a3cfd2be2637d1cc9c9c3d946603604c38ec0",
+    "universalResolverV2": "0x85edf8b6b7d4211e2b07aa687506b746357b92cf"
+  },
+  "hederaTestnet": {
+    "chainId": 296,
+    "ccipRouter": "0x802C5F84eAD128Ff36fD6a3f8a418e339f467Ce4",
+    "ccipBnM": "0xf8238fd7dd2bebedaa65c3974175d98e6110beb1",
+    "usdcTokenId": "0.0.429274",
+    "usdcEvm": "0x0000000000000000000000000000000000068cda",
+    "saucerswapV1Router": "0x0000000000000000000000000000000000004b40",
+    "saucerswapWhbarSaucePair": "0xfE7CC3cEb7b1128bfC3889184E2d5561BF74bfb3",
+    "erc8004IdentityRegistry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+    "erc8004ReputationRegistry": "0x8004B663056A597Dffe9eCcC1965A193B7388713",
+    "reclaimVerifier": null,
+    "hazardBreachVerifier": "0x52D449bedFd5B0a1Ce68300c25d653033799070A",
+    "hazardEpochController": "0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC",
+    "hcsTopicId": "0.0.11716623",
+    "erc8004AgentIds": {
+      "priceOracle": 211,
+      "buyer": 212,
+      "hunter": 213
+    }
+  },
+  "services": {
+    "publicBaseUrl": "https://stellar-doable-each.ngrok-free.dev",
+    "ensGatewayUrl": "https://stellar-doable-each.ngrok-free.dev/ens/{sender}/{data}.json",
+    "ensGatewaySigner": "0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d",
+    "oracleUrl": "https://stellar-doable-each.ngrok-free.dev/oracle/v1/quote?pair=HBAR-SAUCE",
+    "apiUrl": "https://stellar-doable-each.ngrok-free.dev/api",
+    "webUrl": "https://stellar-doable-each.ngrok-free.dev"
+  }
+}

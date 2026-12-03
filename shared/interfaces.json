@@ -1,0 +1,340 @@
+{
+  "$schema": "hazard.interfaces.v1",
+  "specVersion": "2.5",
+  "freezeStatus": "DRAFT_FOR_OPUS_AND_USER_APPROVAL",
+  "frozenWindow": "H0-H2 (final only when user approves; later changes require both Opus and Neon to agree)",
+  "v4PoolTokensProposal": {
+    "status": "PROPOSED_BY_OPUS_ENDORSED_BY_NEON_AWAITING_USER_APPROVAL",
+    "collateralToken": {
+      "symbol": "hzUSD",
+      "name": "Hazard Testnet USD",
+      "decimals": 6,
+      "notes": "Labelled mock USDC minted on Sepolia so demo pools can hold $6,500 notional (B=$4,500, L=$2,000); explicitly labelled in UI & README."
+    },
+    "claimToken": {
+      "symbol": "BREACH",
+      "decimals": 6,
+      "notes": "Epoch breach claim token minted/burned by HazardHook (1 BREACH = 1 hzUSD payout on SETTLED_BREACHED when acquiredTs < watchBreachHcsTs)."
+    },
+    "twoAssetReserve": {
+      "primaryAsset": "hzUSD",
+      "ccipRebateAsset": "CCIP-BnM (Sepolia 0xFd57b4ddBf88a4e07fF4e34C487b99af2Fe82a05, 18 decimals)",
+      "notes": "seniorReserve tracks two assets separately: seniorReserveHzUsd (cover premiums & forfeited junior share) and seniorReserveCcipBnM (CCIP rebates received from Hedera 296 -> Sepolia 11155111)."
+    }
+  },
+  "networks": {
+    "hederaTestnet": {
+      "chainId": 296,
+      "rpcUrl": "https://testnet.hashio.io/api",
+      "mirrorNodeUrl": "https://testnet.mirrornode.hedera.com",
+      "hashscanBaseUrl": "https://hashscan.io/testnet",
+      "ccipChainSelector": "222782988166878823",
+      "hssSystemContract": "0x000000000000000000000000000000000000016b",
+      "ccipRouter": "0x802C5F84eAD128Ff36fD6a3f8a418e339f467Ce4",
+      "whbarCcip": "0xb1F616b8134F602c3Bb465fB5b5e6565cCAd37Ed",
+      "linkToken": "0x90a386d59b9A6a4795a011e8f032Fc21ED6FEFb6",
+      "ccipBnMPool": "0x0F35664fA1A16fd5c765eFac4796895263AC81Ff",
+      "ccipBnMToken": "0xf8238fd7dd2bebedaa65c3974175d98e6110beb1",
+      "blocky402FacilitatorUrl": "https://api.testnet.blocky402.com",
+      "blocky402FeePayer": "0.0.7162784",
+      "usdcTokenId": "0.0.429274",
+      "usdcEvmAddress": "0x0000000000000000000000000000000000068cda",
+      "usdcDecimals": 6,
+      "saucerswapV1RouterId": "0.0.19264",
+      "saucerswapV1Router": "0x0000000000000000000000000000000000004b40",
+      "saucerswapV1Factory": "0x00000000000000000000000000000000000026E7",
+      "whbarTokenId": "0.0.15058",
+      "whbarEvmAddress": "0x0000000000000000000000000000000000003aD2",
+      "whbarDecimals": 8,
+      "sauceTokenId": "0.0.1183558",
+      "sauceEvmAddress": "0x0000000000000000000000000000000000120f46",
+      "sauceDecimals": 6,
+      "saucerswapWhbarSaucePair": "0xfE7CC3cEb7b1128bfC3889184E2d5561BF74bfb3",
+      "erc8004IdentityRegistry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "erc8004ReputationRegistry": "0x8004B663056A597Dffe9eCcC1965A193B7388713"
+    },
+    "sepolia": {
+      "chainId": 11155111,
+      "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+      "etherscanBaseUrl": "https://sepolia.etherscan.io",
+      "ccipChainSelector": "16015286601757825753",
+      "ccipRouter": "0x0BF3dE8c5D3e8A2B34D2BEeB17ABfCeBaf363A59",
+      "ccipBnMToken": "0xFd57b4ddBf88a4e07fF4e34C487b99af2Fe82a05",
+      "uniswapV4PoolManager": "0xE03A1074c86CFeDd5C142C4F04F1a1536e203543",
+      "ensUniversalResolver": "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
+      "erc8004IdentityRegistryFallback": "0x8004A818BFB912233c491871b3d84c89A494BD9e"
+    },
+    "reclaim": {
+      "jwksUrl": "https://build.reclaimprotocol.org/.well-known/jwks.json",
+      "verifiedWitnessAddress": "0x244897572368eadf65bfbc5aec98d8e5443a9072",
+      "verifiedWitnessUrl": "wss://attestor.reclaimprotocol.org/ws",
+      "useTee": false
+    }
+  },
+  "enums": {
+    "PoolStatus": {
+      "0": "UNINITIALIZED",
+      "1": "INSURED",
+      "2": "WATCH",
+      "3": "BREACHED"
+    },
+    "EpochOutcome": {
+      "0": "OPEN",
+      "1": "PENDING_SETTLEMENT",
+      "2": "SETTLED_CLEAN",
+      "3": "SETTLED_BREACHED"
+    },
+    "BreachType": {
+      "0": "NONE",
+      "1": "TERM_DRIFT_TX",
+      "2": "STALE_DATA_200",
+      "3": "SCHEMA_VIOLATION_200"
+    },
+    "RefusalCode": [
+      "SPREAD_EXCEEDS_MAX_BPS",
+      "POST_BREACH_SNIPE_REFUSED",
+      "SELF_RATING_UNAUTHORIZED",
+      "POOL_IN_WATCH_LOCK",
+      "UNGRIEFABLE_TRIGGER_REJECTED",
+      "COVER_CAP_EXCEEDED",
+      "STALE_WATCH_ATTESTATION",
+      "EPOCH_NOT_SETTLED_CLEAN",
+      "JUNIOR_PREMIUM_ALREADY_CLAIMED"
+    ],
+    "EvidenceMode": [
+      "LIVE_RUN",
+      "CAPTURED_REAL_TX",
+      "EMPIRICAL_SCAN",
+      "SIMULATED_DESK"
+    ]
+  },
+  "economics": {
+    "demoPool": {
+      "juniorBondUsdc": 4500,
+      "seniorLiquidityUsdc": 2000,
+      "qCapUsdc": 6500,
+      "juniorMultiplierBps": 14500,
+      "baselineSpreadBps": 180,
+      "demoCoverUsdc": 500,
+      "fullSizeBelowBpsDefault": 250,
+      "maxSpreadBpsDefault": 500,
+      "seniorPremiumShareBps": 9500,
+      "juniorPremiumShareBps": 500
+    },
+    "spreadSizingFormula": {
+      "description": "m(s) = clamp((maxSpreadBps - s) / (maxSpreadBps - fullSizeBelowBps), 0, 1) expressed in bps [0..10000]",
+      "fullSizeBelowBpsDefault": 250,
+      "maxSpreadBpsDefault": 500,
+      "exampleBeats": [
+        { "marginalSpreadBps": 180, "sizeMultiplierBps": 10000, "proposedHbar": "1.0", "executedHbar": "1.0" },
+        { "marginalSpreadBps": 238, "sizeMultiplierBps": 10000, "proposedHbar": "1.0", "executedHbar": "1.0" },
+        { "marginalSpreadBps": 375, "sizeMultiplierBps": 5000, "proposedHbar": "1.0", "executedHbar": "0.5" },
+        { "marginalSpreadBps": 2100, "sizeMultiplierBps": 0, "proposedHbar": "1.0", "executedHbar": "0.0", "refusalCode": "SPREAD_EXCEEDS_MAX_BPS" }
+      ]
+    },
+    "testnetSwap": {
+      "pair": "HBAR-SAUCE",
+      "buyerSwapHbar": "1.0",
+      "adviceSlippageBps": 50,
+      "marketMoverSwapHbar": "50.0",
+      "maxStalenessSec": 60,
+      "staleFaultAgeSec": 2400
+    }
+  },
+  "contracts": {
+    "HazardTestUSD": {
+      "chain": "sepolia",
+      "humanReadableAbi": [
+        "function faucet(address to, uint256 amount) external",
+        "function approve(address spender, uint256 amount) external returns (bool)",
+        "function allowance(address owner, address spender) external view returns (uint256)",
+        "function balanceOf(address account) external view returns (uint256)",
+        "function decimals() external view returns (uint8)",
+        "function symbol() external view returns (string)"
+      ]
+    },
+    "HazardHook": {
+      "chain": "sepolia",
+      "eip712": {
+        "name": "HazardHook",
+        "version": "1",
+        "watchType": "WatchAttestation(bytes32 agentId,uint32 epochId,uint64 hcsConsensusTs,uint8 breachType,bytes32 proofDigest)"
+      },
+      "humanReadableAbi": [
+        "function initializePool() external",
+        "function setHederaController(address controller) external",
+        "function setWatchAttester(address attester) external",
+        "function registerMarket(bytes32 agentId, bytes32 ensNode, bytes32 slaSpecHash, uint16 baselineSpreadBps, uint64 epochDurationSec, uint256 juniorBondAmount) external",
+        "function depositSeniorLiquidity(bytes32 agentId, uint256 amount) external returns (uint256 shares)",
+        "function withdrawSeniorLiquidity(bytes32 agentId, uint256 shares) external returns (uint256 amount, uint256 rebate)",
+        "function quoteBreachBuy(bytes32 agentId, uint256 shares) external view returns (uint256 cost, uint16 marginalSpreadBps, uint16 effectiveRateBps, uint16 postTradeSpreadBps)",
+        "function currentSpreadBps(bytes32 agentId) external view returns (uint16)",
+        "function availableCover(bytes32 agentId) external view returns (uint256)",
+        "function lotCount() external view returns (uint256)",
+        "function buyBreachCover(bytes32 agentId, uint256 shares, uint256 maxCost) external returns (uint256 lotId)",
+        "function freezeWatch(bytes32 agentId, uint32 epochId, uint64 hcsConsensusTs, uint8 breachType, bytes32 proofDigest, bytes calldata signature) external",
+        "function redeemBreachLot(uint256 lotId) external returns (uint256 payout)",
+        "function releaseRefusedLot(uint256 lotId) external",
+        "function claimCleanYield(bytes32 agentId, uint32 epochId) external",
+        "function juniorPremiumClaimable(bytes32 agentId, uint32 epochId) external view returns (uint256)",
+        "function claimJuniorPremium(bytes32 agentId, uint32 epochId) external returns (uint256 amount)",
+        "function collateral() external view returns (address)",
+        "function breach() external view returns (address)",
+        "function coverRouter() external view returns (address)",
+        "function watchAttester() external view returns (address)",
+        "function hederaController() external view returns (address)",
+        "function seniorSharesOf(bytes32 agentId, address lp) external view returns (uint256)",
+        "function markets(bytes32 agentId) external view returns (address operator, bytes32 ensNode, bytes32 slaSpecHash, uint32 epochId, uint64 epochEndTs, uint64 epochDurationSec, uint16 baselineSpreadBps, uint8 status, uint64 watchBreachHcsTs, uint8 breachType, bytes32 breachProofDigest, uint256 juniorBond, uint256 seniorLiquidity, uint256 seniorShares, uint256 seniorRebates, uint256 breachOI, uint256 payoutReserve)",
+        "function epochLedgers(bytes32 agentId, uint32 epochId) external view returns (uint8 outcome, uint256 seniorPremiumsAccrued, uint256 juniorPremiumsAccrued, bool juniorClaimed, bool seniorCrystallised)",
+        "function lots(uint256 lotId) external view returns (bytes32 agentId, uint32 epochId, address holder, uint256 shares, uint64 acquiredTs, bool redeemed)",
+        "event MarketRegistered(bytes32 indexed agentId, address indexed operator, bytes32 ensNode, uint16 baselineSpreadBps, uint256 juniorBond)",
+        "event SeniorDeposited(bytes32 indexed agentId, address indexed lp, uint256 amount, uint256 shares)",
+        "event SeniorWithdrawn(bytes32 indexed agentId, address indexed lp, uint256 shares, uint256 amount, uint256 rebate)",
+        "event BreachCoverBought(uint256 indexed lotId, bytes32 indexed agentId, address indexed buyer, uint256 shares, uint256 cost, uint64 acquiredTs, uint256 newSpreadBps)",
+        "event WatchFrozen(bytes32 indexed agentId, uint64 hcsConsensusTs, uint8 breachType, bytes32 proofDigest)",
+        "event EpochSettledCCIP(bytes32 indexed agentId, uint32 indexed epochId, bool breached, uint256 juniorSlashed, uint256 seniorLoss, uint256 ccipRebateReceived, bytes32 ccipMessageId)",
+        "event BreachRedeemed(uint256 indexed lotId, address indexed holder, uint256 payout)",
+        "event RefusedLotReleased(uint256 indexed lotId, uint256 shares)",
+        "event JuniorPremiumClaimed(bytes32 indexed agentId, uint32 indexed epochId, address operator, uint256 amount)",
+        "event SeniorYieldCrystallised(bytes32 indexed agentId, uint32 indexed epochId, uint256 amount)",
+        "error POST_BREACH_SNIPE_REFUSED()",
+        "error POOL_IN_WATCH_LOCK()",
+        "error COVER_CAP_EXCEEDED()",
+        "error STALE_WATCH_ATTESTATION()",
+        "error EPOCH_NOT_SETTLED_CLEAN()",
+        "error JUNIOR_PREMIUM_ALREADY_CLAIMED()"
+      ]
+    },
+    "HazardBreachVerifier": {
+      "chains": ["hederaTestnet"],
+      "humanReadableAbi": [
+        "function pinSla(bytes32 agentId, tuple(bytes32 urlHash, bytes32 schemaIdHash, bytes32 payeeHash, bytes32 tokenHash, uint256 maxPriceAtomic, uint64 maxStalenessSec, bool active) sla) external",
+        "function slas(bytes32 agentId) external view returns (bytes32 urlHash, bytes32 schemaIdHash, bytes32 payeeHash, bytes32 tokenHash, uint256 maxPriceAtomic, uint64 maxStalenessSec, bool active)",
+        "function trustedWitness(address witness) external view returns (bool)",
+        "function verifyZkTlsBreach(bytes32 agentId, uint32 epochId, uint8 breachType, tuple(string provider, string parameters, string context) claimInfo, tuple(tuple(bytes32 identifier, address owner, uint32 timestampS, uint32 epoch) claim, bytes[] signatures) signedClaim, uint64 hcsConsensusTs, bytes32 hcsTxHash) external returns (bytes32 proofDigest)",
+        "function verifyHederaTxDrift(bytes32 agentId, uint32 epochId, tuple(string provider, string parameters, string context) claimInfo, tuple(tuple(bytes32 identifier, address owner, uint32 timestampS, uint32 epoch) claim, bytes[] signatures) signedClaim, uint64 hcsConsensusTs, bytes32 hcsTxHash) external returns (bytes32 proofDigest)",
+        "event SlaPinned(bytes32 indexed agentId, bytes32 urlHash, uint64 maxStalenessSec, uint256 maxPriceAtomic)",
+        "event BreachVerified(bytes32 indexed agentId, uint32 indexed epochId, uint8 breachType, bytes32 proofDigest, uint64 notaryTs, uint64 hcsConsensusTs, bytes32 hcsTxHash)",
+        "error UNGRIEFABLE_TRIGGER_REJECTED()",
+        "error UntrustedWitness(address signer)",
+        "error NotABreach()",
+        "error WrongEndpoint()",
+        "error ProofAlreadyUsed(bytes32 identifier)"
+      ]
+    },
+    "HazardEpochController": {
+      "chain": "hederaTestnet",
+      "humanReadableAbi": [
+        "function fundFees() external payable",
+        "function openEpoch(bytes32 agentId, uint32 epochId, uint64 expirySecond, bytes32 slaSpecHash, bytes32 hcsTopicId) external returns (address schedule)",
+        "function accrueOperatorRebate(bytes32 agentId, uint32 epochId, uint256 amount) external",
+        "function recordVerifiedBreach(bytes32 agentId, uint32 epochId, uint8 breachType, uint64 hcsConsensusTs, bytes32 hcsTxHash, bytes32 proofDigest) external",
+        "function finalizeEpoch(bytes32 agentId, uint32 epochId) external returns (bytes32 messageId)",
+        "function quoteFinalizeFee(bytes32 agentId, uint32 epochId) external view returns (uint256)",
+        "function epochs(bytes32 agentId, uint32 epochId) external view returns (uint64 expirySecond, uint64 breachHcsTs, uint8 breachType, bool dispatched, bytes32 slaSpecHash, bytes32 hcsTopicId, bytes32 proofDigest, uint256 rebateAccrued, address schedule, bytes32 ccipMessageId)",
+        "function settlementPayload(bytes32 agentId, uint32 epochId) external view returns (tuple(bytes32 agentId, uint32 epochId, bool breached, uint8 breachType, uint64 hcsConsensusTs, bytes32 breachProofDigest, uint256 rebateAmountDispatched))",
+        "event EpochOpened(bytes32 indexed agentId, uint32 indexed epochId, uint64 expirySecond, address schedule)",
+        "event RebateAccrued(bytes32 indexed agentId, uint32 indexed epochId, address from, uint256 amount)",
+        "event BreachRecorded(bytes32 indexed agentId, uint32 indexed epochId, uint8 breachType, uint64 hcsConsensusTs, bytes32 hcsTxHash, bytes32 proofDigest)",
+        "event EpochDispatchedCCIP(bytes32 indexed agentId, uint32 indexed epochId, bytes32 messageId, bool breached, uint256 rebate, uint256 fee)",
+        "event FinalizeSkipped(bytes32 indexed agentId, uint32 indexed epochId)"
+      ]
+    },
+    "EpochSettlementMessage": {
+      "abiTuple": "(bytes32 agentId, uint32 epochId, bool breached, uint8 breachType, uint64 hcsConsensusTs, bytes32 breachProofDigest, uint256 rebateAmountDispatched)"
+    }
+  },
+  "hcsSchema": {
+    "version": "hazard.hcs.v1",
+    "maxBytes": 1024,
+    "kinds": ["CALL_RECEIPT", "CANARY_WARNING", "BREACH_PROOF_ANCHOR", "EPOCH_CLOSE"],
+    "warningSignals": ["NONE", "LATENCY_SPIKE", "HTTP_5XX", "POOL_DIVERGENCE"],
+    "fields": {
+      "v": "hazard.hcs.v1",
+      "kind": "CALL_RECEIPT | CANARY_WARNING | BREACH_PROOF_ANCHOR | EPOCH_CLOSE",
+      "agentId": "bytes32 hex string",
+      "ensName": "string",
+      "epochId": "number",
+      "hederaX402TxId": "string (optional)",
+      "saucerswapTxHash": "string (optional)",
+      "breachType": "NONE | TERM_DRIFT_TX | STALE_DATA_200 | SCHEMA_VIOLATION_200",
+      "warningSignal": "NONE | LATENCY_SPIKE | HTTP_5XX | POOL_DIVERGENCE",
+      "proofDigest": "bytes32 hex string (optional)",
+      "spreadBps": "number (v2.4 live marginal spread s read from ENS/HazardHook)",
+      "sizeMultiplierBps": "number (v2.4 linear size multiplier m(s) in bps [0..10000])",
+      "proposedHbar": "string (v2.4 LLM/advised swap size in HBAR, e.g. '1.0')",
+      "executedHbar": "string (v2.4 actual executed swap size in HBAR after code cap, e.g. '0.5' or '0.0')",
+      "decision": "ALLOW | REFUSE | SHORT | BREACH | SETTLE (optional)",
+      "refusalCode": "RefusalCode (optional)",
+      "thesis": "string <= 200 chars (optional)",
+      "quoteTs": "unix seconds (optional)",
+      "observedAt": "unix seconds (informational only; HCS consensus_timestamp is authoritative!)"
+    }
+  },
+  "hazardFetchContract": {
+    "mcpToolName": "hazard_paid_fetch",
+    "options": {
+      "ensName": "string (required, e.g. 'price-oracle.<root>.eth')",
+      "maxSpreadBps": "number (required, refuse SPREAD_EXCEEDS_MAX_BPS if effectiveRateBps > maxSpreadBps)",
+      "coverUsdc": "number (required, target epoch cover notional in hzUSD, e.g. 500; auto-reuses cached epoch policy)",
+      "fullSizeBelowBps": "number (optional, v2.4 default 250; full trade size at or below this marginal spread, linear to 0 at maxSpreadBps)",
+      "maxStalenessSec": "number (optional, default 60)",
+      "requireZkTls": "boolean (optional, default true; Reclaim zkFetch on 200 OK with useTee: false)",
+      "autoFileBreach": "boolean (optional, default true)"
+    },
+    "result": {
+      "status": "ALLOW | REFUSE",
+      "refusalCode": "RefusalCode (optional)",
+      "ensSnapshot": "{ marginalSpreadBps: number, coverageUsdc: string, status: PoolStatus }",
+      "quote": "{ marginalSpreadBps: number, effectiveRateBps: number, quotedPremiumUsdc: string }",
+      "coverPolicy": "{ lotId: string, cached: boolean, coverUsdc: number, costPaid: string, fillTxHash?: string }",
+      "sizing": "{ marginalSpreadBps: number, sizeMultiplierBps: number }",
+      "x402TxId": "string (optional)",
+      "zkProofDigest": "string (optional)",
+      "hcsSequence": "number (optional)",
+      "response": "unknown (optional)"
+    }
+  },
+  "ensKeys": {
+    "discoveryOperatorEditable": [
+      "agent-context",
+      "agent-endpoint[x402]",
+      "agent-endpoint[mcp]",
+      "description"
+    ],
+    "protocolLockedText": [
+      "agent.sla.hash",
+      "agent.risk.breach_count",
+      "agent.risk.pool_address",
+      "agent.risk.hcs_topic"
+    ],
+    "dynamicCcipReadText": [
+      "agent.risk.spread_bps",
+      "agent.risk.coverage_usdc",
+      "agent.risk.status",
+      "agent.risk.empirical_fail_bps",
+      "agent.risk.last_hcs_seq"
+    ],
+    "ensip25Prefix": "agent-registration",
+    "ensip28Prefix": "accounts",
+    "ensip31Key": "payment-preference",
+    "ccipReadTtlSeconds": 30
+  },
+  "oracleQuoteSchema": {
+    "endpoint": "/v1/quote?pair=HBAR-SAUCE",
+    "pinnedSchemaId": "hazard.quote.v1",
+    "fields": {
+      "schema": "string ('hazard.quote.v1'; mismatch triggers SCHEMA_VIOLATION_200 in HazardBreachVerifier)",
+      "pair": "HBAR-SAUCE",
+      "recommendedDirection": "HBAR_TO_SAUCE | HOLD",
+      "recommendedHbarIn": "string (e.g. '1.0')",
+      "fairRateSaucePerHbar": "number",
+      "expectedSauceOut": "string (atomic 6-dec uint string)",
+      "slippageBps": "number (default 50)",
+      "minSauceOut": "string (atomic 6-dec uint string)",
+      "quoteTs": "number (unix seconds; checked by Reclaim.sol against notaryOrHcsTs - quoteTs > maxStalenessSec)",
+      "fairValueSource": "TESTNET_PRE_MOVE_POOL_SNAPSHOT | PRODUCTION_CEX_CONSENSUS",
+      "commentary": "string"
+    }
+  }
+}

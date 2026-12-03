@@ -1,0 +1,2945 @@
+{
+  "source": "Public Nov 4, 2026 Kite/Base x402 drift audit (165 catalog works endpoints with listed USD prices; outside starting estimate for Hedera)",
+  "baselineAt": "2026-11-04T07:44:10.188Z",
+  "count": 165,
+  "endpoints": [
+    {
+      "id": "8c9735b1934faec25e70bd1f",
+      "method": "POST",
+      "host": "stablesocial.dev",
+      "path": "/api/sc/spotify/album",
+      "url": "https://stablesocial.dev/api/sc/spotify/album",
+      "scope": "POST stablesocial.dev /api/sc/spotify/album",
+      "listedUsd": 0.06,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.06,
+        "network": "eip155:8453",
+        "payTo": "0xcfa26f13c6c18307033ece13bbb8f470da5b4dbe",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "70853a76b678491bd8f08412",
+      "method": "GET",
+      "host": "stabletravel.dev",
+      "path": "/api/flightaware/airports/KJFK/delays",
+      "url": "https://stabletravel.dev/api/flightaware/airports/KJFK/delays",
+      "scope": "GET stabletravel.dev /api/flightaware/airports/KJFK/delays",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0xdd257723b86b4947483905cdacbbbc70facf2ec0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "32582946e25c91bf94329a08",
+      "method": "GET",
+      "host": "stabletravel.dev",
+      "path": "/api/flightaware/airports/VTBS/delays",
+      "url": "https://stabletravel.dev/api/flightaware/airports/VTBS/delays",
+      "scope": "GET stabletravel.dev /api/flightaware/airports/VTBS/delays",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0xdd257723b86b4947483905cdacbbbc70facf2ec0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "3b370999fd8a0887bb550bf6",
+      "method": "POST",
+      "host": "stablesocial.dev",
+      "path": "/api/sc/spotify/track",
+      "url": "https://stablesocial.dev/api/sc/spotify/track",
+      "scope": "POST stablesocial.dev /api/sc/spotify/track",
+      "listedUsd": 0.06,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.06,
+        "network": "eip155:8453",
+        "payTo": "0xcfa26f13c6c18307033ece13bbb8f470da5b4dbe",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "7adbfbaa80ef203846bc1738",
+      "method": "GET",
+      "host": "stabletravel.dev",
+      "path": "/api/flightaware/airports/LHR/delays",
+      "url": "https://stabletravel.dev/api/flightaware/airports/LHR/delays",
+      "scope": "GET stabletravel.dev /api/flightaware/airports/LHR/delays",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0xdd257723b86b4947483905cdacbbbc70facf2ec0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "9084ac57715275fbad4b7ded",
+      "method": "GET",
+      "host": "agents.samedaydesk.com",
+      "path": "/commerce/seller-integrity-audit",
+      "url": "https://agents.samedaydesk.com/commerce/seller-integrity-audit",
+      "scope": "GET agents.samedaydesk.com /commerce/seller-integrity-audit",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x8904df3de6dfee6a7c8cc38619d2f17806213cee",
+        "reasons": []
+      }
+    },
+    {
+      "id": "56fdec81a41808dd0543544a",
+      "method": "GET",
+      "host": "api.kadec0.xyz",
+      "path": "/v1/serp",
+      "url": "https://api.kadec0.xyz/v1/serp",
+      "scope": "GET api.kadec0.xyz /v1/serp",
+      "listedUsd": 0.05,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "payTo": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "6aaebad285cf96bdae487d88",
+      "method": "GET",
+      "host": "api.kadec0.xyz",
+      "path": "/v1/serp-batch",
+      "url": "https://api.kadec0.xyz/v1/serp-batch",
+      "scope": "GET api.kadec0.xyz /v1/serp-batch",
+      "listedUsd": 0.1,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.1,
+        "network": "eip155:8453",
+        "payTo": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "392f01889058d55607265fc8",
+      "method": "POST",
+      "host": "x402.aispace.bot",
+      "path": "/api/v1/augment/search",
+      "url": "https://x402.aispace.bot/api/v1/augment/search",
+      "scope": "POST x402.aispace.bot /api/v1/augment/search",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0xa7f3ad0e69f61864092fabba6cee00af6e584689",
+        "reasons": []
+      }
+    },
+    {
+      "id": "c075c8b93a81887c3d842668",
+      "method": "POST",
+      "host": "api.aidress.ai",
+      "path": "/pay/agent_exa_ai",
+      "url": "https://api.aidress.ai/pay/agent_exa_ai",
+      "scope": "POST api.aidress.ai /pay/agent_exa_ai",
+      "listedUsd": 0.007,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.007,
+        "network": "eip155:8453",
+        "payTo": "0x6d6e695b09861467c7d462f5aaf31cf3540b9192",
+        "reasons": []
+      }
+    },
+    {
+      "id": "731113e100f8f2601dfc0541",
+      "method": "GET",
+      "host": "search.cyberwarex.com",
+      "path": "/search",
+      "url": "https://search.cyberwarex.com/search",
+      "scope": "GET search.cyberwarex.com /search",
+      "listedUsd": 0.003,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.003,
+        "network": "eip155:8453",
+        "payTo": "0x058d0cc5cc97e61e8a9f38d6d6365bce525921b2",
+        "reasons": []
+      }
+    },
+    {
+      "id": "972c908754fe4af5bd0b9be5",
+      "method": "POST",
+      "host": "vaaya.ai",
+      "path": "/api/run/perplexity/search",
+      "url": "https://vaaya.ai/api/run/perplexity/search",
+      "scope": "POST vaaya.ai /api/run/perplexity/search",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x7c655d3d3944bd27994dd81a036c3afb19806c40",
+        "reasons": []
+      }
+    },
+    {
+      "id": "98cc89432a3d544c92a3f253",
+      "method": "GET",
+      "host": "agent402.tools",
+      "path": "/api/password",
+      "url": "https://agent402.tools/api/password",
+      "scope": "GET agent402.tools /api/password",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "f56111f141f76ce2173acc5e",
+      "method": "GET",
+      "host": "twitter.use.x402atlas.com",
+      "path": "/list-followers",
+      "url": "https://twitter.use.x402atlas.com/list-followers",
+      "scope": "GET twitter.use.x402atlas.com /list-followers",
+      "listedUsd": 0.006,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.006,
+        "network": "eip155:8453",
+        "payTo": "0x51d577c8cbb8b3fb1ba0ce31c7923cc27a07f78b",
+        "reasons": []
+      }
+    },
+    {
+      "id": "ea2ae5bcd4a9b260772548cf",
+      "method": "GET",
+      "host": "twitter.use.x402atlas.com",
+      "path": "/list-members",
+      "url": "https://twitter.use.x402atlas.com/list-members",
+      "scope": "GET twitter.use.x402atlas.com /list-members",
+      "listedUsd": 0.006,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.006,
+        "network": "eip155:8453",
+        "payTo": "0x51d577c8cbb8b3fb1ba0ce31c7923cc27a07f78b",
+        "reasons": []
+      }
+    },
+    {
+      "id": "43479035bbe1f7471b9c38c9",
+      "method": "GET",
+      "host": "twitter.use.x402atlas.com",
+      "path": "/search-lists",
+      "url": "https://twitter.use.x402atlas.com/search-lists",
+      "scope": "GET twitter.use.x402atlas.com /search-lists",
+      "listedUsd": 0.006,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.006,
+        "network": "eip155:8453",
+        "payTo": "0x51d577c8cbb8b3fb1ba0ce31c7923cc27a07f78b",
+        "reasons": []
+      }
+    },
+    {
+      "id": "940140db6cfc88718d765b56",
+      "method": "GET",
+      "host": "twitter.use.x402atlas.com",
+      "path": "/list-tweets",
+      "url": "https://twitter.use.x402atlas.com/list-tweets",
+      "scope": "GET twitter.use.x402atlas.com /list-tweets",
+      "listedUsd": 0.006,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.006,
+        "network": "eip155:8453",
+        "payTo": "0x51d577c8cbb8b3fb1ba0ce31c7923cc27a07f78b",
+        "reasons": []
+      }
+    },
+    {
+      "id": "979633c6a07df55844614e41",
+      "method": "GET",
+      "host": "twitter.use.x402atlas.com",
+      "path": "/list-details",
+      "url": "https://twitter.use.x402atlas.com/list-details",
+      "scope": "GET twitter.use.x402atlas.com /list-details",
+      "listedUsd": 0.006,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.006,
+        "network": "eip155:8453",
+        "payTo": "0x51d577c8cbb8b3fb1ba0ce31c7923cc27a07f78b",
+        "reasons": []
+      }
+    },
+    {
+      "id": "59878e93607f684b076dd877",
+      "method": "GET",
+      "host": "x402.twit.sh",
+      "path": "/lists/followers",
+      "url": "https://x402.twit.sh/lists/followers",
+      "scope": "GET x402.twit.sh /lists/followers",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
+        "reasons": []
+      }
+    },
+    {
+      "id": "eeaeb986567927ed978e713e",
+      "method": "GET",
+      "host": "x402.twit.sh",
+      "path": "/lists/by/id",
+      "url": "https://x402.twit.sh/lists/by/id",
+      "scope": "GET x402.twit.sh /lists/by/id",
+      "listedUsd": 0.0025,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.0025,
+        "network": "eip155:8453",
+        "payTo": "0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
+        "reasons": []
+      }
+    },
+    {
+      "id": "510fdd17b22fde65e615603b",
+      "method": "GET",
+      "host": "x402.twit.sh",
+      "path": "/lists/members",
+      "url": "https://x402.twit.sh/lists/members",
+      "scope": "GET x402.twit.sh /lists/members",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
+        "reasons": []
+      }
+    },
+    {
+      "id": "1491c4a462a0e61f1f9bf91a",
+      "method": "GET",
+      "host": "x402.twit.sh",
+      "path": "/lists/tweets",
+      "url": "https://x402.twit.sh/lists/tweets",
+      "scope": "GET x402.twit.sh /lists/tweets",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
+        "reasons": []
+      }
+    },
+    {
+      "id": "8b4ecee6bb2988153f18f90c",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/uptime",
+      "url": "https://api.sitecheck-api.workers.dev/api/uptime",
+      "scope": "GET api.sitecheck-api.workers.dev /api/uptime",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "ccc222c468cd006dee11bf24",
+      "method": "POST",
+      "host": "vaaya.ai",
+      "path": "/api/run/icypeas/email-verification",
+      "url": "https://vaaya.ai/api/run/icypeas/email-verification",
+      "scope": "POST vaaya.ai /api/run/icypeas/email-verification",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0x7c655d3d3944bd27994dd81a036c3afb19806c40",
+        "reasons": []
+      }
+    },
+    {
+      "id": "dfce051146b99ce4b5342764",
+      "method": "POST",
+      "host": "x402.aispace.bot",
+      "path": "/api/v1/images/generations",
+      "url": "https://x402.aispace.bot/api/v1/images/generations",
+      "scope": "POST x402.aispace.bot /api/v1/images/generations",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0xa7f3ad0e69f61864092fabba6cee00af6e584689",
+        "reasons": []
+      }
+    },
+    {
+      "id": "e59f31c4deb213860b919644",
+      "method": "GET",
+      "host": "vibesprings.net",
+      "path": "/api/infra/health-check",
+      "url": "https://vibesprings.net/api/infra/health-check",
+      "scope": "GET vibesprings.net /api/infra/health-check",
+      "listedUsd": 0.003,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.003,
+        "network": "eip155:8453",
+        "payTo": "0x38c063312719220c676e988f0dee14b4ec0e44c8",
+        "reasons": []
+      }
+    },
+    {
+      "id": "9a4c1d2724430e79360a9ca3",
+      "method": "POST",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/text/chunk",
+      "url": "https://api.sitecheck-api.workers.dev/api/text/chunk",
+      "scope": "POST api.sitecheck-api.workers.dev /api/text/chunk",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "e8e97a5c6beabeee8e195abf",
+      "method": "POST",
+      "host": "rpc.nodeflare.app",
+      "path": "/data/token-safety/x402",
+      "url": "https://rpc.nodeflare.app/data/token-safety/x402",
+      "scope": "POST rpc.nodeflare.app /data/token-safety/x402",
+      "listedUsd": 0.0033,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.0033,
+        "network": "eip155:8453",
+        "payTo": "0x9d86e0e74333b297b1d0b6ba30d2ed1b5f01f296",
+        "reasons": []
+      }
+    },
+    {
+      "id": "85e0ae7f4bd400a3aefe3291",
+      "method": "POST",
+      "host": "vaaya.ai",
+      "path": "/api/run/openwebninja/image-ocr",
+      "url": "https://vaaya.ai/api/run/openwebninja/image-ocr",
+      "scope": "POST vaaya.ai /api/run/openwebninja/image-ocr",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x7c655d3d3944bd27994dd81a036c3afb19806c40",
+        "reasons": []
+      }
+    },
+    {
+      "id": "d2e5c183f326a8eec3a9b89f",
+      "method": "POST",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/embed",
+      "url": "https://api.sitecheck-api.workers.dev/api/embed",
+      "scope": "POST api.sitecheck-api.workers.dev /api/embed",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "26deb632e2c47a64da316a38",
+      "method": "POST",
+      "host": "x402.ottoai.services",
+      "path": "/generate-meme",
+      "url": "https://x402.ottoai.services/generate-meme",
+      "scope": "POST x402.ottoai.services /generate-meme",
+      "listedUsd": 0.15,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 410,
+        "amountUsd": null,
+        "network": null,
+        "payTo": null,
+        "reasons": [
+          "retired"
+        ]
+      }
+    },
+    {
+      "id": "0c2c9c5e41a069c44bc81418",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/sentiment",
+      "url": "https://api.sitecheck-api.workers.dev/api/sentiment",
+      "scope": "GET api.sitecheck-api.workers.dev /api/sentiment",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "15fe9b33456ee3843e045c0d",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/validate",
+      "url": "https://api.sitecheck-api.workers.dev/api/validate",
+      "scope": "GET api.sitecheck-api.workers.dev /api/validate",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "5151c49e000bb7c39e4573fa",
+      "method": "POST",
+      "host": "schemasure.com",
+      "path": "/v2/extract",
+      "url": "https://schemasure.com/v2/extract",
+      "scope": "POST schemasure.com /v2/extract",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0x9876af0f6d8ed5155cd02d1ca56d128601612690",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "89d4457596dcb11e26474f2a",
+      "method": "POST",
+      "host": "blockrun.ai",
+      "path": "/api/v1/audio/speech",
+      "url": "https://blockrun.ai/api/v1/audio/speech",
+      "scope": "POST blockrun.ai /api/v1/audio/speech",
+      "listedUsd": 0.002103,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002103,
+        "network": "eip155:8453",
+        "payTo": "0xe9030014f5dae217d0a152f02a043567b16c1abf",
+        "reasons": []
+      }
+    },
+    {
+      "id": "47323476dfbda0b2572792f8",
+      "method": "GET",
+      "host": "toolsmith-api.dassad10.workers.dev",
+      "path": "/t/youtube/transcript",
+      "url": "https://toolsmith-api.dassad10.workers.dev/t/youtube/transcript",
+      "scope": "GET toolsmith-api.dassad10.workers.dev /t/youtube/transcript",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x84fa7ea8303d4f503267e2e998a3f7d980e814a5",
+        "reasons": []
+      }
+    },
+    {
+      "id": "9fc4d29eb54aa49c893455eb",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/email-check",
+      "url": "https://api.sitecheck-api.workers.dev/api/email-check",
+      "scope": "GET api.sitecheck-api.workers.dev /api/email-check",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "fe93f1e01b4f66528442a0eb",
+      "method": "GET",
+      "host": "toolcall.click",
+      "path": "/t/youtube/transcript",
+      "url": "https://toolcall.click/t/youtube/transcript",
+      "scope": "GET toolcall.click /t/youtube/transcript",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x84fa7ea8303d4f503267e2e998a3f7d980e814a5",
+        "reasons": []
+      }
+    },
+    {
+      "id": "4a6463b6fc4c29e4fb91925c",
+      "method": "POST",
+      "host": "vaaya.ai",
+      "path": "/api/run/icypeas/email-search",
+      "url": "https://vaaya.ai/api/run/icypeas/email-search",
+      "scope": "POST vaaya.ai /api/run/icypeas/email-search",
+      "listedUsd": 0.04,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.04,
+        "network": "eip155:8453",
+        "payTo": "0x7c655d3d3944bd27994dd81a036c3afb19806c40",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "b906e54c19ca6c9efff7e30b",
+      "method": "GET",
+      "host": "x402.ottoai.services",
+      "path": "/web-search",
+      "url": "https://x402.ottoai.services/web-search",
+      "scope": "GET x402.ottoai.services /web-search",
+      "listedUsd": 0.009,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.009,
+        "network": "eip155:8453",
+        "payTo": "0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
+        "reasons": []
+      }
+    },
+    {
+      "id": "1faeab8924ba79fd66c36e92",
+      "method": "POST",
+      "host": "stableenrich.dev",
+      "path": "/api/hunter/email-verifier",
+      "url": "https://stableenrich.dev/api/hunter/email-verifier",
+      "scope": "POST stableenrich.dev /api/hunter/email-verifier",
+      "listedUsd": 0.03,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "payTo": "0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "ca7033176e1a8ac0fc6a1eb4",
+      "method": "GET",
+      "host": "api.linkedpanda.com",
+      "path": "/agent/v1/profiles/email",
+      "url": "https://api.linkedpanda.com/agent/v1/profiles/email",
+      "scope": "GET api.linkedpanda.com /agent/v1/profiles/email",
+      "listedUsd": 0.05,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "payTo": "0xe740d5701749d262da5e4fcb9f814c5b6d91cf46",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "0b41e8e5749d54acd37bf3f4",
+      "method": "GET",
+      "host": "x402-data-api.onrender.com",
+      "path": "/api/scrape",
+      "url": "https://x402-data-api.onrender.com/api/scrape",
+      "scope": "GET x402-data-api.onrender.com /api/scrape",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xdd5fcea81ca6f1eb39fed5b973de794293b81ba6",
+        "reasons": []
+      }
+    },
+    {
+      "id": "bcaefb14cd8b7e2d47a17fbb",
+      "method": "GET",
+      "host": "web.cyberwarex.com",
+      "path": "/pdf",
+      "url": "https://web.cyberwarex.com/pdf",
+      "scope": "GET web.cyberwarex.com /pdf",
+      "listedUsd": 0.005,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "payTo": "0x058d0cc5cc97e61e8a9f38d6d6365bce525921b2",
+        "reasons": []
+      }
+    },
+    {
+      "id": "c9af48beb031eff1599dee5a",
+      "method": "POST",
+      "host": "glim.sh",
+      "path": "/api/v1/web/search",
+      "url": "https://glim.sh/api/v1/web/search",
+      "scope": "POST glim.sh /api/v1/web/search",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0xc751344ee09b5159160173f77d4a1169bcd386a1",
+        "reasons": []
+      }
+    },
+    {
+      "id": "e7d7908e0c6f0662e551479f",
+      "method": "POST",
+      "host": "agents.allium.so",
+      "path": "/api/v1/developer/prices/stats",
+      "url": "https://agents.allium.so/api/v1/developer/prices/stats",
+      "scope": "POST agents.allium.so /api/v1/developer/prices/stats",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 404,
+        "amountUsd": null,
+        "network": null,
+        "payTo": null,
+        "reasons": [
+          "http_404"
+        ]
+      }
+    },
+    {
+      "id": "7cb78e20859245099db1147e",
+      "method": "GET",
+      "host": "quartermaster.surewhynot.app",
+      "path": "/v1/price",
+      "url": "https://quartermaster.surewhynot.app/v1/price",
+      "scope": "GET quartermaster.surewhynot.app /v1/price",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0x5253666c40432f009ebd99908b9cd2a7fd1019cb",
+        "reasons": []
+      }
+    },
+    {
+      "id": "307d61a564106562d78d9abe",
+      "method": "POST",
+      "host": "agents.allium.so",
+      "path": "/api/v1/developer/prices/at-timestamp",
+      "url": "https://agents.allium.so/api/v1/developer/prices/at-timestamp",
+      "scope": "POST agents.allium.so /api/v1/developer/prices/at-timestamp",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 404,
+        "amountUsd": null,
+        "network": null,
+        "payTo": null,
+        "reasons": [
+          "http_404"
+        ]
+      }
+    },
+    {
+      "id": "73c12709d3f779e1b4b3f816",
+      "method": "GET",
+      "host": "vibesprings.net",
+      "path": "/api/price/base-gas",
+      "url": "https://vibesprings.net/api/price/base-gas",
+      "scope": "GET vibesprings.net /api/price/base-gas",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0x38c063312719220c676e988f0dee14b4ec0e44c8",
+        "reasons": []
+      }
+    },
+    {
+      "id": "4c8df839dc80e43021bcf23d",
+      "method": "POST",
+      "host": "agents.allium.so",
+      "path": "/api/v1/developer/prices",
+      "url": "https://agents.allium.so/api/v1/developer/prices",
+      "scope": "POST agents.allium.so /api/v1/developer/prices",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 404,
+        "amountUsd": null,
+        "network": null,
+        "payTo": null,
+        "reasons": [
+          "http_404"
+        ]
+      }
+    },
+    {
+      "id": "0f39951a7d900edfb0399228",
+      "method": "POST",
+      "host": "agents.allium.so",
+      "path": "/api/v1/developer/tokens/chain-address",
+      "url": "https://agents.allium.so/api/v1/developer/tokens/chain-address",
+      "scope": "POST agents.allium.so /api/v1/developer/tokens/chain-address",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0xe8cc06065b72ee72ff1acd6b55d3d62140d06425",
+        "reasons": []
+      }
+    },
+    {
+      "id": "d4682c07c69467923437bf12",
+      "method": "POST",
+      "host": "agents.allium.so",
+      "path": "/api/v1/developer/prices/history",
+      "url": "https://agents.allium.so/api/v1/developer/prices/history",
+      "scope": "POST agents.allium.so /api/v1/developer/prices/history",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 404,
+        "amountUsd": null,
+        "network": null,
+        "payTo": null,
+        "reasons": [
+          "http_404"
+        ]
+      }
+    },
+    {
+      "id": "5af65fe6f5fc30f95f6cb057",
+      "method": "GET",
+      "host": "kronossignals.com",
+      "path": "/api/v1/price/btc",
+      "url": "https://kronossignals.com/api/v1/price/btc",
+      "scope": "GET kronossignals.com /api/v1/price/btc",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0x36038e1d712c5e39f35952164ec58ec2b96caee7",
+        "reasons": []
+      }
+    },
+    {
+      "id": "240cf0b2c12dab321b467bae",
+      "method": "GET",
+      "host": "vibesprings.net",
+      "path": "/api/forecast",
+      "url": "https://vibesprings.net/api/forecast",
+      "scope": "GET vibesprings.net /api/forecast",
+      "listedUsd": 0.002,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0x38c063312719220c676e988f0dee14b4ec0e44c8",
+        "reasons": []
+      }
+    },
+    {
+      "id": "d3a008c8a4c5100ed0a67899",
+      "method": "GET",
+      "host": "stabletravel.dev",
+      "path": "/api/flightaware/airports/KJFK/weather/observations",
+      "url": "https://stabletravel.dev/api/flightaware/airports/KJFK/weather/observations",
+      "scope": "GET stabletravel.dev /api/flightaware/airports/KJFK/weather/observations",
+      "listedUsd": 0.004,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.004,
+        "network": "eip155:8453",
+        "payTo": "0xdd257723b86b4947483905cdacbbbc70facf2ec0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "4d6afa14cf015317f8862b3f",
+      "method": "GET",
+      "host": "toolcall.click",
+      "path": "/t/crypto/gas",
+      "url": "https://toolcall.click/t/crypto/gas",
+      "scope": "GET toolcall.click /t/crypto/gas",
+      "listedUsd": 0.002,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0x84fa7ea8303d4f503267e2e998a3f7d980e814a5",
+        "reasons": []
+      }
+    },
+    {
+      "id": "f372aec3d7f1cb562b0817d2",
+      "method": "GET",
+      "host": "x402.tbs-digital.com",
+      "path": "/crypto/price",
+      "url": "https://x402.tbs-digital.com/crypto/price",
+      "scope": "GET x402.tbs-digital.com /crypto/price",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xd6fce15298fc9d60f867d9455d497177da9bfb0a",
+        "reasons": []
+      }
+    },
+    {
+      "id": "2ad73af4f1be7cc9976a8d90",
+      "method": "GET",
+      "host": "vape-x402.vapex402.workers.dev",
+      "path": "/data/token_chart",
+      "url": "https://vape-x402.vapex402.workers.dev/data/token_chart",
+      "scope": "GET vape-x402.vapex402.workers.dev /data/token_chart",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 500,
+        "amountUsd": null,
+        "network": null,
+        "payTo": null,
+        "reasons": [
+          "http_500"
+        ]
+      }
+    },
+    {
+      "id": "8474dcd370b4b1d0de62b24d",
+      "method": "GET",
+      "host": "stabletravel.dev",
+      "path": "/api/flightaware/airports/KDEN/weather/observations",
+      "url": "https://stabletravel.dev/api/flightaware/airports/KDEN/weather/observations",
+      "scope": "GET stabletravel.dev /api/flightaware/airports/KDEN/weather/observations",
+      "listedUsd": 0.004,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.004,
+        "network": "eip155:8453",
+        "payTo": "0xdd257723b86b4947483905cdacbbbc70facf2ec0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "aebeeb5ec3c85afbdae8886e",
+      "method": "GET",
+      "host": "x402.tbs-digital.com",
+      "path": "/weather/now",
+      "url": "https://x402.tbs-digital.com/weather/now",
+      "scope": "GET x402.tbs-digital.com /weather/now",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xd6fce15298fc9d60f867d9455d497177da9bfb0a",
+        "reasons": []
+      }
+    },
+    {
+      "id": "3995283c8682473b1f809c36",
+      "method": "GET",
+      "host": "x402.tbs-digital.com",
+      "path": "/weather/current",
+      "url": "https://x402.tbs-digital.com/weather/current",
+      "scope": "GET x402.tbs-digital.com /weather/current",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xd6fce15298fc9d60f867d9455d497177da9bfb0a",
+        "reasons": []
+      }
+    },
+    {
+      "id": "d53271fe0afeff9fa6d78cdd",
+      "method": "GET",
+      "host": "agent402.tools",
+      "path": "/api/weather-forecast",
+      "url": "https://agent402.tools/api/weather-forecast",
+      "scope": "GET agent402.tools /api/weather-forecast",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "3d9694810dd754fd758e3ed9",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/weather",
+      "url": "https://api.sitecheck-api.workers.dev/api/weather",
+      "scope": "GET api.sitecheck-api.workers.dev /api/weather",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "575209729f4b7323bb4cfa08",
+      "method": "GET",
+      "host": "api.aidress.ai",
+      "path": "/pay/agent_printmoneylab_com",
+      "url": "https://api.aidress.ai/pay/agent_printmoneylab_com",
+      "scope": "GET api.aidress.ai /pay/agent_printmoneylab_com",
+      "listedUsd": 0.002,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xcf9223ece895258dea8d288aebcf846ab8e342fb",
+        "reasons": []
+      }
+    },
+    {
+      "id": "3cdd6cf17e275763a91c8be4",
+      "method": "GET",
+      "host": "quartermaster.surewhynot.app",
+      "path": "/v1/translate",
+      "url": "https://quartermaster.surewhynot.app/v1/translate",
+      "scope": "GET quartermaster.surewhynot.app /v1/translate",
+      "listedUsd": 0.005,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "payTo": "0x5253666c40432f009ebd99908b9cd2a7fd1019cb",
+        "reasons": []
+      }
+    },
+    {
+      "id": "72f898142fa515df6d5eaee3",
+      "method": "GET",
+      "host": "x402.tbs-digital.com",
+      "path": "/weather/historical",
+      "url": "https://x402.tbs-digital.com/weather/historical",
+      "scope": "GET x402.tbs-digital.com /weather/historical",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xd6fce15298fc9d60f867d9455d497177da9bfb0a",
+        "reasons": []
+      }
+    },
+    {
+      "id": "d20b6cebf11a19944e374579",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/cron",
+      "url": "https://api.sitecheck-api.workers.dev/api/cron",
+      "scope": "GET api.sitecheck-api.workers.dev /api/cron",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "21841eff6f5f1fd43ad1ce03",
+      "method": "GET",
+      "host": "quartermaster.surewhynot.app",
+      "path": "/v1/base64",
+      "url": "https://quartermaster.surewhynot.app/v1/base64",
+      "scope": "GET quartermaster.surewhynot.app /v1/base64",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0x5253666c40432f009ebd99908b9cd2a7fd1019cb",
+        "reasons": []
+      }
+    },
+    {
+      "id": "b3f81ee6cdf97789495566b7",
+      "method": "GET",
+      "host": "api.kadec0.xyz",
+      "path": "/v1/smart-search",
+      "url": "https://api.kadec0.xyz/v1/smart-search",
+      "scope": "GET api.kadec0.xyz /v1/smart-search",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
+        "reasons": []
+      }
+    },
+    {
+      "id": "ced440e84406be98b45305da",
+      "method": "POST",
+      "host": "agent402.tools",
+      "path": "/api/base32",
+      "url": "https://agent402.tools/api/base32",
+      "scope": "POST agent402.tools /api/base32",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "e4a529889004e0d9f3ab3fe2",
+      "method": "GET",
+      "host": "lionx402.com",
+      "path": "/api/x402/company-research",
+      "url": "https://lionx402.com/api/x402/company-research",
+      "scope": "GET lionx402.com /api/x402/company-research",
+      "listedUsd": 0.03,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "payTo": "0x68e3e7822cf83c824cf9606ec999b5e8a93c85b5",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "04d5b932902fb57ee32ca952",
+      "method": "GET",
+      "host": "api.aidress.ai",
+      "path": "/pay/agent_voidfeed_ai",
+      "url": "https://api.aidress.ai/pay/agent_voidfeed_ai",
+      "scope": "GET api.aidress.ai /pay/agent_voidfeed_ai",
+      "listedUsd": 0.05,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "payTo": "0x71033ab6ed376a0b53d1826ea632ddfec96b3661",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "32f7ac780283659506a0310c",
+      "method": "GET",
+      "host": "quartermaster.surewhynot.app",
+      "path": "/v1/basename",
+      "url": "https://quartermaster.surewhynot.app/v1/basename",
+      "scope": "GET quartermaster.surewhynot.app /v1/basename",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0x5253666c40432f009ebd99908b9cd2a7fd1019cb",
+        "reasons": []
+      }
+    },
+    {
+      "id": "1ed58e449380d9917a5dde43",
+      "method": "POST",
+      "host": "agent402.tools",
+      "path": "/api/base64",
+      "url": "https://agent402.tools/api/base64",
+      "scope": "POST agent402.tools /api/base64",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "b0f67cb35efc1b3d4098f73d",
+      "method": "GET",
+      "host": "api.printmoneylab.com",
+      "path": "/api/v1/kr-news/kpop",
+      "url": "https://api.printmoneylab.com/api/v1/kr-news/kpop",
+      "scope": "GET api.printmoneylab.com /api/v1/kr-news/kpop",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0xcf9223ece895258dea8d288aebcf846ab8e342fb",
+        "reasons": []
+      }
+    },
+    {
+      "id": "5f633b66c384349143bf56a4",
+      "method": "POST",
+      "host": "agent402.tools",
+      "path": "/api/base58",
+      "url": "https://agent402.tools/api/base58",
+      "scope": "POST agent402.tools /api/base58",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "4f6525ec0a9ee43c0c2a704d",
+      "method": "POST",
+      "host": "agent402.tools",
+      "path": "/api/hex",
+      "url": "https://agent402.tools/api/hex",
+      "scope": "POST agent402.tools /api/hex",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "064eadae0eb4a78c7864f5f3",
+      "method": "POST",
+      "host": "agent402.tools",
+      "path": "/api/base-convert",
+      "url": "https://agent402.tools/api/base-convert",
+      "scope": "POST agent402.tools /api/base-convert",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "9c7606df20318fcf516239ab",
+      "method": "GET",
+      "host": "stableenrich.dev",
+      "path": "/api/google-maps/place-details/full",
+      "url": "https://stableenrich.dev/api/google-maps/place-details/full",
+      "scope": "GET stableenrich.dev /api/google-maps/place-details/full",
+      "listedUsd": 0.05,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "payTo": "0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "20dd0131fb9a190e7f7851ff",
+      "method": "POST",
+      "host": "stableenrich.dev",
+      "path": "/api/google-maps/nearby-search/partial",
+      "url": "https://stableenrich.dev/api/google-maps/nearby-search/partial",
+      "scope": "POST stableenrich.dev /api/google-maps/nearby-search/partial",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
+        "reasons": []
+      }
+    },
+    {
+      "id": "7dd608ae12b4eccd29655b33",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/geocode",
+      "url": "https://api.sitecheck-api.workers.dev/api/geocode",
+      "scope": "GET api.sitecheck-api.workers.dev /api/geocode",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "1d47feb4ca86a097736a588f",
+      "method": "GET",
+      "host": "stableenrich.dev",
+      "path": "/api/google-maps/place-details/partial",
+      "url": "https://stableenrich.dev/api/google-maps/place-details/partial",
+      "scope": "GET stableenrich.dev /api/google-maps/place-details/partial",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
+        "reasons": []
+      }
+    },
+    {
+      "id": "b05ddc8d8d5ca8b99c237ef1",
+      "method": "POST",
+      "host": "stableenrich.dev",
+      "path": "/api/google-maps/nearby-search/full",
+      "url": "https://stableenrich.dev/api/google-maps/nearby-search/full",
+      "scope": "POST stableenrich.dev /api/google-maps/nearby-search/full",
+      "listedUsd": 0.08,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.08,
+        "network": "eip155:8453",
+        "payTo": "0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "56a9fcbca3f8ec9344f0bc2d",
+      "method": "POST",
+      "host": "stableenrich.dev",
+      "path": "/api/google-maps/text-search/partial",
+      "url": "https://stableenrich.dev/api/google-maps/text-search/partial",
+      "scope": "POST stableenrich.dev /api/google-maps/text-search/partial",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
+        "reasons": []
+      }
+    },
+    {
+      "id": "3a10f40d6a69c613ebefc59e",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/phone",
+      "url": "https://api.sitecheck-api.workers.dev/api/phone",
+      "scope": "GET api.sitecheck-api.workers.dev /api/phone",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "f06022223db8a5a89ee364d6",
+      "method": "GET",
+      "host": "x402.tbs-digital.com",
+      "path": "/geo/places",
+      "url": "https://x402.tbs-digital.com/geo/places",
+      "scope": "GET x402.tbs-digital.com /geo/places",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xd6fce15298fc9d60f867d9455d497177da9bfb0a",
+        "reasons": []
+      }
+    },
+    {
+      "id": "bba5319c9be81d8fdccbd208",
+      "method": "POST",
+      "host": "stableenrich.dev",
+      "path": "/api/whitepages/person-search",
+      "url": "https://stableenrich.dev/api/whitepages/person-search",
+      "scope": "POST stableenrich.dev /api/whitepages/person-search",
+      "listedUsd": 0.22,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.22,
+        "network": "eip155:8453",
+        "payTo": "0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "1042fe5df7310fbe61209f51",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/domain",
+      "url": "https://api.sitecheck-api.workers.dev/api/domain",
+      "scope": "GET api.sitecheck-api.workers.dev /api/domain",
+      "listedUsd": 0.002,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": []
+      }
+    },
+    {
+      "id": "f5636b7796b1a7529d65dd94",
+      "method": "GET",
+      "host": "places.use.x402atlas.com",
+      "path": "/place",
+      "url": "https://places.use.x402atlas.com/place",
+      "scope": "GET places.use.x402atlas.com /place",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0x59ea036c64f0f54cdd14a3be8a1a6586b58da71c",
+        "reasons": []
+      }
+    },
+    {
+      "id": "84a513782dd2141a9c736829",
+      "method": "POST",
+      "host": "keyronne.com",
+      "path": "/api/phone",
+      "url": "https://keyronne.com/api/phone",
+      "scope": "POST keyronne.com /api/phone",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xb86f95ef5fa904318ea9df3b59adce099b478fc4",
+        "reasons": []
+      }
+    },
+    {
+      "id": "94cabba840b5a43608433765",
+      "method": "GET",
+      "host": "dns.use.x402atlas.com",
+      "path": "/rdap",
+      "url": "https://dns.use.x402atlas.com/rdap",
+      "scope": "GET dns.use.x402atlas.com /rdap",
+      "listedUsd": 0.005,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "payTo": "0x446e51deab3ae656c99e65369e8ef1148d23d7f7",
+        "reasons": []
+      }
+    },
+    {
+      "id": "5bd6e71c155a86951cf713d1",
+      "method": "GET",
+      "host": "x402.ottoai.services",
+      "path": "/whois-lookup",
+      "url": "https://x402.ottoai.services/whois-lookup",
+      "scope": "GET x402.ottoai.services /whois-lookup",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
+        "reasons": []
+      }
+    },
+    {
+      "id": "ef88d301d407e8a732597d34",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/crypto/convert",
+      "url": "https://api.sitecheck-api.workers.dev/api/crypto/convert",
+      "scope": "GET api.sitecheck-api.workers.dev /api/crypto/convert",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "aaad46ca8d0a11c331b0c5d1",
+      "method": "GET",
+      "host": "x402.ottoai.services",
+      "path": "/news-recaps",
+      "url": "https://x402.ottoai.services/news-recaps",
+      "scope": "GET x402.ottoai.services /news-recaps",
+      "listedUsd": 0.003,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.003,
+        "network": "eip155:8453",
+        "payTo": "0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
+        "reasons": []
+      }
+    },
+    {
+      "id": "b752b5ed60147e4e8c71c89e",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/domain/typosquat",
+      "url": "https://api.sitecheck-api.workers.dev/api/domain/typosquat",
+      "scope": "GET api.sitecheck-api.workers.dev /api/domain/typosquat",
+      "listedUsd": 0.002,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": []
+      }
+    },
+    {
+      "id": "c54e611ccb4da5874911735b",
+      "method": "GET",
+      "host": "blockrun.ai",
+      "path": "/api/v1/pm/polymarket/crypto-updown",
+      "url": "https://blockrun.ai/api/v1/pm/polymarket/crypto-updown",
+      "scope": "GET blockrun.ai /api/v1/pm/polymarket/crypto-updown",
+      "listedUsd": 0.0085,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.0085,
+        "network": "eip155:8453",
+        "payTo": "0x6e007731870ede419cfb31889cd5c4493cecb04c",
+        "reasons": []
+      }
+    },
+    {
+      "id": "cb7f59c97047ccdb9b3f6b75",
+      "method": "GET",
+      "host": "x402.ottoai.services",
+      "path": "/kol-sentiment",
+      "url": "https://x402.ottoai.services/kol-sentiment",
+      "scope": "GET x402.ottoai.services /kol-sentiment",
+      "listedUsd": 0.003,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.003,
+        "network": "eip155:8453",
+        "payTo": "0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
+        "reasons": []
+      }
+    },
+    {
+      "id": "e07f195dad5321ef28a0d94f",
+      "method": "GET",
+      "host": "crypto.apitoll.cloud",
+      "path": "/v1/crypto/sentiment",
+      "url": "https://crypto.apitoll.cloud/v1/crypto/sentiment",
+      "scope": "GET crypto.apitoll.cloud /v1/crypto/sentiment",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0x3da40a9ad36640a2c0f533bac368490095574664",
+        "reasons": []
+      }
+    },
+    {
+      "id": "fdf3476f2208ce0878e6ee8d",
+      "method": "GET",
+      "host": "crypto.apitoll.cloud",
+      "path": "/v1/crypto/global",
+      "url": "https://crypto.apitoll.cloud/v1/crypto/global",
+      "scope": "GET crypto.apitoll.cloud /v1/crypto/global",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0x3da40a9ad36640a2c0f533bac368490095574664",
+        "reasons": []
+      }
+    },
+    {
+      "id": "aff2a6667c45d7d3dd8837a9",
+      "method": "GET",
+      "host": "vibesprings.net",
+      "path": "/api/news/pulse",
+      "url": "https://vibesprings.net/api/news/pulse",
+      "scope": "GET vibesprings.net /api/news/pulse",
+      "listedUsd": 0.02,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0x38c063312719220c676e988f0dee14b4ec0e44c8",
+        "reasons": []
+      }
+    },
+    {
+      "id": "2f654a692d7d45e580556c7a",
+      "method": "GET",
+      "host": "x402.ottoai.services",
+      "path": "/twitter-summary",
+      "url": "https://x402.ottoai.services/twitter-summary",
+      "scope": "GET x402.ottoai.services /twitter-summary",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
+        "reasons": []
+      }
+    },
+    {
+      "id": "a396f93d5ace0124b2f1a52a",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/crypto/news",
+      "url": "https://api.sitecheck-api.workers.dev/api/crypto/news",
+      "scope": "GET api.sitecheck-api.workers.dev /api/crypto/news",
+      "listedUsd": 0.002,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": []
+      }
+    },
+    {
+      "id": "d8dbd45f6d5ef306a2719901",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/crypto/fear-greed",
+      "url": "https://api.sitecheck-api.workers.dev/api/crypto/fear-greed",
+      "scope": "GET api.sitecheck-api.workers.dev /api/crypto/fear-greed",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "e50641eaff94956f7acc405c",
+      "method": "GET",
+      "host": "quartermaster.surewhynot.app",
+      "path": "/v1/x402/merchant",
+      "url": "https://quartermaster.surewhynot.app/v1/x402/merchant",
+      "scope": "GET quartermaster.surewhynot.app /v1/x402/merchant",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0x5253666c40432f009ebd99908b9cd2a7fd1019cb",
+        "reasons": []
+      }
+    },
+    {
+      "id": "30c5ff4881059a03f0e83325",
+      "method": "POST",
+      "host": "stablesocial.dev",
+      "path": "/api/sc/truthsocial/user/posts",
+      "url": "https://stablesocial.dev/api/sc/truthsocial/user/posts",
+      "scope": "POST stablesocial.dev /api/sc/truthsocial/user/posts",
+      "listedUsd": 0.06,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.06,
+        "network": "eip155:8453",
+        "payTo": "0xcfa26f13c6c18307033ece13bbb8f470da5b4dbe",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "eef66b07af84b79cf7ed37ae",
+      "method": "GET",
+      "host": "api.oblique.markets",
+      "path": "/api/v1/paid/wallet-spy",
+      "url": "https://api.oblique.markets/api/v1/paid/wallet-spy",
+      "scope": "GET api.oblique.markets /api/v1/paid/wallet-spy",
+      "listedUsd": 0.03,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "payTo": "0x970007590acc5c938cd51345b17af51b1b40d3ab",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "eec10ec0e4bbe9f21c3bd531",
+      "method": "POST",
+      "host": "agents.allium.so",
+      "path": "/api/v1/developer/wallet/balances/history",
+      "url": "https://agents.allium.so/api/v1/developer/wallet/balances/history",
+      "scope": "POST agents.allium.so /api/v1/developer/wallet/balances/history",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 404,
+        "amountUsd": null,
+        "network": null,
+        "payTo": null,
+        "reasons": [
+          "http_404"
+        ]
+      }
+    },
+    {
+      "id": "f034e58be10b5b063bc559ca",
+      "method": "POST",
+      "host": "agents.allium.so",
+      "path": "/api/v1/developer/wallet/balances",
+      "url": "https://agents.allium.so/api/v1/developer/wallet/balances",
+      "scope": "POST agents.allium.so /api/v1/developer/wallet/balances",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 404,
+        "amountUsd": null,
+        "network": null,
+        "payTo": null,
+        "reasons": [
+          "http_404"
+        ]
+      }
+    },
+    {
+      "id": "40ae7f2f53d7094d97949ca2",
+      "method": "GET",
+      "host": "vibesprings.net",
+      "path": "/api/mock/social/feed",
+      "url": "https://vibesprings.net/api/mock/social/feed",
+      "scope": "GET vibesprings.net /api/mock/social/feed",
+      "listedUsd": 0.005,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "payTo": "0x38c063312719220c676e988f0dee14b4ec0e44c8",
+        "reasons": []
+      }
+    },
+    {
+      "id": "7b4319aa404c88d8a93f687a",
+      "method": "POST",
+      "host": "api.oblique.markets",
+      "path": "/api/v1/paid/chat-completion",
+      "url": "https://api.oblique.markets/api/v1/paid/chat-completion",
+      "scope": "POST api.oblique.markets /api/v1/paid/chat-completion",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x970007590acc5c938cd51345b17af51b1b40d3ab",
+        "reasons": []
+      }
+    },
+    {
+      "id": "dcbd6b9c5641843d1af50373",
+      "method": "POST",
+      "host": "vaaya.ai",
+      "path": "/api/run/openwebninja/social-links",
+      "url": "https://vaaya.ai/api/run/openwebninja/social-links",
+      "scope": "POST vaaya.ai /api/run/openwebninja/social-links",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x7c655d3d3944bd27994dd81a036c3afb19806c40",
+        "reasons": []
+      }
+    },
+    {
+      "id": "6a256ba6fe2a1ca4dd6d5d7a",
+      "method": "POST",
+      "host": "api.oblique.markets",
+      "path": "/api/v1/paid/rep-cheaptokens-buy",
+      "url": "https://api.oblique.markets/api/v1/paid/rep-cheaptokens-buy",
+      "scope": "POST api.oblique.markets /api/v1/paid/rep-cheaptokens-buy",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x970007590acc5c938cd51345b17af51b1b40d3ab",
+        "reasons": []
+      }
+    },
+    {
+      "id": "d5fe659907cefd78ccd6ec16",
+      "method": "POST",
+      "host": "glim.sh",
+      "path": "/api/v1/inference/v1/chat/completions",
+      "url": "https://glim.sh/api/v1/inference/v1/chat/completions",
+      "scope": "POST glim.sh /api/v1/inference/v1/chat/completions",
+      "listedUsd": 0.0054,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.0054,
+        "network": "eip155:8453",
+        "payTo": "0xc751344ee09b5159160173f77d4a1169bcd386a1",
+        "reasons": []
+      }
+    },
+    {
+      "id": "f55a44636d55b0104f255cbd",
+      "method": "POST",
+      "host": "deepseek.x402.press",
+      "path": "/v1/chat/completions",
+      "url": "https://deepseek.x402.press/v1/chat/completions",
+      "scope": "POST deepseek.x402.press /v1/chat/completions",
+      "listedUsd": 0.00915,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.00915,
+        "network": "eip155:8453",
+        "payTo": "0x3c74ce3f8566ff04b312320e7c264a691c409992",
+        "reasons": []
+      }
+    },
+    {
+      "id": "6bc310811df41a2bdd25a9ca",
+      "method": "POST",
+      "host": "x402.aispace.bot",
+      "path": "/api/v1/chat/completions",
+      "url": "https://x402.aispace.bot/api/v1/chat/completions",
+      "scope": "POST x402.aispace.bot /api/v1/chat/completions",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0xa7f3ad0e69f61864092fabba6cee00af6e584689",
+        "reasons": []
+      }
+    },
+    {
+      "id": "0927ada442ab966d4cd7cb02",
+      "method": "POST",
+      "host": "blockrun.ai",
+      "path": "/api/v1/chat/completions",
+      "url": "https://blockrun.ai/api/v1/chat/completions",
+      "scope": "POST blockrun.ai /api/v1/chat/completions",
+      "listedUsd": 0.002321,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.014116,
+        "network": "eip155:8453",
+        "payTo": "0xe9030014f5dae217d0a152f02a043567b16c1abf",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "1f56d49d1a28d6c45d738996",
+      "method": "POST",
+      "host": "chat.gedx402.com",
+      "path": "/v1/chat/completions",
+      "url": "https://chat.gedx402.com/v1/chat/completions",
+      "scope": "POST chat.gedx402.com /v1/chat/completions",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb3c2776ce3f99cb3366520c27b4ac5d436942ab6",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "435a8565888d4cd92b538046",
+      "method": "GET",
+      "host": "arbipulse.theaslangroupllc.com",
+      "path": "/api/inference-arb",
+      "url": "https://arbipulse.theaslangroupllc.com/api/inference-arb",
+      "scope": "GET arbipulse.theaslangroupllc.com /api/inference-arb",
+      "listedUsd": 0.05,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "payTo": "0x50ab2018c06c6e4eaa9ba52057eb55ed284912fc",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "d1b4af1f57fbc8e5ec30fc34",
+      "method": "GET",
+      "host": "quartermaster.surewhynot.app",
+      "path": "/v1/describe-image",
+      "url": "https://quartermaster.surewhynot.app/v1/describe-image",
+      "scope": "GET quartermaster.surewhynot.app /v1/describe-image",
+      "listedUsd": 0.005,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "payTo": "0x5253666c40432f009ebd99908b9cd2a7fd1019cb",
+        "reasons": []
+      }
+    },
+    {
+      "id": "650d4ec5b1ed3109a25194e2",
+      "method": "POST",
+      "host": "stablesocial.dev",
+      "path": "/api/sc/facebook/adLibrary/company/ads",
+      "url": "https://stablesocial.dev/api/sc/facebook/adLibrary/company/ads",
+      "scope": "POST stablesocial.dev /api/sc/facebook/adLibrary/company/ads",
+      "listedUsd": 0.06,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.06,
+        "network": "eip155:8453",
+        "payTo": "0xcfa26f13c6c18307033ece13bbb8f470da5b4dbe",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "05323a701169e1ff8737539d",
+      "method": "POST",
+      "host": "vaaya.ai",
+      "path": "/api/run/google-trends/fetch",
+      "url": "https://vaaya.ai/api/run/google-trends/fetch",
+      "scope": "POST vaaya.ai /api/run/google-trends/fetch",
+      "listedUsd": 0.05,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "payTo": "0x7c655d3d3944bd27994dd81a036c3afb19806c40",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "97c3195328d5343d519d8574",
+      "method": "POST",
+      "host": "www.trezalabs.com",
+      "path": "/api/x402/speech",
+      "url": "https://www.trezalabs.com/api/x402/speech",
+      "scope": "POST www.trezalabs.com /api/x402/speech",
+      "listedUsd": 0.04,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "payTo": "0xae393a9cd728f7397f50f6f8c88096a0f3d2b42c",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "76528e7ebf9668f4658d34df",
+      "method": "GET",
+      "host": "store.agentexchange.work",
+      "path": "/social/sentiment",
+      "url": "https://store.agentexchange.work/social/sentiment",
+      "scope": "GET store.agentexchange.work /social/sentiment",
+      "listedUsd": 0.05,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "payTo": "0xc91ce6291edc0713ec753bafba002506ffb2b95c",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "7c17ce22ceed7393d475e79d",
+      "method": "GET",
+      "host": "twitter.use.x402atlas.com",
+      "path": "/search",
+      "url": "https://twitter.use.x402atlas.com/search",
+      "scope": "GET twitter.use.x402atlas.com /search",
+      "listedUsd": 0.0069,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "payTo": "0x51d577c8cbb8b3fb1ba0ce31c7923cc27a07f78b",
+        "reasons": []
+      }
+    },
+    {
+      "id": "e287e4eaae40a9f8127de7e1",
+      "method": "POST",
+      "host": "keyronne.com",
+      "path": "/api/price",
+      "url": "https://keyronne.com/api/price",
+      "scope": "POST keyronne.com /api/price",
+      "listedUsd": 0.003,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.003,
+        "network": "eip155:8453",
+        "payTo": "0xb86f95ef5fa904318ea9df3b59adce099b478fc4",
+        "reasons": []
+      }
+    },
+    {
+      "id": "9318096f3e1dc02bd7f7b557",
+      "method": "POST",
+      "host": "glim.sh",
+      "path": "/api/v1/twitter/trends",
+      "url": "https://glim.sh/api/v1/twitter/trends",
+      "scope": "POST glim.sh /api/v1/twitter/trends",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xc751344ee09b5159160173f77d4a1169bcd386a1",
+        "reasons": []
+      }
+    },
+    {
+      "id": "92a667ff2cea2ab70ac5adb4",
+      "method": "GET",
+      "host": "google-trends.use.x402atlas.com",
+      "path": "/trend",
+      "url": "https://google-trends.use.x402atlas.com/trend",
+      "scope": "GET google-trends.use.x402atlas.com /trend",
+      "listedUsd": 0.05,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "payTo": "0x9aaceabad8e1858b72fcea1665381b168841b2fa",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "5fd4cebbc92624bdbaa7c26b",
+      "method": "GET",
+      "host": "twitter.use.x402atlas.com",
+      "path": "/trends",
+      "url": "https://twitter.use.x402atlas.com/trends",
+      "scope": "GET twitter.use.x402atlas.com /trends",
+      "listedUsd": 0.006,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "payTo": "0x51d577c8cbb8b3fb1ba0ce31c7923cc27a07f78b",
+        "reasons": [
+          "price_drift",
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "dedff579e6be08adc138f18b",
+      "method": "GET",
+      "host": "google-trends.use.x402atlas.com",
+      "path": "/related-topics",
+      "url": "https://google-trends.use.x402atlas.com/related-topics",
+      "scope": "GET google-trends.use.x402atlas.com /related-topics",
+      "listedUsd": 0.03,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "payTo": "0x9aaceabad8e1858b72fcea1665381b168841b2fa",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "cc57dc6a35c757df33be3980",
+      "method": "POST",
+      "host": "app.tenna.ai",
+      "path": "/api/x402/tenna/launcher_classification",
+      "url": "https://app.tenna.ai/api/x402/tenna/launcher_classification",
+      "scope": "POST app.tenna.ai /api/x402/tenna/launcher_classification",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.1,
+        "network": "eip155:8453",
+        "payTo": "0x7eaf3c393a8996e124c0fa7ccbc55019854c4c5b",
+        "reasons": [
+          "price_drift",
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "c0b0652da3c0c0f008327ac7",
+      "method": "POST",
+      "host": "app.tenna.ai",
+      "path": "/api/x402/lumi/launch_digest",
+      "url": "https://app.tenna.ai/api/x402/lumi/launch_digest",
+      "scope": "POST app.tenna.ai /api/x402/lumi/launch_digest",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.1,
+        "network": "eip155:8453",
+        "payTo": "0x7eaf3c393a8996e124c0fa7ccbc55019854c4c5b",
+        "reasons": [
+          "price_drift",
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "137e3faa0995b0061fa25e68",
+      "method": "POST",
+      "host": "app.tenna.ai",
+      "path": "/api/x402/lumi/social_timing_check",
+      "url": "https://app.tenna.ai/api/x402/lumi/social_timing_check",
+      "scope": "POST app.tenna.ai /api/x402/lumi/social_timing_check",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.1,
+        "network": "eip155:8453",
+        "payTo": "0x7eaf3c393a8996e124c0fa7ccbc55019854c4c5b",
+        "reasons": [
+          "price_drift",
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "f9a6c05ff93252254d52d937",
+      "method": "POST",
+      "host": "app.tenna.ai",
+      "path": "/api/x402/tenna/meme_launch_dd",
+      "url": "https://app.tenna.ai/api/x402/tenna/meme_launch_dd",
+      "scope": "POST app.tenna.ai /api/x402/tenna/meme_launch_dd",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.1,
+        "network": "eip155:8453",
+        "payTo": "0x7eaf3c393a8996e124c0fa7ccbc55019854c4c5b",
+        "reasons": [
+          "price_drift",
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "d0bfe8baf1f97f2c161578f1",
+      "method": "GET",
+      "host": "google-trends.use.x402atlas.com",
+      "path": "/interest-by-region",
+      "url": "https://google-trends.use.x402atlas.com/interest-by-region",
+      "scope": "GET google-trends.use.x402atlas.com /interest-by-region",
+      "listedUsd": 0.03,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "payTo": "0x9aaceabad8e1858b72fcea1665381b168841b2fa",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "71225cd10d399d2a2d829e2e",
+      "method": "GET",
+      "host": "google-trends.use.x402atlas.com",
+      "path": "/related-queries",
+      "url": "https://google-trends.use.x402atlas.com/related-queries",
+      "scope": "GET google-trends.use.x402atlas.com /related-queries",
+      "listedUsd": 0.03,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "payTo": "0x9aaceabad8e1858b72fcea1665381b168841b2fa",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "7dc5bd8ff52af732f4081072",
+      "method": "GET",
+      "host": "api.kadec0.xyz",
+      "path": "/v1/interest-by-region",
+      "url": "https://api.kadec0.xyz/v1/interest-by-region",
+      "scope": "GET api.kadec0.xyz /v1/interest-by-region",
+      "listedUsd": 0.03,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "payTo": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "14dffa32b94a082c87f4ab09",
+      "method": "GET",
+      "host": "lionx402.com",
+      "path": "/api/x402/enrich-v1-json",
+      "url": "https://lionx402.com/api/x402/enrich-v1-json",
+      "scope": "GET lionx402.com /api/x402/enrich-v1-json",
+      "listedUsd": 0.04,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.04,
+        "network": "eip155:8453",
+        "payTo": "0x68e3e7822cf83c824cf9606ec999b5e8a93c85b5",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "4d9339074dcee420c484269a",
+      "method": "GET",
+      "host": "api.kadec0.xyz",
+      "path": "/v1/related-queries",
+      "url": "https://api.kadec0.xyz/v1/related-queries",
+      "scope": "GET api.kadec0.xyz /v1/related-queries",
+      "listedUsd": 0.03,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "payTo": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "b956d8b7fcde6939e947ee5e",
+      "method": "POST",
+      "host": "vaaya.ai",
+      "path": "/api/run/brave/news",
+      "url": "https://vaaya.ai/api/run/brave/news",
+      "scope": "POST vaaya.ai /api/run/brave/news",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x7c655d3d3944bd27994dd81a036c3afb19806c40",
+        "reasons": []
+      }
+    },
+    {
+      "id": "df503fcdcb08031849ab18d7",
+      "method": "GET",
+      "host": "api.kadec0.xyz",
+      "path": "/v1/hackernews",
+      "url": "https://api.kadec0.xyz/v1/hackernews",
+      "scope": "GET api.kadec0.xyz /v1/hackernews",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "payTo": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "39088f0e834b1db1383c415e",
+      "method": "GET",
+      "host": "lionx402.com",
+      "path": "/api/x402/composite-bundle-json",
+      "url": "https://lionx402.com/api/x402/composite-bundle-json",
+      "scope": "GET lionx402.com /api/x402/composite-bundle-json",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0x68e3e7822cf83c824cf9606ec999b5e8a93c85b5",
+        "reasons": []
+      }
+    },
+    {
+      "id": "80158c44ffaa68924cee5e6e",
+      "method": "GET",
+      "host": "news.apitoll.cloud",
+      "path": "/v1/cointelegraph/news",
+      "url": "https://news.apitoll.cloud/v1/cointelegraph/news",
+      "scope": "GET news.apitoll.cloud /v1/cointelegraph/news",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xcc69d619e6053f88a4845066518f465bd06fc96c",
+        "reasons": []
+      }
+    },
+    {
+      "id": "16116c9888889a2d027b923f",
+      "method": "POST",
+      "host": "vaaya.ai",
+      "path": "/api/run/fundable/company-search",
+      "url": "https://vaaya.ai/api/run/fundable/company-search",
+      "scope": "POST vaaya.ai /api/run/fundable/company-search",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x7c655d3d3944bd27994dd81a036c3afb19806c40",
+        "reasons": []
+      }
+    },
+    {
+      "id": "81b4d2e53581cf139e2298ed",
+      "method": "GET",
+      "host": "readx.sh",
+      "path": "/api/trends",
+      "url": "https://readx.sh/api/trends",
+      "scope": "GET readx.sh /api/trends",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x13e060adcc6f4b731da8382b333027b8b2bff707",
+        "reasons": []
+      }
+    },
+    {
+      "id": "3c5c9540471f382b67a3e2ce",
+      "method": "GET",
+      "host": "api.kadec0.xyz",
+      "path": "/v1/enrich",
+      "url": "https://api.kadec0.xyz/v1/enrich",
+      "scope": "GET api.kadec0.xyz /v1/enrich",
+      "listedUsd": 0.15,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.15,
+        "network": "eip155:8453",
+        "payTo": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "219226967f412f2e784ab763",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/hn",
+      "url": "https://api.sitecheck-api.workers.dev/api/hn",
+      "scope": "GET api.sitecheck-api.workers.dev /api/hn",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "d4da809c102a863812c8c03a",
+      "method": "GET",
+      "host": "api.brazilayer.com",
+      "path": "/v1/mercado/noticias",
+      "url": "https://api.brazilayer.com/v1/mercado/noticias",
+      "scope": "GET api.brazilayer.com /v1/mercado/noticias",
+      "listedUsd": 0.002,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0x3cc1d8ee1dfdfd326c19b0884b8df4b24b623f0c",
+        "reasons": []
+      }
+    },
+    {
+      "id": "71d1078e089e713be544ce59",
+      "method": "POST",
+      "host": "vaaya.ai",
+      "path": "/api/run/crw/scrape",
+      "url": "https://vaaya.ai/api/run/crw/scrape",
+      "scope": "POST vaaya.ai /api/run/crw/scrape",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x7c655d3d3944bd27994dd81a036c3afb19806c40",
+        "reasons": []
+      }
+    },
+    {
+      "id": "9af84973a96addfae5c66303",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/text/transliterate",
+      "url": "https://api.sitecheck-api.workers.dev/api/text/transliterate",
+      "scope": "GET api.sitecheck-api.workers.dev /api/text/transliterate",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "ba582788e7e38107a2e129c4",
+      "method": "GET",
+      "host": "search.cyberwarex.com",
+      "path": "/news",
+      "url": "https://search.cyberwarex.com/news",
+      "scope": "GET search.cyberwarex.com /news",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0x058d0cc5cc97e61e8a9f38d6d6365bce525921b2",
+        "reasons": []
+      }
+    },
+    {
+      "id": "22415537bbc2bb3ed4fdc628",
+      "method": "POST",
+      "host": "glim.sh",
+      "path": "/api/v1/web/fetch",
+      "url": "https://glim.sh/api/v1/web/fetch",
+      "scope": "POST glim.sh /api/v1/web/fetch",
+      "listedUsd": 0.002,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xc751344ee09b5159160173f77d4a1169bcd386a1",
+        "reasons": []
+      }
+    },
+    {
+      "id": "4766b24f1d69808a06e81e17",
+      "method": "POST",
+      "host": "api.linkedpanda.com",
+      "path": "/agent/v1/companies/enrich",
+      "url": "https://api.linkedpanda.com/agent/v1/companies/enrich",
+      "scope": "POST api.linkedpanda.com /agent/v1/companies/enrich",
+      "listedUsd": 0.05,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "payTo": "0xe740d5701749d262da5e4fcb9f814c5b6d91cf46",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "ecabb3189b792643587ab61e",
+      "method": "POST",
+      "host": "api.oblique.markets",
+      "path": "/api/v1/paid/web-extract",
+      "url": "https://api.oblique.markets/api/v1/paid/web-extract",
+      "scope": "POST api.oblique.markets /api/v1/paid/web-extract",
+      "listedUsd": 0.03,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "payTo": "0x970007590acc5c938cd51345b17af51b1b40d3ab",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "5cffaf5115769bfe529ff27a",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/redirects",
+      "url": "https://api.sitecheck-api.workers.dev/api/redirects",
+      "scope": "GET api.sitecheck-api.workers.dev /api/redirects",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": [
+          "price_drift"
+        ]
+      }
+    },
+    {
+      "id": "69ab73ade5dca192bacd4b99",
+      "method": "GET",
+      "host": "websearch.use.x402atlas.com",
+      "path": "/extract",
+      "url": "https://websearch.use.x402atlas.com/extract",
+      "scope": "GET websearch.use.x402atlas.com /extract",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0xf752eeb75d3bea24aa867ad93bfd8ef5a2f431b9",
+        "reasons": []
+      }
+    },
+    {
+      "id": "ffed4ce8152b7b765933d5b1",
+      "method": "POST",
+      "host": "stablesocial.dev",
+      "path": "/api/sc/facebook/profile/posts",
+      "url": "https://stablesocial.dev/api/sc/facebook/profile/posts",
+      "scope": "POST stablesocial.dev /api/sc/facebook/profile/posts",
+      "listedUsd": 0.06,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.06,
+        "network": "eip155:8453",
+        "payTo": "0xcfa26f13c6c18307033ece13bbb8f470da5b4dbe",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "a09e8a4cb9a54e6c5db184fe",
+      "method": "POST",
+      "host": "minifetch.com",
+      "path": "/api/v1/x402/extract/url-content",
+      "url": "https://minifetch.com/api/v1/x402/extract/url-content",
+      "scope": "POST minifetch.com /api/v1/x402/extract/url-content",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xffa9155a0e4b3d8d42351da226cc1feee449686f",
+        "reasons": []
+      }
+    },
+    {
+      "id": "abf0753f661c7e230ecf4d1e",
+      "method": "GET",
+      "host": "x402.ottoai.services",
+      "path": "/web-json-extract",
+      "url": "https://x402.ottoai.services/web-json-extract",
+      "scope": "GET x402.ottoai.services /web-json-extract",
+      "listedUsd": 0.005,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "payTo": "0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
+        "reasons": []
+      }
+    },
+    {
+      "id": "e5d079f4d5253d8b47f35613",
+      "method": "GET",
+      "host": "agent402.tools",
+      "path": "/api/mime",
+      "url": "https://agent402.tools/api/mime",
+      "scope": "GET agent402.tools /api/mime",
+      "listedUsd": 0.001,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "payTo": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+        "reasons": []
+      }
+    },
+    {
+      "id": "0d79ac8307d0e63d2670720c",
+      "method": "GET",
+      "host": "web.cyberwarex.com",
+      "path": "/screenshot",
+      "url": "https://web.cyberwarex.com/screenshot",
+      "scope": "GET web.cyberwarex.com /screenshot",
+      "listedUsd": 0.005,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "payTo": "0x058d0cc5cc97e61e8a9f38d6d6365bce525921b2",
+        "reasons": []
+      }
+    },
+    {
+      "id": "6f160e3fc8c3e372869c5ce3",
+      "method": "GET",
+      "host": "toolcall.click",
+      "path": "/t/web/screenshot",
+      "url": "https://toolcall.click/t/web/screenshot",
+      "scope": "GET toolcall.click /t/web/screenshot",
+      "listedUsd": 0.015,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.015,
+        "network": "eip155:8453",
+        "payTo": "0x84fa7ea8303d4f503267e2e998a3f7d980e814a5",
+        "reasons": []
+      }
+    },
+    {
+      "id": "b48d1eeb03a138989bb99896",
+      "method": "GET",
+      "host": "api.sitecheck-api.workers.dev",
+      "path": "/api/clinical-trials",
+      "url": "https://api.sitecheck-api.workers.dev/api/clinical-trials",
+      "scope": "GET api.sitecheck-api.workers.dev /api/clinical-trials",
+      "listedUsd": 0.002,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "payTo": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+        "reasons": []
+      }
+    },
+    {
+      "id": "6218563dd7b4365e4a65cb22",
+      "method": "GET",
+      "host": "latam.lonestaroracle.xyz",
+      "path": "/report",
+      "url": "https://latam.lonestaroracle.xyz/report",
+      "scope": "GET latam.lonestaroracle.xyz /report",
+      "listedUsd": 0.05,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "payTo": "0x52ab53912d37759b2ad364f22dd06b16714b6c06",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    },
+    {
+      "id": "5867188674d3b00b9269613f",
+      "method": "POST",
+      "host": "parallelmpp.dev",
+      "path": "/api/extract",
+      "url": "https://parallelmpp.dev/api/extract",
+      "scope": "POST parallelmpp.dev /api/extract",
+      "listedUsd": 0.01,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "payTo": "0x266ab7cf26624be5b2eec48fd89a86b601addfc9",
+        "reasons": []
+      }
+    },
+    {
+      "id": "c3f7d6582ed931835ddb0aa8",
+      "method": "GET",
+      "host": "stablecoinpulse.theaslangroupllc.com",
+      "path": "/api/reg-watch",
+      "url": "https://stablecoinpulse.theaslangroupllc.com/api/reg-watch",
+      "scope": "GET stablecoinpulse.theaslangroupllc.com /api/reg-watch",
+      "listedUsd": 0.15,
+      "nov4Baseline": {
+        "at": "2026-11-04T07:44:10.188Z",
+        "http": 402,
+        "amountUsd": 0.15,
+        "network": "eip155:8453",
+        "payTo": "0x50ab2018c06c6e4eaa9ba52057eb55ed284912fc",
+        "reasons": [
+          "over_budget"
+        ]
+      }
+    }
+  ]
+}

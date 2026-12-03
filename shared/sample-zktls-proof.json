@@ -1,0 +1,34 @@
+{
+  "capturedAt": "2026-12-03T18:24:56.395Z",
+  "oracleUrl": "https://stellar-doable-each.ngrok-free.dev/oracle/v1/quote?pair=HBAR-SAUCE",
+  "verifiedOffchain": true,
+  "elapsedMs": 11557,
+  "witnessAddresses": [
+    "0x244897572368eadf65bfbc5aec98d8e5443a9072"
+  ],
+  "extractedParameters": {
+    "quoteTs": "1796322291",
+    "schema": "hazard.quote.v1"
+  },
+  "proofDigest": "0x258e209723c052d652debdc3dcbac52e5485345805bdaa0d84ea3d9a45febed2",
+  "budgetUsed": 1,
+  "budgetLimit": 90,
+  "onchainProof": {
+    "claimInfo": {
+      "context": "{\"extractedParameters\":{\"quoteTs\":\"1796322291\",\"schema\":\"hazard.quote.v1\"},\"providerHash\":\"0x294c24745c913341915769080184691376cfd8c03c1fb1d83f115961d4b2d5ac\"}",
+      "parameters": "{\"body\":\"\",\"headers\":{\"User-Agent\":\"reclaim/0.0.1\",\"accept\":\"application/json\"},\"method\":\"GET\",\"responseMatches\":[{\"type\":\"regex\",\"value\":\"\\\"schema\\\":\\\"(?<schema>[^\\\"]+)\\\"\"},{\"type\":\"regex\",\"value\":\"\\\"quoteTs\\\":(?<quoteTs>\\\\d+)\"}],\"responseRedactions\":[],\"url\":\"https://stellar-doable-each.ngrok-free.dev/oracle/v1/quote?pair=HBAR-SAUCE\"}",
+      "provider": "http"
+    },
+    "signedClaim": {
+      "claim": {
+        "epoch": 1,
+        "identifier": "0x74e5d24f228c9b70a1a3ca1a12c9afc336470eb96e9a208999204f9f11d6a723",
+        "owner": "0x95e1b72cafcec136450bcc4911399fff96f9e905",
+        "timestampS": 1796322294
+      },
+      "signatures": [
+        "0xaef0f02441f9fe23957282b74f4211068b4bab02979da25f0ab87f701319fcbc7010077f208b0566d89d2194d4eed8a3f3a7642b54ba0a85ad4c1ab36493e5351c"
+      ]
+    }
+  }
+}

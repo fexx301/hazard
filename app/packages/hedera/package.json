@@ -1,0 +1,18 @@
+{
+  "name": "@hazard/hedera",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@hazard/core": "0.1.0",
+    "@hiero-ledger/sdk": "^2.91.0",
+    "@reclaimprotocol/client": "0.2.8",
+    "@reclaimprotocol/zk-fetch": "2.1.0",
+    "@x402/core": "^2.33.0",
+    "@x402/hedera": "^2.33.0",
+    "ethers": "^6.13.5"
+  }
+}

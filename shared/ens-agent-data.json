@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-12-03T18:23:18.998Z",
+  "gatewaySignerAddress": "0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d",
+  "oracleQuoteUrl": "https://stellar-doable-each.ngrok-free.dev/oracle/v1/quote?pair=HBAR-SAUCE",
+  "discoverySetTextTxs": {
+    "price-oracle": {
+      "description": "0x73eb8b6e8bcd40ebb280b380fa0d9c63538250804e436b1240ccbde635fd3a35",
+      "agent-context": "0xb613603b290225ee2c1139cf78ea0b327f023d5993f84b3f744cb0f015308969",
+      "agent-endpoint[x402]": "0xad07fd40a1cf6e37c90a154c63c404fa2ed90f50b5a7a0df3cbcca57ac5a53c0",
+      "agent-endpoint[mcp]": "0x064db0edac6c7586f84d8b1cdaeb2312670b9a3d970186e6236147cc01138977"
+    },
+    "buyer": {
+      "description": "0x3bedf9429887a4eb2005a9fb547513e9c1ea8617add5cd735ff949188b60c7f2",
+      "agent-context": "0xeb4829cb6f2bd5192bf07921e87a4205282108b46cfacece27e1e98f6e4bf3ff",
+      "agent-endpoint[x402]": "0x4d1fce0c1fe090363055ee23d659a50dacd2f0795df86273e6017bf3c43a3add",
+      "agent-endpoint[mcp]": "0x09f619fd723077c3c92ae412ed9dea50ed4c3a935a44b2a09e01bc650137d538"
+    },
+    "hunter": {
+      "description": "0x87703d471275f7e7a4fe0acd8396b01bfecf8291139b49e9f59ab5e3752d9d5a",
+      "agent-context": "0x6e6c3706d04dad159d2d82ad8218e464ff4ed18108753d636f953a750f00f288",
+      "agent-endpoint[x402]": "0x85dc53a58129f0eb5e1c66ed7b185c6373e3eb8ccd2d7c75977af660ed5a449b",
+      "agent-endpoint[mcp]": "0x92f2ffbfb02235d868dd9cd6ad998e517d0c3053647734660bdc70949dba0760"
+    }
+  },
+  "selfRatingProof": {
+    "blocked": true,
+    "error": "execution reverted (unknown custom error)"
+  },
+  "agents": {
+    "price-oracle": {
+      "ensName": "price-oracle.hazard.eth",
+      "evmAddress": "0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d",
+      "hederaAccountId": "0.0.11654585",
+      "ensip28": {
+        "key": "accounts[eip155:296:0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d]",
+        "sepoliaKey": "accounts[eip155:11155111:0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d]",
+        "statement": "I authorize price-oracle.hazard.eth to link account eip155:11155111:0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d and Hedera 0.0.11654585 (eip155:296:0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d) under ENSIP-28.",
+        "issuedAt": "2026-12-03T18:23:18.998Z",
+        "signature": "0xd9302a10731acbc8a5046dba86d9eec81b1df8e8f2d558e7c94b99729659c719558bb8ef936ab4e421759014100b300c43c758505bfe1bcb99bdc2ecab9f01301b"
+      },
+      "ensip31": {
+        "key": "payment-preference",
+        "value": "{\"v\":1,\"network\":\"hedera:testnet\",\"asset\":\"0.0.429274\",\"symbol\":\"USDC\",\"payTo\":\"0.0.11654585\",\"evmAddress\":\"0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d\",\"facilitator\":\"https://api.testnet.blocky402.com\",\"defaultAmountAtomic\":\"10000\"}"
+      }
+    },
+    "buyer": {
+      "ensName": "buyer.hazard.eth",
+      "evmAddress": "0x1b46489e6d6418F902ba985aEAfE25f061043919",
+      "hederaAccountId": "0.0.11654655",
+      "ensip28": {
+        "key": "accounts[eip155:296:0x1b46489e6d6418F902ba985aEAfE25f061043919]",
+        "sepoliaKey": "accounts[eip155:11155111:0x1b46489e6d6418F902ba985aEAfE25f061043919]",
+        "statement": "I authorize buyer.hazard.eth to link account eip155:11155111:0x1b46489e6d6418F902ba985aEAfE25f061043919 and Hedera 0.0.11654655 (eip155:296:0x1b46489e6d6418F902ba985aEAfE25f061043919) under ENSIP-28.",
+        "issuedAt": "2026-12-03T18:23:18.998Z",
+        "signature": "0xcb877eb0b229c0431a3fd49b4d2864976579f58ae4f076cf471cd984f974a6eb19bc14ad8cbe56a88b3d9c09d460e907f68900b6f7ba818bf0f7e0ec350eb94c1b"
+      },
+      "ensip31": {
+        "key": "payment-preference",
+        "value": "{\"v\":1,\"network\":\"hedera:testnet\",\"asset\":\"0.0.429274\",\"symbol\":\"USDC\",\"payTo\":\"0.0.11654655\",\"evmAddress\":\"0x1b46489e6d6418F902ba985aEAfE25f061043919\",\"facilitator\":\"https://api.testnet.blocky402.com\",\"defaultAmountAtomic\":\"10000\"}"
+      }
+    },
+    "hunter": {
+      "ensName": "hunter.hazard.eth",
+      "evmAddress": "0xfBea61ACDF8B20231f1CCc209D80819C331Fd857",
+      "hederaAccountId": "0.0.11654658",
+      "ensip28": {
+        "key": "accounts[eip155:296:0xfBea61ACDF8B20231f1CCc209D80819C331Fd857]",
+        "sepoliaKey": "accounts[eip155:11155111:0xfBea61ACDF8B20231f1CCc209D80819C331Fd857]",
+        "statement": "I authorize hunter.hazard.eth to link account eip155:11155111:0xfBea61ACDF8B20231f1CCc209D80819C331Fd857 and Hedera 0.0.11654658 (eip155:296:0xfBea61ACDF8B20231f1CCc209D80819C331Fd857) under ENSIP-28.",
+        "issuedAt": "2026-12-03T18:23:18.998Z",
+        "signature": "0x9d9e726f321b8c1c530c61cb04028aa57c2e514f92420399ec7a4a34187e5b06615abe564bf576d1594c64b40289054586deb8cc0597bb74f320e2e6801846d41b"
+      },
+      "ensip31": {
+        "key": "payment-preference",
+        "value": "{\"v\":1,\"network\":\"hedera:testnet\",\"asset\":\"0.0.429274\",\"symbol\":\"USDC\",\"payTo\":\"0.0.11654658\",\"evmAddress\":\"0xfBea61ACDF8B20231f1CCc209D80819C331Fd857\",\"facilitator\":\"https://api.testnet.blocky402.com\",\"defaultAmountAtomic\":\"10000\"}"
+      }
+    }
+  }
+}
