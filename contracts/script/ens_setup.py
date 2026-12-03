@@ -8,7 +8,7 @@ Gas: Sepolia runs Glamsterdam pricing, so every send uses the node's own estimat
 import json, os, secrets, subprocess, sys, time
 from pathlib import Path
 
-RPC = "https://sepolia.gateway.tenderly.co"
+RPC = os.environ.get("HAZARD_SEPOLIA_RPC", "https://sepolia.gateway.tenderly.co")
 STATE = Path(__file__).resolve().parent.parent / "deployments" / "ens-sepolia.json"
 
 FACTORY = "0x118bc31a50d559f7015a8da26d54b3b030cdb70f"
@@ -161,6 +161,41 @@ def step_records(s):
                 send(pr, "authorizeTextRoles(bytes,string,address,bool)", dns, key, OPERATORS[label], "true")
                 done.append(tag)
                 save(s)
+
+
+def _set_fleet(s, active):
+    send(s["permissionedResolver"], "setText(bytes32,string,string)", namehash(f"{ROOT_LABEL}.eth"), "fleet.active", ",".join(active))
+    s["fleetActive"] = active
+    save(s)
+
+
+def step_fleet(s):
+    """Publish the active fleet on hazard.eth (the discovery list pruning edits)."""
+    _set_fleet(s, s.get("fleetActive") or [f"{l}.{ROOT_LABEL}.eth" for l in FLEET])
+
+
+def step_prune(s, breached="price-oracle", successor="price-oracle-v2"):
+    """Prune a breached agent: only if HazardHook itself reports its market BREACHED (code decides, not us)."""
+    old = s["subnames"][breached]
+    status = int(call(HOOK, "markets(bytes32)(address,bytes32,bytes32,uint32,uint64,uint64,uint16,uint8,uint64,uint8,bytes32,uint256,uint256,uint256,uint256,uint256,uint256)",
+                      old["node"]).splitlines()[7].split()[0])
+    if status != 3:
+        raise SystemExit(f"refusing to prune {old['name']}: hook status is {status}, not BREACHED (3)")
+    pr = s["permissionedResolver"]
+    new_name = f"{successor}.{ROOT_LABEL}.eth"
+    if successor not in s["subnames"]:
+        send(s["userRegistry"], "register(string,address,address,address,uint256,uint64)",
+             successor, ME, "0x" + "00" * 20, s["hazardEnsResolver"], ALL_ROLES, str(int(time.time()) + YEAR))
+        s["subnames"][successor] = {"name": new_name, "node": namehash(new_name)}
+        OPERATORS.setdefault(successor, OPERATORS[breached])
+        save(s)
+    count = int(call(pr, "text(bytes32,string)(string)", old["node"], "agent.risk.breach_count").strip('"') or 0)
+    send(pr, "setText(bytes32,string,string)", old["node"], "agent.risk.breach_count", str(count + 1))
+    send(pr, "setText(bytes32,string,string)", old["node"], "agent.successor", new_name)
+    send(pr, "setText(bytes32,string,string)", s["subnames"][successor]["node"], "agent.predecessor", old["name"])
+    step_records(s)  # protocol-locked records + operator discovery grants for the successor
+    _set_fleet(s, [n for n in s.get("fleetActive", []) if n != old["name"]] + [new_name])
+    print(f"pruned {old['name']} -> {new_name}")
 
 
 def step_verify(s):
