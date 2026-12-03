@@ -9,7 +9,12 @@ import {
 } from '@hazard/sdk';
 
 export function createHazardMcpServer() {
-  const client = createHazardClient();
+  // Paid calls use your own Hedera testnet account when these are set (falls back to ~/.config/hazard/desks.env).
+  // Read-only tools need no keys at all.
+  const client = createHazardClient({
+    buyerAccountId: process.env.HAZARD_BUYER_ACCOUNT_ID,
+    buyerPrivateKey: process.env.HAZARD_BUYER_PRIVATE_KEY,
+  });
 
   const server = new McpServer({
     name: 'hazard-protocol',

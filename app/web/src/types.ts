@@ -22,6 +22,25 @@ export interface ActivityEvent {
   proposedHbar?: string;
   executedHbar?: string;
   refusalCode?: string;
+  market?: string;
+  fillMissBps?: number;
+  scaledLossUsd?: number;
+}
+
+export interface ProgressStage {
+  at: string;
+  stage: string;
+  link?: string;
+}
+
+export interface ApiRiskRow {
+  id: string;
+  url: string;
+  checks: number;
+  failures: number;
+  oddsBps: number;
+  coverCostUsdc: string;
+  verdict: 'full' | 'reduced' | 'refused';
 }
 
 export interface TelemetryRow {
@@ -123,6 +142,7 @@ export interface HazardTerminalState {
     };
     topDriftRows: TelemetryRow[];
     history: Array<any>;
+    apiRiskBoard?: { checksPerApi: number; full: number; reduced: number; refused: number; rows: ApiRiskRow[] } | null;
   } | null;
   activity: ActivityEvent[];
   auditHookEntries: any[];

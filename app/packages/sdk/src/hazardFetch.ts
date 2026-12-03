@@ -1,3 +1,4 @@
+import { hashscanTxUrl, reportProgress } from './progress.js';
 import { ethers } from 'ethers';
 import {
   USD_SCALE,
@@ -273,6 +274,7 @@ export function createHazardClient(config: HazardClientConfig = {}) {
     const autoFileBreach = opts.autoFileBreach ?? true;
 
     // 1. Read ENS / live Sepolia market state
+    reportProgress(`Reading the odds for ${opts.ensName} from ENS`);
     const ensSnap = await market.getRiskSnapshot(opts.ensName, agentId);
     const epochId = ensSnap.epochId ?? 1;
     const ensSnapshot = {
@@ -366,6 +368,7 @@ export function createHazardClient(config: HazardClientConfig = {}) {
     let quotedCostAtomic = 0n;
 
     try {
+      reportProgress('Quoting cover on the Uniswap v4 hook');
       const q = await market.quoteCover(agentId, opts.coverUsdc);
       quotedCostAtomic = q.costAtomic;
       quoteObj = {
@@ -420,7 +423,9 @@ export function createHazardClient(config: HazardClientConfig = {}) {
       };
     } else {
       const maxCost = (quotedCostAtomic * 102n) / 100n + 10n;
+      reportProgress(`Buying $${opts.coverUsdc} of cover on Sepolia`);
       const bought = await market.buyCover(agentId, opts.coverUsdc, maxCost);
+      reportProgress('Cover bought', bought.fillTxHash ? `https://sepolia.etherscan.io/tx/${bought.fillTxHash}` : undefined);
       const costStr = formatUsdc6(bought.costPaidAtomic);
       policyCache.set(cacheKey, {
         lotId: bought.lotId,
@@ -467,6 +472,7 @@ export function createHazardClient(config: HazardClientConfig = {}) {
             publicHeaders: Record<string, string>,
             secretPaymentHeaders: Record<string, string>,
           ): Promise<PaidTransportResponse> => {
+            reportProgress('Proving the paid response with zero-knowledge TLS (about 10 seconds)');
             const zk = await captureZkTlsQuoteProof({
               url: targetUrl,
               method: 'GET',
@@ -495,6 +501,7 @@ export function createHazardClient(config: HazardClientConfig = {}) {
           }
         : undefined;
 
+      reportProgress('Paying $0.01 for advice over x402 on Hedera');
       const x402Res = await executeHederaX402Fetch<T>({
         url,
         payerAccountId: buyerAccountId,
@@ -553,6 +560,9 @@ export function createHazardClient(config: HazardClientConfig = {}) {
       }
     }
 
+    if (x402TxId) reportProgress('Advice paid for', hashscanTxUrl(x402TxId));
+    if (breachDetected) reportProgress(`Breach detected: ${breachDetected.detail}`);
+    reportProgress('Writing the decision to the Hedera audit log');
     // 9. Anchor receipt or breach proof to Hedera HCS
     const hcs = await logToHcs({
       v: 'hazard.hcs.v1',
@@ -587,6 +597,7 @@ export function createHazardClient(config: HazardClientConfig = {}) {
       try {
         const breachCode: 2 | 3 = breachDetected.breachType === 'STALE_DATA_200' ? 2 : 3;
         const hcsTxHash = ethers.keccak256(ethers.toUtf8Bytes(hcs.txId ?? `${agentId}:${nowSec}`));
+        reportProgress('Filing the breach proof with the verifier on Hedera');
         const filed = await submitZkTlsBreachOnHedera({
           privateKey: buyerPrivateKey,
           agentNameOrId: agentId,
@@ -597,6 +608,7 @@ export function createHazardClient(config: HazardClientConfig = {}) {
           hcsTxHash,
         });
         breachDetected.filedOnHederaTxHash = filed.txHash;
+        reportProgress('Breach proof verified and recorded on Hedera', filed.hashscanUrl);
       } catch (err: any) {
         console.warn('[hazard.fetch] on-chain breach filing warning:', err?.message ?? err);
       }

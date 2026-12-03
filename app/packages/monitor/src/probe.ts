@@ -317,6 +317,7 @@ export async function runEmpiricalSweep(opts: { concurrency?: number; timeoutMs?
       durationMs: snapshot.durationMs,
       totalEndpoints: snapshot.totalEndpoints,
       ...snapshot.summary,
+      classes: Object.fromEntries(rows.map((r) => [r.id, r.classification])),
     };
     fs.appendFileSync(TELEMETRY_HISTORY_PATH, `${JSON.stringify(historyEntry)}\n`);
   }

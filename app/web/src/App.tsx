@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, RefreshCw, RotateCcw } from 'lucide-react';
 import { ForecastDial } from './components/ForecastDial';
 import { CurveChart } from './components/CurveChart';
-import type { ActivityEvent, HazardTerminalState } from './types';
+import { YourWallet } from './components/YourWallet';
+import type { ActivityEvent, HazardTerminalState, ProgressStage } from './types';
 
 type TabKey = 'forecast' | 'failures' | 'pricing' | 'identity' | 'attacks';
 
@@ -117,6 +118,18 @@ export function App() {
     return () => clearInterval(timer);
   }, [fetchState]);
 
+  const [progress, setProgress] = useState<{ action: string | null; done: boolean; stages: ProgressStage[] } | null>(null);
+  useEffect(() => {
+    if (!busy) return;
+    const poll = () => fetch('/api/progress').then((r) => r.json()).then(setProgress).catch(() => {});
+    poll();
+    const t = setInterval(poll, 1000);
+    return () => {
+      clearInterval(t);
+      poll();
+    };
+  }, [busy]);
+
   const runAction = async (label: string, path: string, body: Record<string, unknown> = {}) => {
     setBusy(label);
     setError(null);
@@ -204,6 +217,8 @@ export function App() {
             busy={busy}
             runAction={runAction}
             onStopChange={handleStopChange}
+            progress={progress}
+            onChanged={() => fetchState(true)}
           />
         )}
         {tab === 'failures' && state && <Failures state={state} busy={busy} runAction={runAction} />}
@@ -289,6 +304,8 @@ function Forecast({
   busy,
   runAction,
   onStopChange,
+  progress,
+  onChanged,
 }: {
   state: HazardTerminalState;
   verdict: Verdict;
@@ -296,6 +313,8 @@ function Forecast({
   busy: string | null;
   runAction: (label: string, path: string, body?: Record<string, unknown>) => Promise<any>;
   onStopChange: (bps: number) => void;
+  progress: { action: string | null; done: boolean; stages: ProgressStage[] } | null;
+  onChanged: () => void;
 }) {
   const market = state.interactiveMarket;
   const style = VERDICT_STYLE[verdict];
@@ -433,7 +452,38 @@ function Forecast({
             </li>
           ))}
         </ol>
+        {progress && progress.stages.length > 0 && (
+          <div aria-live="polite" className="mt-5 border-l-4 border-ink bg-sheet px-4 py-3">
+            <p className="font-semibold">
+              {progress.done ? 'Last step finished' : 'Running now'}: {steps.find((s) => s.key === busy)?.title ?? progress.action}
+            </p>
+            <ol className="mt-2 space-y-1 text-[15px]">
+              {progress.stages.map((st, i) => (
+                <li key={i} className="flex flex-wrap items-baseline gap-x-3">
+                  <span className={i === progress.stages.length - 1 && !progress.done ? 'text-ink' : 'text-clear'}>
+                    {i === progress.stages.length - 1 && !progress.done ? '…' : '✓'}
+                  </span>
+                  <span>{st.stage}</span>
+                  {st.link && (
+                    <a href={st.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm underline decoration-mist hover:decoration-ink">
+                      transaction <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
       </section>
+
+      <YourWallet
+        ensName={market.ensName}
+        hook={state.deployments?.sepolia?.hazardHook}
+        hzUsd={state.deployments?.sepolia?.hzUsdToken}
+        onChanged={onChanged}
+      />
+
+      <RunReplay />
 
       <section className="grid gap-10 border-t border-line pt-8 lg:grid-cols-[1.4fr_1fr]">
         <Tape events={state.activity ?? []} />
@@ -468,6 +518,11 @@ function Tape({ events }: { events: ActivityEvent[] }) {
                   {ev.spreadBps !== undefined && <span>Odds {pct(ev.spreadBps)}</span>}
                   {ev.executedHbar !== undefined && <span>Traded {ev.executedHbar} of {ev.proposedHbar ?? '1.0'} HBAR</span>}
                   {ev.hcsSequence !== undefined && <span>Audit log entry {ev.hcsSequence}</span>}
+                  {ev.fillMissBps !== undefined && ev.fillMissBps > 0 && (
+                    <span className="text-warning">
+                      Filled {(ev.fillMissBps / 100).toFixed(2)}% worse than advised: about ${ev.scaledLossUsd?.toLocaleString()} on the ~$385,000 trade this cover is designed for
+                    </span>
+                  )}
                   {ev.explorerUrl && (
                     <a href={ev.explorerUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-mist hover:decoration-ink">
                       View on explorer <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -513,6 +568,65 @@ function Verify({ state }: { state: HazardTerminalState }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ replay a recorded run */
+
+function RunReplay() {
+  const [open, setOpen] = useState(false);
+  const [runs, setRuns] = useState<{ market: string; complete: boolean; events: ActivityEvent[] }[] | null>(null);
+  const [pick, setPick] = useState(0);
+  useEffect(() => {
+    if (open && !runs) fetch('/api/runs').then((r) => r.json()).then((d) => setRuns(d.runs ?? [])).catch(() => setRuns([]));
+  }, [open, runs]);
+  const run = runs?.[pick];
+  const t0 = run ? new Date(run.events[0]?.at).getTime() : 0;
+  const clock = (iso: string) => {
+    const s = Math.max(0, Math.round((new Date(iso).getTime() - t0) / 1000));
+    return `+${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  };
+  return (
+    <section aria-labelledby="replay-title" className="border-t border-line pt-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-4">
+        <div>
+          <h2 id="replay-title" className="text-[22px]">Replay a recorded run</h2>
+          <p className="mt-1 text-[15px] text-stone">Every step of an earlier run of the story, in order, with its transactions. Nothing is spent.</p>
+        </div>
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="rounded-md border border-ink/25 px-4 py-2 text-[15px] hover:border-ink">
+          {open ? 'Hide the replay' : 'Show the replay'}
+        </button>
+      </div>
+      {open && runs && runs.length === 0 && <p className="mt-4 text-stone">No recorded runs yet. Run the story once to record one.</p>}
+      {open && run && (
+        <div className="mt-4">
+          {runs!.length > 1 && (
+            <label className="text-[15px]">
+              Run on{' '}
+              <select value={pick} onChange={(e) => setPick(Number(e.target.value))} className="rounded border border-ink/25 bg-sheet px-2 py-1">
+                {runs!.map((r, i) => <option key={r.market} value={i}>{r.market}{r.complete ? '' : ' (partial)'}</option>)}
+              </select>
+            </label>
+          )}
+          <ol className="mt-3 border-t border-line">
+            {run.events.map((ev) => (
+              <li key={ev.id} className="grid grid-cols-[4rem_1fr] gap-4 border-b border-line py-3">
+                <span className="font-mono text-[13px] text-stone">{clock(ev.at)}</span>
+                <div>
+                  <p className="font-semibold leading-snug">{ev.title}</p>
+                  <p className="mt-0.5 text-[15px] leading-relaxed text-stone [overflow-wrap:anywhere]">{ev.detail}</p>
+                  {ev.explorerUrl && (
+                    <a href={ev.explorerUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm underline decoration-mist hover:decoration-ink">
+                      View on explorer <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -567,6 +681,8 @@ function Failures({ state, busy, runAction }: { state: HazardTerminalState; busy
         </dl>
       )}
 
+      {t.apiRiskBoard && !offline && <RiskBoard board={t.apiRiskBoard} />}
+
       <section>
         <h2 className="text-[22px]">The worst offenders</h2>
         <div className="mt-4 overflow-x-auto">
@@ -597,6 +713,50 @@ function Failures({ state, busy, runAction }: { state: HazardTerminalState; busy
         </div>
       </section>
     </div>
+  );
+}
+
+function RiskBoard({ board }: { board: NonNullable<NonNullable<HazardTerminalState['telemetry']>['apiRiskBoard']> }) {
+  const [all, setAll] = useState(false);
+  const rows = all ? board.rows : [...board.rows.slice(0, 8), ...board.rows.slice(-4)];
+  const tone = { full: 'text-clear', reduced: 'text-watch-ink', refused: 'text-warning' } as const;
+  const word = { full: 'Full size', reduced: 'Reduced', refused: 'Refused' } as const;
+  return (
+    <section>
+      <h2 className="text-[22px]">What insuring each of these APIs would cost</h2>
+      <p className="mt-1 max-w-[80ch] text-[15px] leading-relaxed text-stone">
+        Each API priced on Hazard’s curve from its own record ($500 of cover, a $4,500 bond and $2,000 of underwriting). An API with only a few checks is
+        priced near the background failure rate of all 165; every scan adds to its record, so reliable APIs get cheaper. So far: {board.checksPerApi} checks
+        per API. With a 5% limit, an agent would trade at full size with {board.full}, reduce size with {board.reduced}, and refuse {board.refused}.
+      </p>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[720px] text-left text-[15px]">
+          <thead className="border-b border-ink/30 text-sm text-stone">
+            <tr>
+              <th className="py-2 pr-4 font-normal">Endpoint</th>
+              <th className="py-2 pr-4 text-right font-normal">Failures seen</th>
+              <th className="py-2 pr-4 text-right font-normal">Odds this week</th>
+              <th className="py-2 pr-4 text-right font-normal">$500 of cover costs</th>
+              <th className="py-2 font-normal">Agent would</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className="max-w-[360px] truncate py-2.5 pr-4 font-mono text-[13px]">{r.url}</td>
+                <td className="py-2.5 pr-4 text-right">{r.failures} of {r.checks}</td>
+                <td className="py-2.5 pr-4 text-right">{pct(r.oddsBps, 1)}</td>
+                <td className="py-2.5 pr-4 text-right">${r.coverCostUsdc}</td>
+                <td className={`py-2.5 font-semibold ${tone[r.verdict]}`}>{word[r.verdict]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button onClick={() => setAll(!all)} className="mt-3 text-[15px] underline decoration-mist hover:decoration-ink">
+        {all ? 'Show the cheapest and dearest only' : `Show all ${board.rows.length}`}
+      </button>
+    </section>
   );
 }
 

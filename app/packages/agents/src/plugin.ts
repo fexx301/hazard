@@ -1,3 +1,4 @@
+import { reportProgress } from '@hazard/sdk';
 import { z } from 'zod';
 import {
   BaseTool,
@@ -269,6 +270,7 @@ export class CanaryShortTool extends BaseTool {
   }
 
   async coreAction(params: z.infer<typeof canaryShortSchema>) {
+    reportProgress(`Hunter buying $${params.sharesUsdc} of BREACH cover on the v4 hook`);
     const bought = this.runtime.hunterShortExecutor
       ? await this.runtime.hunterShortExecutor(params.ensName, params.sharesUsdc)
       : await ensureHzUsdAndBuyCover({
@@ -277,6 +279,8 @@ export class CanaryShortTool extends BaseTool {
           sharesUsdc: params.sharesUsdc,
         });
 
+    reportProgress('Hunter’s cover bought', 'etherscanUrl' in bought ? (bought as any).etherscanUrl : undefined);
+    reportProgress('Writing the hunter’s thesis to the Hedera audit log');
     const hcsMessage: HcsMessageV1 = {
       v: 'hazard.hcs.v1',
       kind: 'CANARY_WARNING',

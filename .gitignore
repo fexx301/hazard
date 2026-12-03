@@ -10,3 +10,4 @@ contracts/broadcast/*/dry-run/
 node_modules/
 dist/
 .DS_Store
+app/packages/agents/data/

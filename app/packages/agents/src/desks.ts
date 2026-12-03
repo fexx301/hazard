@@ -1,3 +1,4 @@
+import { reportProgress } from '@hazard/sdk';
 import {
   HederaAgentAPI,
   AgentMode,
@@ -166,6 +167,7 @@ export async function runDesk1BuyerCycle(
     return { fetchResult: raw, decision, swapResult: null };
   }
 
+  reportProgress('Swapping on SaucerSwap at the size the odds allow');
   const swapOutStr = await rig.api.run('saucerswap_swap_tool', {
     ensName: params.ensName,
     epochId: 1,
@@ -181,6 +183,7 @@ export async function runDesk1BuyerCycle(
     hederaX402TxId: raw.x402TxId,
   });
   const swapOut = JSON.parse(swapOutStr);
+  if (swapOut?.raw?.swap?.hashscanUrl) reportProgress(`Swapped ${swapOut.raw.executedHbar} HBAR`, swapOut.raw.swap.hashscanUrl);
 
   return {
     fetchResult: raw,

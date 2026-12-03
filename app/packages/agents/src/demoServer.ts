@@ -30,6 +30,9 @@ import {
   readHederaEpochState,
   readSepoliaMarketSnapshot,
   redeemBreachLotOnSepolia,
+  reportProgress,
+  setProgressSink,
+  type ProgressStage,
 } from '@hazard/sdk';
 import os from 'node:os';
 import {
@@ -65,6 +68,9 @@ export interface ActivityEvent {
   proposedHbar?: string;
   executedHbar?: string;
   refusalCode?: string;
+  market?: string;
+  fillMissBps?: number;
+  scaledLossUsd?: number;
 }
 
 const MIME_TYPES: Record<string, string> = {
@@ -161,13 +167,79 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
     },
   ];
 
+  const ACTIVITY_FILE = path.join(__dirname, '../data/activity.json');
+  try {
+    const saved = JSON.parse(fs.readFileSync(ACTIVITY_FILE, 'utf8'));
+    if (Array.isArray(saved) && saved.length) activity.splice(0, activity.length, ...saved);
+  } catch {}
+
   function pushActivity(ev: Omit<ActivityEvent, 'id' | 'at'>) {
     activity.unshift({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       at: new Date().toISOString(),
+      market: demo.ensName,
       ...ev,
     });
-    if (activity.length > 100) activity.pop();
+    if (activity.length > 500) activity.pop();
+    try {
+      fs.mkdirSync(path.dirname(ACTIVITY_FILE), { recursive: true });
+      fs.writeFileSync(ACTIVITY_FILE, JSON.stringify(activity));
+    } catch {}
+  }
+
+  // Live progress of the step in flight, one step at a time, with per-visitor limits for the public demo.
+  let progress: { action: string | null; startedAt: string; done: boolean; stages: ProgressStage[] } = { action: null, startedAt: '', done: true, stages: [] };
+  let actionLock = false;
+  const hits = new Map<string, number[]>();
+  const PER_IP_PER_HOUR = Number(process.env.HAZARD_ACTIONS_PER_IP_PER_HOUR ?? 20);
+  function admit(ip: string): string | null {
+    if (actionLock) return 'Another step is still running on-chain. Try again when it finishes.';
+    if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') return null;
+    const now = Date.now();
+    const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
+    if (recent.length >= PER_IP_PER_HOUR) return `You have run ${PER_IP_PER_HOUR} steps in the last hour. Each one spends real testnet funds, so please wait a little.`;
+    recent.push(now);
+    hits.set(ip, recent);
+    return null;
+  }
+
+  /** What insuring each real API would cost, priced on Hazard's curve from that API's own observed failures. */
+  function buildApiRiskBoard(telemetry: any) {
+    if (!telemetry?.rows) return null;
+    const history = (() => {
+      try {
+        return fs.readFileSync(TELEMETRY_HISTORY_PATH, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((h: any) => h.classes);
+      } catch {
+        return [] as any[];
+      }
+    })();
+    const failing = (c: string | undefined) => c === 'PRICE_DRIFT_HIGHER' || c === 'DEAD_OR_ERROR' || c === 'H' || c === 'D';
+    const prior = (telemetry.summary.priceDriftHigher + telemetry.summary.deadOrError) / Math.max(1, telemetry.totalEndpoints);
+    const pool = { juniorBond: 4_500n * USD_SCALE, seniorLiquidity: 2_000n * USD_SCALE, breachOI: 0n };
+    const rows = telemetry.rows.map((r: any) => {
+      let n = 1;
+      let fails = failing(r.classification) ? 1 : 0;
+      if (r.nov4Http !== undefined && r.nov4Http !== null) {
+        n += 1;
+        if (r.nov4Http !== 402 || (r.nov4AmountUsd ?? 0) > r.listedUsd) fails += 1;
+      }
+      if (history.length) {
+        // the latest sweep is already counted above
+        for (const h of history.slice(0, -1)) {
+          const c = h.classes[r.id];
+          if (c) { n += 1; if (failing(c)) fails += 1; }
+        }
+      }
+      // one pseudo-observation at the population rate: few checks -> priced near the population, many -> its own record
+      const odds = (fails + prior) / (n + 1);
+      const p0 = Math.max(10, Math.min(9_000, Math.round(odds * 10_000)));
+      const q = quoteBreachBuyLocal({ ...pool, baselineSpreadBps: p0 }, 500n * USD_SCALE);
+      const verdict = p0 <= demo.fullSizeBelowBps ? 'full' : p0 < demo.maxSpreadBps ? 'reduced' : 'refused';
+      return { id: r.id, url: r.url, checks: n, failures: fails, oddsBps: p0, coverCostUsdc: formatUsdc6(q.cost), verdict };
+    });
+    rows.sort((a: any, b: any) => a.oddsBps - b.oddsBps);
+    const count = (v: string) => rows.filter((r: any) => r.verdict === v).length;
+    return { checksPerApi: rows.length ? Math.max(...rows.map((r: any) => r.checks)) : 0, full: count('full'), reduced: count('reduced'), refused: count('refused'), rows };
   }
 
   let walletsAvailable = false;
@@ -295,6 +367,43 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
     }
 
     const reqUrl = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+
+    if (req.method === 'POST' && reqUrl.pathname.startsWith('/api/action/')) {
+      const ip = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+      const refusal = admit(ip);
+      if (refusal) {
+        sendJson(res, 429, { error: refusal });
+        return;
+      }
+      actionLock = true;
+      progress = { action: reqUrl.pathname.slice('/api/action/'.length), startedAt: new Date().toISOString(), done: false, stages: [] };
+      setProgressSink((st) => progress.stages.push(st));
+      res.on('close', () => {
+        actionLock = false;
+        progress.done = true;
+        setProgressSink(null);
+      });
+    }
+
+    if (req.method === 'GET' && reqUrl.pathname === '/api/progress') {
+      sendJson(res, 200, progress);
+      return;
+    }
+
+    // Complete runs of the story, grouped by market, oldest event first (a judge can replay one instantly)
+    if (req.method === 'GET' && reqUrl.pathname === '/api/runs') {
+      const byMarket = new Map<string, ActivityEvent[]>();
+      for (const ev of activity) {
+        if (!ev.market) continue;
+        byMarket.set(ev.market, [...(byMarket.get(ev.market) ?? []), ev]);
+      }
+      const runs = [...byMarket.entries()]
+        .map(([market, evs]) => ({ market, events: [...evs].reverse(), complete: evs.some((e) => e.kind === 'REDEEMED') }))
+        .filter((r) => r.events.length >= 3)
+        .sort((a, b) => (b.events.at(-1)?.at ?? '').localeCompare(a.events.at(-1)?.at ?? ''));
+      sendJson(res, 200, { runs });
+      return;
+    }
 
     try {
       // Proxy /oracle/* -> embedded oracle server
@@ -434,9 +543,10 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
                   .filter((r) => r.classification !== 'MATCH')
                   .slice(0, 20),
                 history: telemetryHistory,
+                apiRiskBoard: buildApiRiskBoard(telemetry),
               }
             : null,
-          activity: activity.slice(0, 40),
+          activity: activity.filter((e) => !e.market || e.market === demo.ensName).slice(0, 40),
           auditHookEntries: rig.auditHook.entries.slice(0, 25),
         });
         return;
@@ -541,6 +651,9 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
             sizeMultiplierBps: out.fetchResult?.sizing?.sizeMultiplierBps,
             proposedHbar: swap?.proposedHbar ?? out.decision.proposedHbar,
             executedHbar: swap?.executedHbar ?? '0.0',
+            // measured from the real fill vs the advised amount; scaled to the desk size the $500 cover is designed for
+            fillMissBps: typeof swap?.missVsAdviceBps === 'number' ? swap.missVsAdviceBps : undefined,
+            scaledLossUsd: typeof swap?.missVsAdviceBps === 'number' ? Math.round((swap.missVsAdviceBps / 10_000) * 385_000) : undefined,
           });
         }
 
@@ -655,6 +768,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           { agentId, epochId: m.epochId, hcsConsensusTs: e.breachHcsTs, breachType: 2, proofDigest: e.proofDigest },
         );
         const hook = new ethers.Contract(hookAddr, ifaces.contracts.HazardHook.humanReadableAbi, new ethers.Wallet(desks.HUNTER.privateKey, getSepoliaProvider()));
+        reportProgress('Freezing the market with a signed attestation of the verified breach');
         const tx = await hook.freezeWatch(agentId, m.epochId, e.breachHcsTs, 2, e.proofDigest, sig);
         const rcpt = await tx.wait();
         pushActivity({ desk: 'PROTOCOL', kind: 'WATCH_FROZEN', title: `${demo.ensName} frozen on watch`,
@@ -673,9 +787,11 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         const m = await readSepoliaMarketSnapshot(demo.ensName);
         const ctrl = new ethers.Contract(loadDeployments().hederaTestnet.hazardEpochController, ifaces.contracts.HazardEpochController.humanReadableAbi,
           new ethers.Wallet(desks.HUNTER.privateKey, getHederaProvider()));
+        reportProgress('Closing the week on Hedera');
         const tx = await ctrl.finalizeEpoch(agentId, m?.epochId ?? 1, { gasLimit: 1_000_000n });
         const rcpt = await tx.wait();
         const e = await readHederaEpochState(demo.ensName, m?.epochId ?? 1);
+        reportProgress('Verdict sent to Sepolia over Chainlink CCIP', `https://ccip.chain.link/msg/${e?.ccipMessageId}`);
         pushActivity({ desk: 'PROTOCOL', kind: 'EPOCH_DISPATCHED', title: `Verdict for ${demo.ensName} sent from Hedera to Sepolia`,
           detail: `Chainlink CCIP message ${e?.ccipMessageId}. Delivery usually takes 35-60 seconds.`,
           evidenceMode: 'LIVE_RUN', txHash: rcpt.hash, explorerUrl: `https://ccip.chain.link/msg/${e?.ccipMessageId}` });
@@ -701,7 +817,9 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           const key = keyOf[String(lot.holder).toLowerCase()];
           if (!key) continue;
           try {
+            reportProgress(`Redeeming lot ${id}`);
             const r = await redeemBreachLotOnSepolia({ privateKey: key, lotId: id });
+            reportProgress(`Lot ${id} paid`, r.etherscanUrl);
             results.push({ lotId: id, paid: formatUsdc6(r.payoutAtomic), txHash: r.txHash });
             pushActivity({ desk: lot.holder.toLowerCase() === desks.HUNTER.evmAddress.toLowerCase() ? 'HUNTER' : 'BUYER', kind: 'REDEEMED',
               title: `Lot ${id} paid ${formatUsdc6(r.payoutAtomic)} hzUSD`, detail: `Cover bought before the breach redeems 1:1.`,

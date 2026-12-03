@@ -38,3 +38,29 @@ Every credit-default-swap purchase is a real swap through the Uniswap v4 `PoolMa
 | LP exit blocked during WATCH / while backing open cover | [`HazardHook.sol` L219-L237](contracts/src/sepolia/HazardHook.sol#L219-L237) |
 
 Live evidence: a $500 cover purchase through the v4 pool on Sepolia priced at **$9.968** (marginal 180 bps → effective 199 bps → post-trade 238 bps), exactly the spec's closed form. Tests (`forge test` in `contracts/`): 38 tests, including a handler-driven invariant suite against a real v4 `PoolManager` (collateral conservation, open interest ≤ cap ≤ bond + liquidity, reserve covers every unredeemed lot, no post-breach lot paid) and fuzzed proofs that self-sabotage is strictly negative-EV.
+
+## Use Hazard from your own agent (MCP)
+
+Hazard ships an MCP server, so Claude Desktop, Claude Code or any MCP client can check a supplier's live risk before acting on it.
+
+```bash
+git clone https://github.com/fexx301/hazard && cd hazard/app && npm install
+```
+
+Add it to your MCP client's config, using the absolute path to your clone:
+
+```json
+{
+  "mcpServers": {
+    "hazard": {
+      "command": "npx",
+      "args": ["-y", "tsx", "/absolute/path/to/hazard/app/packages/mcp/src/server.ts"]
+    }
+  }
+}
+```
+
+Tools:
+
+- **`hazard_get_risk_quote`** needs no keys and spends nothing. Ask for an agent such as `price-oracle.hazard.eth` and it returns the live odds of failure from the v4 hook, how much an agent may trade at those odds, and what $500 of cover costs right now.
+- **`hazard_paid_fetch`** makes an insured paid call: it reads the odds through ENS, buys cover on the hook, pays for the API over x402 on Hedera, proves the response with zkTLS, and logs the decision to Hedera Consensus Service. It needs your own testnet account: set `HAZARD_BUYER_ACCOUNT_ID` (Hedera, e.g. `0.0.12345`) and `HAZARD_BUYER_PRIVATE_KEY` (ECDSA, the same key holds Sepolia ETH for gas and Circle test USDC `0.0.429274` on Hedera) in the server's `env`.
