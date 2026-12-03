@@ -3,6 +3,7 @@ import { Check, Copy, ExternalLink, RefreshCw, RotateCcw } from 'lucide-react';
 import { ForecastDial } from './components/ForecastDial';
 import { CurveChart } from './components/CurveChart';
 import { YourWallet } from './components/YourWallet';
+import { SizeRamp } from './components/SizeRamp';
 import type { ActivityEvent, HazardTerminalState, ProgressStage } from './types';
 
 type TabKey = 'forecast' | 'failures' | 'pricing' | 'identity' | 'attacks';
@@ -323,6 +324,13 @@ function Forecast({
   const stale = state.oracle?.faultMode === 'STALE_40MIN';
   const quote = market.quoteForCover;
 
+  const points = (bps: number) => `${(bps / 100).toFixed(2)} points`;
+  const nextZone =
+    market.currentSpreadBps < market.fullSizeBelowBps
+      ? `${points(market.fullSizeBelowBps - market.currentSpreadBps)} before the agent starts trading less`
+      : market.currentSpreadBps < market.maxSpreadBps
+        ? `${points(market.maxSpreadBps - market.currentSpreadBps)} before it stops trading`
+        : `${points(market.currentSpreadBps - market.maxSpreadBps)} above the limit`;
   const why = breached
     ? 'The supplier was proven to have failed. Its market is closed and cover holders are being paid.'
     : onWatch
@@ -363,7 +371,8 @@ function Forecast({
           <h1 id="forecast-title" className="max-w-[34ch] text-[22px] leading-snug">
             Chance <span className="font-semibold">{market.ensName}</span> fails this week, as priced by the market
           </h1>
-          <div className="mt-6">
+          {/* the dial, with the price of cover and how far it has moved this week beside it */}
+          <div className="mt-4 grid items-end gap-6 md:grid-cols-[minmax(0,1fr)_12rem]">
             <ForecastDial
               oddsPct={market.currentSpreadBps / 100}
               fullBelowPct={market.fullSizeBelowBps / 100}
@@ -372,31 +381,47 @@ function Forecast({
               readout={breached ? '100%' : pct(market.currentSpreadBps, market.currentSpreadBps >= 1000 ? 1 : 2)}
               readoutTone={breached ? 'fill-warning' : 'fill-ink'}
             />
+            <div className="border-l-4 border-ink pb-8 pl-4">
+              {quote ? (
+                <>
+                  <p className="text-[15px] text-stone">{usd(market.coverUsdc)} of cover costs</p>
+                  <p className="font-display text-[48px] font-bold leading-none">{usd(quote.costUsdc)}</p>
+                  <p className="mt-1 text-[15px] text-stone">this week, an effective rate of {pct(quote.effectiveRateBps)}</p>
+                  {market.openingCostUsdc && parseFloat(quote.costUsdc) - parseFloat(market.openingCostUsdc) >= 0.01 && (
+                    <p className="mt-3 text-[15px] font-semibold text-warning">
+                      Up {usd(parseFloat(quote.costUsdc) - parseFloat(market.openingCostUsdc))} since the week opened at {usd(market.openingCostUsdc)}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="text-[15px] text-stone">No cover can be bought while the market is {breached ? 'closed' : 'on watch'}.</p>
+              )}
+            </div>
           </div>
-          <p className="mt-6 text-[17px] leading-relaxed">
-            {quote ? (
-              <>
-                <span className="font-semibold">{usd(market.coverUsdc)} of cover costs {usd(quote.costUsdc)}</span> this week{' '}
-                <span className="text-stone">(an effective rate of {pct(quote.effectiveRateBps)}).</span>
-              </>
-            ) : (
-              <span className="text-stone">No cover can be bought while the market is closed.</span>
-            )}
-          </p>
         </div>
 
         <div className="lg:border-l lg:border-line lg:pl-10">
           <h2 className="text-[22px] leading-snug">What the buyer agent may trade</h2>
           <p className={`mt-2 font-display text-[88px] font-bold leading-none tracking-tight ${style.figure}`}>
             {tradeHbar.toFixed(2)}
-            <span className="ml-3 align-baseline text-[32px] font-semibold text-stone">of 1.00 HBAR</span>
+            <span className="ml-3 font-sans text-[22px] font-normal tracking-normal text-stone">of 1.00 HBAR advised</span>
           </p>
-          <p className="mt-3">
+          <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className={`rounded px-2.5 py-1 text-[15px] font-semibold ${style.chip}`}>{style.text}</span>
+            {!breached && !onWatch && <span className="text-[15px] text-stone">{nextZone}</span>}
           </p>
           <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed">{why}</p>
 
-          <div className="mt-8 border-t border-line pt-6">
+          <div className="mt-6">
+            <SizeRamp
+              oddsPct={breached ? 25 : market.currentSpreadBps / 100}
+              fullBelowPct={market.fullSizeBelowBps / 100}
+              stopAtPct={market.maxSpreadBps / 100}
+              dotClass={verdict === 'full' ? 'clear' : verdict === 'reduced' ? 'watch' : 'warning'}
+            />
+          </div>
+
+          <div className="mt-4 border-t border-line pt-5">
             <label htmlFor="stop" className="flex items-baseline justify-between gap-4">
               <span className="text-[17px]">Stop trading when the odds reach</span>
               <span className="font-display text-[28px] font-semibold">{pct(market.maxSpreadBps, 1)}</span>
@@ -412,8 +437,7 @@ function Forecast({
               className="stop-slider mt-4 w-full"
             />
             <p className="mt-3 text-[15px] text-stone">
-              Full size below {pct(market.fullSizeBelowBps, 1)}. Between the two, the trade shrinks in a straight line.
-              The AI may propose less, never more.
+              Full size up to {pct(market.fullSizeBelowBps, 1)}, shrinking steadily to nothing at {pct(market.maxSpreadBps, 1)}. The AI may propose less, never more.
             </p>
           </div>
         </div>

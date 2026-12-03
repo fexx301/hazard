@@ -90,6 +90,7 @@ export interface HazardTerminalState {
     fullSizeBelowBps: number;
     coverUsdc: number;
     sizing: { marginalSpreadBps: number; sizeMultiplierBps: number };
+    openingCostUsdc?: string;
     quoteForCover: {
       coverUsdc: number;
       costUsdc: string;

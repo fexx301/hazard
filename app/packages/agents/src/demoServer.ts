@@ -514,6 +514,13 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
                 fullSizeBelowBps: demo.fullSizeBelowBps,
                 coverUsdc: demo.coverUsdc,
                 sizing,
+                // what the same cover cost at the week's opening odds (zero open interest), from the on-chain parameters
+                openingCostUsdc: formatUsdc6(
+                  quoteBreachBuyLocal(
+                    { juniorBond: BigInt(live.juniorBondAtomic), seniorLiquidity: BigInt(live.seniorLiquidityAtomic), breachOI: 0n, baselineSpreadBps: live.baselineSpreadBps },
+                    BigInt(demo.coverUsdc) * USD_SCALE,
+                  ).cost,
+                ),
                 quoteForCover: sampleQuote
                   ? {
                       coverUsdc: demo.coverUsdc,
