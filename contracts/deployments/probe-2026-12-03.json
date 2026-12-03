@@ -1,0 +1,14 @@
+{
+  "purpose": "First live HIP-1215 -> CCIP (token+data) -> Sepolia receiver run, 2026-12-03. Superseded by the slack-fixed controller.",
+  "hedera_testnet_296": {
+    "HazardEpochController_v0": "0x2419F410C5d2Bd4453a297A1b7275cdE71AA4feB",
+    "schedule": "0.0.11716331",
+    "scheduled_execution": "1796318043.004760208 CONTRACT_REVERT_EXECUTED (EpochNotDue: block.timestamp 1796318042 < expiry 1796318043)",
+    "manual_finalize_tx": "0xe91c784eb03bdf6af6170c538712d306f809fc8b0ec7b9a0d20fa34ea6cabd32",
+    "ccip_message_id": "0x2c7b1aefeb210d59984e3b3a4ef20e380c77bc917aab5eddcd89c7ad0a00f6bf",
+    "ccip_fee_tinybar": 2895953230
+  },
+  "sepolia_11155111": {
+    "SettlementProbe": "0x02Fe7F5DCacCeCf5261caEa2D1419Ad599b72641"
+  }
+}
