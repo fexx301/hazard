@@ -22,7 +22,7 @@ Every credit-default-swap purchase is a real swap through the Uniswap v4 `PoolMa
 | What | Where |
 |---|---|
 | Hook contract implementing `IHooks` | [`HazardHook.sol` L30](contracts/src/sepolia/HazardHook.sol#L30) |
-| Hook permissions (`beforeSwap`, `beforeSwapReturnDelta`, `beforeAddLiquidity`) | [`HazardHook.sol` L156-L161](contracts/src/sepolia/HazardHook.sol#L156-L161) |
+| Hook permissions (`beforeSwap`, `beforeSwapReturnDelta`, `beforeAddLiquidity`) | [`HazardHook.sol` L156-L160](contracts/src/sepolia/HazardHook.sol#L156-L160) |
 | Pool initialisation on the `PoolManager` | [`HazardHook.sol` L164-L171](contracts/src/sepolia/HazardHook.sol#L164-L171) |
 | **`beforeSwap`: custom-curve pricing, cap, WATCH gate, premium split, lot record, return delta** | [`HazardHook.sol` L289-L326](contracts/src/sepolia/HazardHook.sol#L289-L326) |
 | Only the Hazard router may swap (every BREACH unit has a timestamped lot) | [`HazardHook.sol` L295](contracts/src/sepolia/HazardHook.sol#L295) |
@@ -32,7 +32,7 @@ Every credit-default-swap purchase is a real swap through the Uniswap v4 `PoolMa
 | Router: `unlock` → `sync`/`settle` premium → `swap` → `take` BREACH | [`HazardCoverRouter.sol` L37-L62](contracts/src/sepolia/HazardCoverRouter.sol#L37-L62) |
 | Buy entry point (`buyBreachCover`) | [`HazardHook.sol` L280](contracts/src/sepolia/HazardHook.sol#L280) |
 | Live quote: marginal spread, effective rate, post-trade spread | [`HazardHook.sol` L241-L256](contracts/src/sepolia/HazardHook.sol#L241-L256) |
-| Closed-form curve `Cost(q0→q1) = p0·Δq + (1−p0)(q1³−q0³)/(3Q²)` | [`HazardCurve.sol` L20-L28](contracts/src/sepolia/HazardCurve.sol#L20-L28) |
+| Closed-form curve `Cost(q0→q1) = p0·Δq + (1−p0)(q1³−q0³)/(3Q²)` | [`HazardCurve.sol` L20-L27](contracts/src/sepolia/HazardCurve.sol#L20-L27) |
 | Anti-snipe redemption (`acquiredTs < breach time`) | [`HazardHook.sol` L404-L417](contracts/src/sepolia/HazardHook.sol#L404-L417) |
 | First-loss waterfall on CCIP breach verdict | [`HazardHook.sol` L362-L402](contracts/src/sepolia/HazardHook.sol#L362-L402) |
 | LP exit blocked during WATCH / while backing open cover | [`HazardHook.sol` L219-L237](contracts/src/sepolia/HazardHook.sol#L219-L237) |
