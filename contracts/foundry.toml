@@ -1,0 +1,31 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.26"
+evm_version = "cancun" # Uniswap v4 uses transient storage
+via_ir = true
+optimizer = true
+optimizer_runs = 800
+remappings = [
+  "forge-std/=lib/forge-std/src/",
+  "@uniswap/v4-core/=lib/v4-periphery/lib/v4-core/",
+  "@uniswap/v4-periphery/=lib/v4-periphery/",
+  "v4-core/=lib/v4-periphery/lib/v4-core/src/",
+  "v4-periphery/=lib/v4-periphery/src/",
+  "solmate/=lib/v4-periphery/lib/v4-core/lib/solmate/",
+  "permit2/=lib/v4-periphery/lib/permit2/",
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+  "@chainlink/ccip/=lib/chainlink-ccip/chains/evm/contracts/",
+]
+
+[fuzz]
+runs = 1000
+
+[invariant]
+runs = 256
+depth = 64
+
+[rpc_endpoints]
+sepolia = "https://ethereum-sepolia-rpc.publicnode.com"
+hedera_testnet = "https://testnet.hashio.io/api"

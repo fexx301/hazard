@@ -1,0 +1,12 @@
+# secrets: keys live only in ~/.config/hazard/*.env
+.env
+.env.*
+*.env
+# foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/dry-run/
+# node
+node_modules/
+dist/
+.DS_Store
