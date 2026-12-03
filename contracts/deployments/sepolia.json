@@ -20,5 +20,15 @@
     "hookBreach": 738325,
     "configuredLimit": 2000000,
     "why": "600k default OOG'd under Glamsterdam storage pricing; two live deliveries failed with ReceiverError(0x)"
+  },
+  "endToEndProof": {
+    "date": "2026-12-03",
+    "agentId": "keccak256('smoke.hazard')",
+    "hip1215Fired": "17:40:30 UTC (autonomous)",
+    "ccipMessageId": "0x570b2ace88177df8724d743d4455d678298246bb6dc5f6dfc4da162f4d1785eb",
+    "settledInHook": "17:41:26 UTC",
+    "outcome": "SETTLED_CLEAN",
+    "seniorPremium": "9.470019 hzUSD",
+    "juniorPremium": "0.498423 hzUSD"
   }
 }
