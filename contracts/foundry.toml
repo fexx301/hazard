@@ -20,6 +20,7 @@ remappings = [
   "permit2/=lib/v4-periphery/lib/permit2/",
   "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
   "@chainlink/ccip/=lib/chainlink-ccip/chains/evm/contracts/",
+  "reclaim/=lib/reclaim-solidity-sdk/contracts/",
 ]
 
 [fuzz]
