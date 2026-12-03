@@ -154,6 +154,20 @@ contract EpochSettlementTest is Test {
         assertEq(probe.settlements(), 1);
     }
 
+    function test_scheduledCallSeesEarlierBlockTimestamp_stillFinalizes() public {
+        _open(1); // expiry = now + 120
+        vm.warp(block.timestamp + 120 - 2); // Hedera block.timestamp can trail the scheduled second
+        assertTrue(hss.fire(), "schedule must not revert on block-time lag");
+        assertEq(probe.settlements(), 1);
+    }
+
+    function test_finalizeTooEarlyStillRefused() public {
+        _open(1);
+        vm.warp(block.timestamp + 120 - 4);
+        vm.expectRevert(HazardEpochController.EpochNotDue.selector);
+        controller.finalizeEpoch(AGENT, 1);
+    }
+
     function test_scheduleFailureReverts() public {
         hss.set(21, true);
         vm.expectRevert(abi.encodeWithSelector(HazardEpochController.ScheduleFailed.selector, int64(21)));

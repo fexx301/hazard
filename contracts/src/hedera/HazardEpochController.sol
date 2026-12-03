@@ -37,6 +37,9 @@ contract HazardEpochController is Ownable {
     address public breachRecorder; // the party allowed to record verified breaches (HazardBreachVerifier)
     uint256 public scheduleGasLimit = 1_000_000;
     uint256 public receiverGasLimit = 600_000;
+    /// Hedera's block.timestamp is the start of its ~2s record block, so a call scheduled for second T can
+    /// observe T-1 or T-2 (measured live 2026-12-03: scheduled T=…043 ran with block.timestamp …042).
+    uint64 public constant BLOCK_TIME_SLACK = 3;
 
     mapping(bytes32 agentId => mapping(uint32 epochId => Epoch)) public epochs;
 
@@ -171,7 +174,7 @@ contract HazardEpochController is Ownable {
             return e.ccipMessageId;
         }
         bool breached = e.breachHcsTs != 0;
-        if (!breached && block.timestamp < e.expirySecond) revert EpochNotDue();
+        if (!breached && block.timestamp + BLOCK_TIME_SLACK < e.expirySecond) revert EpochNotDue();
         if (sepoliaReceiver == address(0)) revert ReceiverNotSet();
 
         e.dispatched = true;
