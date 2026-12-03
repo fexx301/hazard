@@ -48,6 +48,7 @@ import {
   runDesk1BuyerCycle,
   runDesk2HunterShort,
 } from './desks.js';
+import { checkLlm } from './llm.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIST_DIR = path.resolve(__dirname, '../../../web/dist');
@@ -383,6 +384,11 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         progress.done = true;
         setProgressSink(null);
       });
+    }
+
+    if (req.method === 'GET' && reqUrl.pathname === '/api/llm-check') {
+      sendJson(res, 200, await checkLlm());
+      return;
     }
 
     if (req.method === 'GET' && reqUrl.pathname === '/api/progress') {

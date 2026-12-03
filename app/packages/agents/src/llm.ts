@@ -1,3 +1,8 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+let lastLlmError: string | null = null;
 export interface BuyerDecision {
   action: 'TRADE' | 'REFUSE';
   proposedHbar: string;
@@ -12,18 +17,49 @@ export interface HunterDecision {
   model: string;
 }
 
+/** Key file written by the user (never by code): ~/.config/hazard/llm.env with OPENROUTER_API_KEY=... */
+function readLlmEnv(name: string): string | undefined {
+  try {
+    const file = process.env.HAZARD_LLM_ENV ?? path.join(os.homedir(), '.config/hazard/llm.env');
+    const line = fs.readFileSync(file, 'utf8').split('\n').find((l) => l.startsWith(`${name}=`));
+    return line?.slice(name.length + 1).trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** OpenRouter (preferred) or OpenAI; both speak the same chat-completions format. */
+function llmProvider(): { url: string; key: string; model: string; extraHeaders: Record<string, string> } | null {
+  const openrouter = process.env.OPENROUTER_API_KEY ?? readLlmEnv('OPENROUTER_API_KEY');
+  if (openrouter) {
+    return {
+      url: 'https://openrouter.ai/api/v1/chat/completions',
+      key: openrouter,
+      model: process.env.HAZARD_LLM_MODEL ?? 'anthropic/claude-haiku-5.5',
+      extraHeaders: { 'x-title': 'Hazard' },
+    };
+  }
+  const openai = process.env.OPENAI_API_KEY ?? readLlmEnv('OPENAI_API_KEY');
+  if (openai) {
+    return { url: 'https://api.openai.com/v1/chat/completions', key: openai, model: process.env.HAZARD_LLM_MODEL ?? 'gpt-4o-mini', extraHeaders: {} };
+  }
+  return null;
+}
+
 async function callOpenAiJson<T>(systemPrompt: string, userPrompt: string): Promise<{ data: T; model: string } | null> {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey || process.env.NODE_ENV === 'test' || process.env.HAZARD_DISABLE_LLM === '1') {
+  const provider = llmProvider();
+  if (!provider || process.env.NODE_ENV === 'test' || process.env.HAZARD_DISABLE_LLM === '1') {
+    lastLlmError = provider ? 'disabled by environment' : 'No AI key: put OPENROUTER_API_KEY in ~/.config/hazard/llm.env';
     return null;
   }
-  const model = process.env.HAZARD_LLM_MODEL ?? 'gpt-4o-mini';
+  const { url, key: apiKey, model, extraHeaders } = provider;
   try {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    const res = await fetch(url, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         authorization: `Bearer ${apiKey}`,
+        ...extraHeaders,
       },
       body: JSON.stringify({
         model,
@@ -36,14 +72,35 @@ async function callOpenAiJson<T>(systemPrompt: string, userPrompt: string): Prom
       }),
       signal: AbortSignal.timeout(12_000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      // never silent: a failed AI call falls back to fixed rules, so say why (OpenAI's message only, never the key)
+      const body: any = await res.json().catch(() => ({}));
+      lastLlmError = `${new URL(url).host} ${res.status}: ${body?.error?.code ?? ''} ${body?.error?.message ?? res.statusText}`.trim();
+      console.warn(`[hazard-llm] ${lastLlmError} -> falling back to deterministic policy`);
+      return null;
+    }
     const j: any = await res.json();
     const content = j?.choices?.[0]?.message?.content;
-    if (!content) return null;
+    if (!content) {
+      lastLlmError = 'OpenAI returned no content';
+      console.warn('[hazard-llm] empty completion -> falling back to deterministic policy');
+      return null;
+    }
+    lastLlmError = null;
     return { data: JSON.parse(content) as T, model };
-  } catch {
+  } catch (err: any) {
+    lastLlmError = `OpenAI call failed: ${err?.name ?? ''} ${err?.message ?? err}`.trim();
+    console.warn(`[hazard-llm] ${lastLlmError} -> falling back to deterministic policy`);
     return null;
   }
+}
+
+
+/** One tiny call to confirm the AI is actually reachable (used by /api/llm-check). Never returns the key. */
+export async function checkLlm(): Promise<{ ok: boolean; provider: string | null; model: string | null; error: string | null }> {
+  const p = llmProvider();
+  const out = await callOpenAiJson<{ ok: boolean }>('Reply with JSON {"ok": true}.', 'ping');
+  return { ok: Boolean(out?.data?.ok), provider: p ? new URL(p.url).host : null, model: out?.model ?? p?.model ?? null, error: out ? null : lastLlmError };
 }
 
 /**
