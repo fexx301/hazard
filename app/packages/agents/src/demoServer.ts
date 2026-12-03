@@ -622,7 +622,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           pushActivity({
             desk: 'BUYER',
             kind: 'REFUSE',
-            title: `Desk 1 Buyer REFUSED Trade — ${out.fetchResult.refusalCode}`,
+            title: `Buyer refused to trade: the odds are above its ${(maxSpreadBps / 100).toFixed(1)}% limit`,
             detail: out.decision.thesis,
             evidenceMode: walletsAvailable ? 'LIVE_RUN' : 'SIMULATED_DESK',
             hcsSequence: out.fetchResult.hcsSequence,
@@ -638,11 +638,11 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
             desk: 'BUYER',
             kind: out.fetchResult?.breachDetected ? 'BREACH_DETECTED' : 'SWAP_EXECUTED',
             title: swap?.swap?.txHash
-              ? `Desk 1 Buyer Swapped ${swap.executedHbar} HBAR → ${swap.swap.actualSauceOut} SAUCE on SaucerSwap V1`
-              : `Desk 1 Buyer Called x402 Oracle (lot #${out.fetchResult?.coverPolicy?.lotId})`,
+              ? `Buyer swapped ${swap.executedHbar} HBAR for ${Number(swap.swap.actualSauceOut).toFixed(2)} SAUCE on SaucerSwap`
+              : `Buyer paid for advice (cover lot ${out.fetchResult?.coverPolicy?.lotId})`,
             detail: out.fetchResult?.breachDetected
-              ? `BREACH DETECTED (${out.fetchResult.breachDetected.breachType}): ${out.fetchResult.breachDetected.detail}. ${swap?.deskScaleExplanation ?? ''}`
-              : `${out.decision.thesis} | Paid $0.01 USDC x402 (${out.fetchResult?.x402TxId ?? 'local'}). ${swap?.deskScaleExplanation ?? ''}`,
+              ? `Breach proven (${out.fetchResult.breachDetected.breachType}): ${out.fetchResult.breachDetected.detail}.${out.fetchResult.breachDetected.filedOnHederaTxHash ? ' The zkTLS proof was verified and recorded on Hedera.' : ''}`
+              : `${out.decision.thesis} Paid $0.01 for the advice over x402.`,
             evidenceMode: swap?.swap?.txHash ? 'LIVE_RUN' : 'SIMULATED_DESK',
             txHash: swap?.swap?.txHash ?? out.fetchResult?.x402TxId,
             explorerUrl: swap?.swap?.hashscanUrl,
@@ -684,7 +684,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         pushActivity({
           desk: 'HUNTER',
           kind: 'CANARY_SHORT',
-          title: `Desk 2 Canary Hunter Shorted $${sharesUsdc} BREACH (${curSpread} → ${out.shortResult?.newSpreadBps ?? curSpread} bps)`,
+          title: `Hunter bet $${sharesUsdc} against the oracle: odds ${(curSpread / 100).toFixed(2)}% → ${((out.shortResult?.newSpreadBps ?? curSpread) / 100).toFixed(2)}%`,
           detail: out.decision.thesis,
           evidenceMode: walletsAvailable ? 'LIVE_RUN' : 'SIMULATED_DESK',
           spreadBps: out.shortResult?.newSpreadBps ?? curSpread,
