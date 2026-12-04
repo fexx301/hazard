@@ -19,6 +19,7 @@
 | **Runs on** | Sepolia (Uniswap v4 hook, ENSv2 names) and Hedera testnet (HIP-1215, HCS, x402, ERC-8004, SaucerSwap), joined by Chainlink CCIP |
 | **Proofs** | Reclaim zkTLS proofs, verified on-chain on Hedera against a pinned attestor ([a real proof verified](https://hashscan.io/testnet/transaction/0x956572d88fa2760e81ae61454e2e237a99e3cba1890eb10209c105b8c6be30de)) |
 | **Tests** | 45 Foundry tests, including stateful invariants against a real v4 `PoolManager` and a real Reclaim proof; 8 app tests |
+| **License** | [MIT](LICENSE) |
 | **Honest scope** | Testnets only. hzUSD is labelled test collateral. The insured oracle is ours, and its failures are switched on deliberately so the story can be run. See the [known limitations](#security-review-and-known-limitations). |
 
 **[Live demo](https://hazard-cds.fly.dev)** · **[For judges](#for-judges)** · **[How it works](#how-it-works)** · **[Every claim, checked](#every-claim-checked)** · **[Prize fit](#prize-fit)** · **[What we hit](#what-we-hit-and-fixed)** · **[Limits](#security-review-and-known-limitations)**
@@ -242,4 +243,4 @@ An end-to-end review (contracts, servers, frontend, hosting, secrets) found the 
 - `app/`: `hazard.fetch()` SDK, MCP server, the three agent desks, ENS gateway, oracle, and the Risk Terminal (`app/web`).
 - `shared/`: interfaces frozen between the two: deployments, HCS schema, ENS record keys.
 
-All code was written after hacking began on 2026-12-03 17:00 UTC. How AI tools were used: [`AI_DISCLOSURE.md`](AI_DISCLOSURE.md).
+All code was written after hacking began on 2026-12-03 17:00 UTC. Licensed under the [MIT License](LICENSE). How AI tools were used: [`AI_DISCLOSURE.md`](AI_DISCLOSURE.md).
