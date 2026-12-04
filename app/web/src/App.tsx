@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, RefreshCw, RotateCcw } from 'lucide-react';
 import { ForecastDial } from './components/ForecastDial';
 import { CurveChart } from './components/CurveChart';
 import { YourWallet } from './components/YourWallet';
 import { SizeRamp } from './components/SizeRamp';
+import { usePulseOnChange, useSecondsSince, useTween } from './motion';
 import type { ActivityEvent, HazardTerminalState, ProgressStage } from './types';
 
 type TabKey = 'forecast' | 'failures' | 'pricing' | 'identity' | 'attacks';
@@ -91,7 +92,7 @@ const short = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '—');
 const pct = (bps: number, d = 2) => `${(bps / 100).toFixed(d)}%`;
 const usd = (v?: string | number) => {
   const n = typeof v === 'string' ? parseFloat(v) : v ?? 0;
-  return `$${n.toLocaleString(undefined, { maximumFractionDigits: n < 100 ? 2 : 0 })}`;
+  return `$${n.toLocaleString(undefined, { minimumFractionDigits: n < 100 ? 2 : 0, maximumFractionDigits: n < 100 ? 2 : 0 })}`;
 };
 
 export function App() {
@@ -152,22 +153,19 @@ export function App() {
     }
   };
 
-  const handleStopChange = async (nextMaxSpreadBps: number) => {
-    setState((prev) => {
-      if (!prev) return prev;
-      const s = prev.interactiveMarket.currentSpreadBps;
-      const full = prev.interactiveMarket.fullSizeBelowBps;
-      const m = s <= full ? 10_000 : s >= nextMaxSpreadBps ? 0 : Math.floor(((nextMaxSpreadBps - s) * 10_000) / (nextMaxSpreadBps - full));
-      return { ...prev, interactiveMarket: { ...prev.interactiveMarket, maxSpreadBps: nextMaxSpreadBps, sizing: { marginalSpreadBps: s, sizeMultiplierBps: m } } };
-    });
-    await fetch('/api/config/dial', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ maxSpreadBps: nextMaxSpreadBps }),
-    }).catch(() => {});
-  };
+  // The stop limit is each visitor's own setting: it never changes the page for anyone else.
+  const [myStop, setMyStop] = useState<number | null>(null);
+  const handleStopChange = (nextMaxSpreadBps: number) => setMyStop(nextMaxSpreadBps);
+  const viewState: HazardTerminalState | null = (() => {
+    const im = state?.interactiveMarket;
+    if (!state || !im || myStop === null) return state;
+    const sp = im.currentSpreadBps;
+    const full = im.fullSizeBelowBps;
+    const mult = sp <= full ? 10_000 : sp >= myStop ? 0 : Math.floor(((myStop - sp) * 10_000) / (myStop - full));
+    return { ...state, interactiveMarket: { ...im, maxSpreadBps: myStop, sizing: { marginalSpreadBps: sp, sizeMultiplierBps: mult } } };
+  })();
 
-  const market = state?.interactiveMarket;
+  const market = viewState?.interactiveMarket;
   const dep = state?.deployments;
   const m = market?.sizing.sizeMultiplierBps ?? 10_000;
   const verdict: Verdict =
@@ -185,24 +183,9 @@ export function App() {
     <div className="min-h-[100dvh] pb-24">
       <Header state={state} busy={busy} onRefresh={() => fetchState(true)} />
 
-      <nav aria-label="Views" className="border-b border-line">
-        <div className="mx-auto flex max-w-[1320px] gap-6 overflow-x-auto px-5 sm:px-8">
-          {TABS.map(({ id, label }) => (
-            <button
-              key={id}
-              onClick={() => setTab(id)}
-              aria-current={tab === id ? 'page' : undefined}
-              className={`-mb-px shrink-0 border-b-2 py-3 text-[15px] transition-colors ${
-                tab === id ? 'border-ink font-semibold text-ink' : 'border-transparent text-stone hover:text-ink'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </nav>
+      <Tabs tab={tab} setTab={setTab} />
 
-      <main className="mx-auto max-w-[1320px] px-5 py-8 sm:px-8">
+      <main key={tab} className="rise-in mx-auto max-w-[1320px] px-5 py-8 sm:px-8">
         {error && (
           <p role="alert" className="mb-6 border-l-4 border-warning bg-warning-soft px-4 py-3 text-[15px] text-ink">
             {error}
@@ -212,7 +195,7 @@ export function App() {
 
         {tab === 'forecast' && market && (
           <Forecast
-            state={state!}
+            state={viewState!}
             verdict={verdict}
             tradeHbar={tradeHbar}
             busy={busy}
@@ -223,7 +206,7 @@ export function App() {
           />
         )}
         {tab === 'failures' && state && <Failures state={state} busy={busy} runAction={runAction} />}
-        {tab === 'pricing' && market && <Pricing state={state!} />}
+        {tab === 'pricing' && market && <Pricing state={viewState!} />}
         {tab === 'identity' && state && <Identity state={state} />}
         {tab === 'attacks' && (
           <AttackLab
@@ -259,11 +242,12 @@ export function App() {
   );
 }
 
-/* ------------------------------------------------------------------ header */
+/* ------------------------------------------------------------------ header + tabs */
 
 function Header({ state, busy, onRefresh }: { state: HazardTerminalState | null; busy: string | null; onRefresh: () => void }) {
   const market = state?.interactiveMarket;
   const topic = state?.deployments?.hederaTestnet?.hcsTopicId ?? '0.0.11716623';
+  const ago = useSecondsSince(state?.updatedAt);
   return (
     <header className="bg-sheet">
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
@@ -272,14 +256,15 @@ function Header({ state, busy, onRefresh }: { state: HazardTerminalState | null;
             <img src="/hazard-mark.svg" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
             <span className="font-display text-[30px] font-bold leading-none tracking-tight">Hazard</span>
           </span>
-          <span className="hidden text-[15px] text-stone sm:inline">Credit risk for AI agents’ suppliers</span>
+          <span className="hidden text-[15px] text-stone md:inline">Credit risk for AI agents’ suppliers</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
           {market && (
-            <span>
-              <span className="font-semibold">{market.ensName}</span>{' '}
-              <span className="text-stone">
-                {STATUS_LABEL[market.status] ?? market.status}, week {market.epochId}
+            <span className="inline-flex items-center gap-2">
+              <span className="live-dot inline-block h-2.5 w-2.5 rounded-full bg-clear" aria-hidden="true" />
+              <span>
+                <span className="font-semibold">Live</span>{' '}
+                <span className="text-stone">{ago === null ? '' : ago < 2 ? 'just updated' : `updated ${ago}s ago`}</span>
               </span>
             </span>
           )}
@@ -288,7 +273,7 @@ function Header({ state, busy, onRefresh }: { state: HazardTerminalState | null;
           </a>
           <button
             onClick={onRefresh}
-            className="inline-flex items-center gap-1.5 rounded border border-ink/20 px-3 py-1.5 hover:border-ink"
+            className="press inline-flex items-center gap-1.5 rounded border border-ink/20 px-3 py-1.5 hover:border-ink"
           >
             <RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} strokeWidth={1.75} />
             Refresh
@@ -296,6 +281,127 @@ function Header({ state, busy, onRefresh }: { state: HazardTerminalState | null;
         </div>
       </div>
     </header>
+  );
+}
+
+function Tabs({ tab, setTab }: { tab: TabKey; setTab: (t: TabKey) => void }) {
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [bar, setBar] = useState({ left: 0, width: 0 });
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = refs.current[tab];
+      if (el) setBar({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    document.fonts?.ready.then(measure).catch(() => {});
+    return () => window.removeEventListener('resize', measure);
+  }, [tab]);
+  return (
+    <nav aria-label="Views" className="border-b border-line">
+      <div className="relative mx-auto flex max-w-[1320px] gap-6 overflow-x-auto px-5 sm:px-8">
+        {TABS.map(({ id, label }) => (
+          <button
+            key={id}
+            ref={(el) => { refs.current[id] = el; }}
+            onClick={() => setTab(id)}
+            aria-current={tab === id ? 'page' : undefined}
+            className={`shrink-0 py-3 text-[15px] transition-colors ${tab === id ? 'font-semibold text-ink' : 'text-stone hover:text-ink'}`}
+          >
+            {label}
+          </button>
+        ))}
+        <span aria-hidden="true" className="tab-underline absolute bottom-0 left-0 h-0.5 bg-ink" style={{ width: bar.width, transform: `translateX(${bar.left}px)` }} />
+      </div>
+    </nav>
+  );
+}
+
+/** A word with a plain-language explanation on hover or keyboard focus. */
+function Term({ children, tip }: { children: React.ReactNode; tip: string }) {
+  return (
+    <span className="group relative inline-block">
+      <span tabIndex={0} className="cursor-help underline decoration-dotted decoration-stone/60 underline-offset-4 outline-none focus-visible:decoration-ink">
+        {children}
+      </span>
+      <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-64 -translate-x-1/2 rounded-md bg-ink px-3 py-2 text-left text-sm font-normal leading-snug text-sheet opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+        {tip}
+      </span>
+    </span>
+  );
+}
+
+const TIPS = {
+  odds: 'The price of cover, read as a probability: what the market thinks the chance is that this service fails this week.',
+  cover: 'Protection anyone can buy. If a failure is proven, every $1 of cover pays $1. Buying it is also a bet that the service will fail.',
+  underwrite: 'Put up money that pays claims if the service fails. Underwriters earn the cover premiums if it doesn’t.',
+  hzusd: 'Test dollars on Sepolia for this demo. Free from a faucet, worth nothing.',
+};
+
+/** First-visit explainer: what this is, in three steps, and where to start. */
+function Intro() {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem('hazard.intro') !== 'hidden';
+    } catch {
+      return true;
+    }
+  });
+  const hide = () => {
+    setOpen(false);
+    try { localStorage.setItem('hazard.intro', 'hidden'); } catch {}
+  };
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} className="text-[15px] text-stone underline decoration-mist hover:text-ink">
+        How this works
+      </button>
+    );
+  }
+  const steps = [
+    ['A market prices each service’s risk', 'AI agents pay other services for data, and some of those services fail them. Hazard runs a market where anyone can buy cover that pays out if a service fails this week. The price of that cover is the market’s odds of failure.'],
+    ['The agent trades by those odds', 'Low odds: it trades at full size. Rising odds: it trades less. Past its limit: it refuses. The dial below is live.'],
+    ['Proven failures pay out by themselves', 'If a failure is proven cryptographically, cover bought beforehand pays out and the service’s operator loses its deposit. Bets placed after the failure get nothing.'],
+  ];
+  return (
+    <section aria-labelledby="intro-title" className="rise-in rounded-xl bg-sheet p-6 shadow-[0_1px_0_rgba(15,31,39,0.06)]">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="intro-title" className="text-[20px] font-semibold">How Hazard works</h2>
+        <button onClick={hide} className="text-[15px] text-stone underline decoration-mist hover:text-ink">Hide</button>
+      </div>
+      <ol className="mt-4 grid gap-6 md:grid-cols-3">
+        {steps.map(([title, body], i) => (
+          <li key={title} className="rise-in flex gap-3" style={{ animationDelay: `${120 + i * 110}ms` }}>
+            <span className="font-display text-[30px] font-bold leading-none text-clear">{i + 1}</span>
+            <span>
+              <span className="block font-semibold leading-snug">{title}</span>
+              <span className="mt-1 block text-[15px] leading-relaxed text-stone">{body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-5 text-[15px]">
+        <span className="font-semibold">Start here:</span> run step 1 of the story below, then watch the odds and the agent react.{' '}
+        <button
+          onClick={() => document.getElementById('story-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          className="underline decoration-mist hover:decoration-ink"
+        >
+          Go to step 1
+        </button>
+      </p>
+    </section>
+  );
+}
+
+/** Dashes flowing from the odds to the agent's decision: the odds drive the trade. */
+function FlowLink({ tone }: { tone: string }) {
+  return (
+    <div aria-hidden="true" className="hidden items-center justify-center lg:flex">
+      <svg viewBox="0 0 56 24" className="w-14">
+        <line x1="2" y1="12" x2="44" y2="12" className="flow-line" stroke={`var(--color-${tone})`} strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M44 5 L54 12 L44 19 Z" fill={`var(--color-${tone})`} />
+      </svg>
+    </div>
   );
 }
 
@@ -344,6 +450,13 @@ function Forecast({
           ? `The odds are between ${pct(market.fullSizeBelowBps, 1)} and ${pct(market.maxSpreadBps, 1)}, so the agent trades less.`
           : `The odds are above the ${pct(market.maxSpreadBps, 1)} limit, so the agent refuses to trade.`;
 
+  const [done, setDone] = useState<Record<string, number>>({});
+  const elapsed = useSecondsSince(busy && progress && !progress.done ? (progress as any).startedAt : undefined);
+  const runStep = async (key: string, run: () => Promise<any>) => {
+    const t0 = Date.now();
+    const out = await run();
+    if (out) setDone((prev) => ({ ...prev, [key]: Math.round((Date.now() - t0) / 1000) }));
+  };
   const buy = (key: string) => () =>
     runAction(key, '/api/action/buyer-cycle', { maxSpreadBps: market.maxSpreadBps, fullSizeBelowBps: market.fullSizeBelowBps, coverUsdc: market.coverUsdc });
   // The order matters on a real market: the stale-advice trade has to happen before the odds pass the limit.
@@ -369,65 +482,57 @@ function Forecast({
   return (
     <div className="space-y-10">
       {/* the forecast: one figure, one dial, one decision */}
-      <section aria-labelledby="forecast-title" className="grid gap-10 lg:grid-cols-[1.25fr_1fr]">
-        <div>
-          <h1 id="forecast-title" className="max-w-[34ch] text-[22px] leading-snug">
-            Chance <span className="font-semibold">{market.ensName}</span> fails this week, as priced by the market
-          </h1>
-          {/* the dial, with the price of cover and how far it has moved this week beside it */}
-          <div className="mt-4 grid items-end gap-6 md:grid-cols-[minmax(0,1fr)_12rem]">
+      <Intro />
+
+      <section aria-labelledby="forecast-title">
+        <h1 id="forecast-title" className="text-[26px] leading-tight">
+          Will <span className="font-semibold">{market.ensName}</span> fail this week?
+          <span className="mt-1 block text-[17px] text-stone">The market’s <Term tip={TIPS.odds}>odds</Term>, and what the buyer agent does about them.</span>
+        </h1>
+
+        <div className="mt-6 grid items-center gap-6 lg:grid-cols-[minmax(0,1.1fr)_3.5rem_minmax(0,1fr)]">
+          <div className="flex flex-col items-center">
             <ForecastDial
               oddsPct={market.currentSpreadBps / 100}
               fullBelowPct={market.fullSizeBelowBps / 100}
               stopAtPct={market.maxSpreadBps / 100}
               breached={breached}
-              readout={breached ? '100%' : pct(market.currentSpreadBps, market.currentSpreadBps >= 1000 ? 1 : 2)}
               readoutTone={breached ? 'fill-warning' : 'fill-ink'}
             />
-            <div className="border-l-4 border-ink pb-8 pl-4">
-              {quote ? (
-                <>
-                  <p className="text-[15px] text-stone">{usd(market.coverUsdc)} of cover costs</p>
-                  <p className="font-display text-[48px] font-bold leading-none">{usd(quote.costUsdc)}</p>
-                  <p className="mt-1 text-[15px] text-stone">this week, an effective rate of {pct(quote.effectiveRateBps)}</p>
-                  {market.openingCostUsdc && parseFloat(quote.costUsdc) - parseFloat(market.openingCostUsdc) >= 0.01 && (
-                    <p className="mt-3 text-[15px] font-semibold text-warning">
-                      Up {usd(parseFloat(quote.costUsdc) - parseFloat(market.openingCostUsdc))} since the week opened at {usd(market.openingCostUsdc)}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className="text-[15px] text-stone">No cover can be bought while the market is {breached ? 'closed' : 'on watch'}.</p>
-              )}
-            </div>
           </div>
+
+          <FlowLink tone={verdict === 'full' ? 'clear' : verdict === 'reduced' ? 'watch' : 'warning'} />
+
+          <Decision
+            market={market}
+            verdict={verdict}
+            tradeHbar={tradeHbar}
+            nextZone={breached || onWatch ? null : nextZone}
+            why={why}
+            quote={quote}
+            breached={breached}
+          />
         </div>
 
-        <div className="lg:border-l lg:border-line lg:pl-10">
-          <h2 className="text-[22px] leading-snug">What the buyer agent may trade</h2>
-          <p className={`mt-2 font-display text-[88px] font-bold leading-none tracking-tight ${style.figure}`}>
-            {tradeHbar.toFixed(2)}
-            <span className="ml-3 font-sans text-[22px] font-normal tracking-normal text-stone">of 1.00 HBAR advised</span>
-          </p>
-          <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className={`rounded px-2.5 py-1 text-[15px] font-semibold ${style.chip}`}>{style.text}</span>
-            {!breached && !onWatch && <span className="text-[15px] text-stone">{nextZone}</span>}
-          </p>
-          <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed">{why}</p>
-
-          <div className="mt-6">
-            <SizeRamp
-              oddsPct={breached ? 25 : market.currentSpreadBps / 100}
-              fullBelowPct={market.fullSizeBelowBps / 100}
-              stopAtPct={market.maxSpreadBps / 100}
-              dotClass={verdict === 'full' ? 'clear' : verdict === 'reduced' ? 'watch' : 'warning'}
-            />
+        <div className="mt-8 grid gap-8 border-t border-line pt-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <div>
+            <h2 className="text-[17px] font-semibold">The agent’s rule</h2>
+            <p className="text-[15px] text-stone">
+              Full size up to {pct(market.fullSizeBelowBps, 1)}, shrinking steadily to nothing at {pct(market.maxSpreadBps, 1)}. The dot is now.
+            </p>
+            <div className="mt-2">
+              <SizeRamp
+                oddsPct={breached ? 25 : market.currentSpreadBps / 100}
+                fullBelowPct={market.fullSizeBelowBps / 100}
+                stopAtPct={market.maxSpreadBps / 100}
+                dotClass={verdict === 'full' ? 'clear' : verdict === 'reduced' ? 'watch' : 'warning'}
+              />
+            </div>
           </div>
-
-          <div className="mt-4 border-t border-line pt-5">
+          <div className="lg:pt-1">
             <label htmlFor="stop" className="flex items-baseline justify-between gap-4">
-              <span className="text-[17px]">Stop trading when the odds reach</span>
-              <span className="font-display text-[28px] font-semibold">{pct(market.maxSpreadBps, 1)}</span>
+              <span className="text-[17px] font-semibold">Stop trading when the odds reach</span>
+              <span className="font-display text-[30px] font-semibold">{pct(market.maxSpreadBps, 1)}</span>
             </label>
             <input
               id="stop"
@@ -439,8 +544,8 @@ function Forecast({
               onChange={(e) => onStopChange(Number(e.target.value))}
               className="stop-slider mt-4 w-full"
             />
-            <p className="mt-3 text-[15px] text-stone">
-              Full size up to {pct(market.fullSizeBelowBps, 1)}, shrinking steadily to nothing at {pct(market.maxSpreadBps, 1)}. The AI may propose less, never more.
+            <p className="mt-3 text-[15px] leading-relaxed text-stone">
+              Drag it and watch the decision change. This is the buyer’s own limit; the AI may propose a smaller trade, never a bigger one.
             </p>
           </div>
         </div>
@@ -463,21 +568,38 @@ function Forecast({
           </button>
         </div>
         <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {steps.map((s, i) => (
-            <li key={s.key}>
-              <button
-                disabled={Boolean(busy)}
-                onClick={s.run}
-                className="group flex h-full w-full gap-3 rounded-md border border-ink/15 bg-sheet p-4 text-left transition-colors hover:border-ink disabled:opacity-50"
-              >
-                <span className="font-display text-[26px] font-bold leading-none text-mist group-hover:text-ink">{i + 1}</span>
-                <span>
-                  <span className="block font-semibold leading-snug">{busy === s.key ? 'Running…' : s.title}</span>
-                  <span className="mt-1 block text-sm leading-snug text-stone">{s.detail}</span>
-                </span>
-              </button>
-            </li>
-          ))}
+          {steps.map((s, i) => {
+            const running = busy === s.key;
+            const took = done[s.key];
+            const startHere = i === 0 && Object.keys(done).length === 0 && !busy;
+            return (
+              <li key={s.key} className="rise-in" style={{ animationDelay: `${i * 45}ms` }}>
+                <button
+                  disabled={Boolean(busy)}
+                  onClick={() => runStep(s.key, s.run)}
+                  className={`press group relative flex h-full w-full gap-3 overflow-hidden rounded-md border bg-sheet p-4 text-left hover:border-ink disabled:cursor-not-allowed ${
+                    running ? 'border-ink' : startHere ? 'border-clear ring-2 ring-clear/30' : 'border-ink/15'
+                  } ${busy && !running ? 'opacity-50' : ''}`}
+                >
+                  <span className={`font-display text-[26px] font-bold leading-none ${took !== undefined ? 'text-clear' : running ? 'text-ink' : 'text-mist group-hover:text-ink'}`}>
+                    {took !== undefined ? '✓' : i + 1}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold leading-snug">{s.title}</span>
+                    <span className="mt-1 block text-sm leading-snug text-stone">
+                      {running ? `Running on-chain… ${elapsed ?? 0}s` : took !== undefined ? `Done in ${took}s. Run again to repeat.` : s.detail}
+                    </span>
+                    {startHere && <span className="mt-2 inline-block rounded bg-clear-soft px-2 py-0.5 text-sm font-semibold text-clear">Start here</span>}
+                  </span>
+                  {running && (
+                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 overflow-hidden bg-ink/10">
+                      <span className="run-bar block h-full w-1/3 bg-ink" />
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
         </ol>
         {progress && progress.stages.length > 0 && (
           <div aria-live="polite" className="mt-5 border-l-4 border-ink bg-sheet px-4 py-3">
@@ -486,7 +608,7 @@ function Forecast({
             </p>
             <ol className="mt-2 space-y-1 text-[15px]">
               {progress.stages.map((st, i) => (
-                <li key={i} className="flex flex-wrap items-baseline gap-x-3">
+                <li key={i} className="slide-in flex flex-wrap items-baseline gap-x-3">
                   <span className={i === progress.stages.length - 1 && !progress.done ? 'text-ink' : 'text-clear'}>
                     {i === progress.stages.length - 1 && !progress.done ? '…' : '✓'}
                   </span>
@@ -520,7 +642,78 @@ function Forecast({
   );
 }
 
+function Decision({
+  market,
+  verdict,
+  tradeHbar,
+  nextZone,
+  why,
+  quote,
+  breached,
+}: {
+  market: HazardTerminalState['interactiveMarket'];
+  verdict: Verdict;
+  tradeHbar: number;
+  nextZone: string | null;
+  why: string;
+  quote: HazardTerminalState['interactiveMarket']['quoteForCover'];
+  breached: boolean;
+}) {
+  const style = VERDICT_STYLE[verdict];
+  const size = useTween(tradeHbar, { from: 0, duration: 900 });
+  const cost = useTween(quote ? parseFloat(quote.costUsdc) : 0, { from: 0, duration: 900 });
+  const pulse = usePulseOnChange(verdict);
+  const tone = verdict === 'full' ? 'clear' : verdict === 'reduced' ? 'watch' : 'warning';
+  const opened = market.openingCostUsdc ? parseFloat(market.openingCostUsdc) : null;
+  const rise = quote && opened !== null ? parseFloat(quote.costUsdc) - opened : 0;
+  return (
+    <div
+      className={`rise-in rounded-xl border-l-4 bg-sheet p-6 shadow-[0_1px_0_rgba(15,31,39,0.06)] ${pulse ? 'card-ring' : ''}`}
+      style={{ borderLeftColor: `var(--color-${tone})`, color: `var(--color-${tone})`, animationDelay: '350ms' }}
+    >
+      <div className="text-ink">
+        <p className="text-[15px] text-stone">So the buyer agent may trade</p>
+        <p className={`mt-1 font-display text-[84px] font-bold leading-none tracking-tight ${style.figure}`}>
+          {size.toFixed(2)}
+          <span className="ml-3 font-sans text-[20px] font-normal tracking-normal text-stone">of 1.00 HBAR advised</span>
+        </p>
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className={`inline-block rounded px-2.5 py-1 text-[15px] font-semibold ${style.chip} ${pulse ? 'chip-pulse' : ''}`}>{style.text}</span>
+          {nextZone && <span className="text-[15px] text-stone">{nextZone}</span>}
+        </p>
+        <p className="mt-3 text-[17px] leading-relaxed">{why}</p>
+
+        <div className="mt-5 border-t border-line pt-4">
+          {quote ? (
+            <>
+              <p className="text-[15px] text-stone">
+                <Term tip={TIPS.cover}>{usd(market.coverUsdc)} of cover</Term> now costs
+              </p>
+              <p className="flex flex-wrap items-baseline gap-x-3">
+                <span className="font-display text-[40px] font-bold leading-tight">{usd(cost)}</span>
+                <span className="text-[15px] text-stone">an effective rate of {pct(quote.effectiveRateBps)}</span>
+              </p>
+              {opened !== null && rise >= 0.01 && (
+                <p className="text-[15px] font-semibold text-warning">Up {usd(rise)} since the week opened at {usd(opened)}</p>
+              )}
+            </>
+          ) : (
+            <p className="text-[15px] text-stone">No cover can be bought while the market is {breached ? 'closed' : 'on watch'}.</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Tape({ events }: { events: ActivityEvent[] }) {
+  const seen = useRef<Set<string> | null>(null);
+  if (seen.current === null) seen.current = new Set(events.map((e) => e.id));
+  const fresh = new Set(events.filter((e) => !seen.current!.has(e.id)).map((e) => e.id));
+  useEffect(() => {
+    const t = setTimeout(() => events.forEach((e) => seen.current!.add(e.id)), 2600);
+    return () => clearTimeout(t);
+  }, [events]);
   return (
     <div>
       <h2 className="text-[22px]">What just happened</h2>
@@ -530,7 +723,7 @@ function Tape({ events }: { events: ActivityEvent[] }) {
           const refused = Boolean(ev.refusalCode) || ev.kind === 'REFUSE' || ev.kind === 'REFUSAL_PROVED';
           const failed = ev.kind === 'REFUSAL_FAILED';
           return (
-            <li key={ev.id} className={`border-l-4 py-3 pl-4 ${failed ? 'border-warning' : refused ? 'border-watch' : 'border-line'}`}>
+            <li key={ev.id} className={`border-l-4 py-3 pl-4 ${failed ? 'border-warning' : refused ? 'border-watch' : 'border-line'} ${fresh.has(ev.id) ? 'slide-in fresh' : ''}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-stone">
                 <span>
                   <span className="font-semibold text-ink">{DESK_LABEL[ev.desk] ?? ev.desk}</span>{' '}

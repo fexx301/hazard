@@ -9,8 +9,8 @@ interface SizeRampProps {
 
 /** The trading rule drawn as a line: full size, then a straight ramp down to nothing. The dot is now. */
 export const SizeRamp: React.FC<SizeRampProps> = ({ oddsPct, fullBelowPct, stopAtPct, dotClass }) => {
-  const W = 460;
-  const H = 150;
+  const W = 760;
+  const H = 170;
   const pad = { l: 44, r: 16, t: 14, b: 30 };
   const xMax = Math.max(stopAtPct * 1.6, 8);
   const x = (p: number) => pad.l + (Math.min(p, xMax) / xMax) * (W - pad.l - pad.r);
@@ -35,8 +35,8 @@ export const SizeRamp: React.FC<SizeRampProps> = ({ oddsPct, fullBelowPct, stopA
         points={`${x(0)},${y(1)} ${x(fullBelowPct)},${y(1)} ${x(stopAtPct)},${y(0)} ${x(xMax)},${y(0)}`}
         fill="none" stroke="var(--color-ink)" strokeWidth="2.5" strokeLinejoin="round"
       />
-      <circle className="needle" cx={dotX} cy={y(sizeAt(oddsPct))} r="8" fill="currentColor" stroke="var(--color-sheet)" strokeWidth="3"
-        style={{ color: `var(--color-${dotClass})` }} />
+      <circle className="glide" cx={0} cy={0} r="8" fill="currentColor" stroke="var(--color-sheet)" strokeWidth="3"
+        style={{ color: `var(--color-${dotClass})`, transform: `translate(${dotX}px, ${y(sizeAt(oddsPct))}px)` }} />
       {offScale && <text x={dotX - 12} y={y(0) - 14} textAnchor="end" fontSize="12" className="fill-warning">{oddsPct.toFixed(1)}% →</text>}
     </svg>
   );

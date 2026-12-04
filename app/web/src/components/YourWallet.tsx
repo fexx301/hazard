@@ -20,7 +20,11 @@ const USD = 1_000_000n;
 
 declare global {
   interface Window {
-    ethereum?: { request: (args: { method: string; params?: unknown[] }) => Promise<any> };
+    ethereum?: {
+      request: (args: { method: string; params?: unknown[] }) => Promise<any>;
+      on?: (event: string, fn: (...args: any[]) => void) => void;
+      removeListener?: (event: string, fn: (...args: any[]) => void) => void;
+    };
   }
 }
 
@@ -54,6 +58,45 @@ export const YourWallet: React.FC<Props> = ({ ensName, hook, hzUsd, onChanged })
   useEffect(() => {
     if (account) refresh(account).catch(() => {});
   }, [account, ensName, refresh]);
+
+  // follow account / network switches made inside the wallet
+  useEffect(() => {
+    const eth = window.ethereum;
+    if (!eth?.on || !account) return;
+    const onAccounts = (accs: string[]) => {
+      if (!accs?.length) disconnectLocal();
+      else setAccount(accs[0] as Address);
+    };
+    const onChain = (id: string) => {
+      if (id !== '0xaa36a7') {
+        setError('Your wallet switched away from Sepolia. Switch back to keep trading here.');
+      } else setError(null);
+    };
+    eth.on('accountsChanged', onAccounts);
+    eth.on('chainChanged', onChain);
+    return () => {
+      eth.removeListener?.('accountsChanged', onAccounts);
+      eth.removeListener?.('chainChanged', onChain);
+    };
+  }, [account]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const disconnectLocal = () => {
+    setAccount(null);
+    setBalance(null);
+    setUnderwritten(0n);
+    setLog([]);
+    setError(null);
+  };
+
+  /** Revokes this site's permission in the wallet (MetaMask supports this), then forgets the address here. */
+  const disconnect = async () => {
+    try {
+      await window.ethereum?.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] });
+    } catch {
+      // wallets without revoke support: forgetting it here is all we can do
+    }
+    disconnectLocal();
+  };
 
   const wallet = () => createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
 
@@ -150,15 +193,21 @@ export const YourWallet: React.FC<Props> = ({ ensName, hook, hzUsd, onChanged })
         </button>
       ) : (
         <div className="mt-4 space-y-4">
-          <p className="text-[15px]">
-            <span className="font-mono text-[13px]">{account.slice(0, 6)}…{account.slice(-4)}</span>
-            <span className="ml-4">Balance {balance === null ? '…' : `${(Number(balance) / 1e6).toLocaleString()} hzUSD`}</span>
-            {underwritten > 0n && <span className="ml-4 text-stone">Underwriting {(Number(underwritten) / 1e6).toLocaleString()} shares</span>}
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px]">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-clear" aria-hidden="true" />
+              <span className="font-mono text-[13px]">{account.slice(0, 6)}…{account.slice(-4)}</span>
+            </span>
+            <button onClick={disconnect} disabled={Boolean(busy)} className="text-sm text-stone underline decoration-mist hover:text-ink disabled:opacity-40">
+              Disconnect
+            </button>
+            <span>Balance {balance === null ? '…' : `${(Number(balance) / 1e6).toLocaleString()} hzUSD`}</span>
+            {underwritten > 0n && <span className="text-stone">Underwriting {(Number(underwritten) / 1e6).toLocaleString()} shares</span>}
           </p>
           <div className="flex flex-wrap gap-3">
-            <button disabled={Boolean(busy)} onClick={getHzUsd} className={button}>{busy === 'faucet' ? 'Getting hzUSD…' : 'Get 1,000 test hzUSD'}</button>
-            <button disabled={Boolean(busy) || !enough} onClick={() => buyCover(100)} className={button}>{busy === 'cover' ? 'Buying cover…' : 'Buy $100 of cover'}</button>
-            <button disabled={Boolean(busy) || !enough} onClick={() => underwrite(500)} className={button}>{busy === 'underwrite' ? 'Underwriting…' : 'Underwrite $500'}</button>
+            <button disabled={Boolean(busy)} onClick={getHzUsd} className={`press ${button}`}>{busy === 'faucet' ? 'Getting hzUSD…' : 'Get 1,000 test hzUSD'}</button>
+            <button disabled={Boolean(busy) || !enough} onClick={() => buyCover(100)} className={`press ${button}`}>{busy === 'cover' ? 'Buying cover…' : 'Buy $100 of cover'}</button>
+            <button disabled={Boolean(busy) || !enough} onClick={() => underwrite(500)} className={`press ${button}`}>{busy === 'underwrite' ? 'Underwriting…' : 'Underwrite $500'}</button>
           </div>
           {!enough && balance !== null && <p className="text-sm text-stone">Get test hzUSD first.</p>}
         </div>

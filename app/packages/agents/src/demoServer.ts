@@ -568,6 +568,12 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
 
       // Dial configuration update (v2.5 one-dial maxSpreadBps + optional fullSizeBelowBps)
       if (req.method === 'POST' && reqUrl.pathname === '/api/config/dial') {
+        // the server-wide default limit: operators only (visitors keep their own limit in the browser)
+        const ip = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress || '';
+        if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)) {
+          sendJson(res, 403, { error: 'The default limit can only be changed by the operator. Your slider only affects your own view.' });
+          return;
+        }
         const body = await readJsonBody(req);
         if (typeof body.maxSpreadBps === 'number') {
           demo.maxSpreadBps = Math.max(100, Math.min(5000, Math.round(body.maxSpreadBps)));
