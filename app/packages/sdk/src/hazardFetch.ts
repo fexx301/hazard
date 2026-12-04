@@ -526,14 +526,14 @@ export function createHazardClient(config: HazardClientConfig = {}) {
     if (offeredAmountAtomic && BigInt(offeredAmountAtomic) > expectedMaxPriceAtomic) {
       breachDetected = {
         breachType: 'TERM_DRIFT_TX',
-        detail: `x402 price drifted to ${offeredAmountAtomic} atomic USDC (> SLA ${expectedMaxPriceAtomic})`,
+        detail: `x402 price drifted to ${offeredAmountAtomic} atomic USDC (> SLA ${expectedMaxPriceAtomic}); logged on HCS only, on-chain drift filing is disabled until terms are operator-signed`,
         proofDigest: zkProofDigest,
         observedAtSec: nowSec,
       };
     } else if (offeredPayTo && offeredPayTo !== expectedPayee) {
       breachDetected = {
         breachType: 'TERM_DRIFT_TX',
-        detail: `x402 payee drifted to ${offeredPayTo} (!= SLA ${expectedPayee})`,
+        detail: `x402 payee drifted to ${offeredPayTo} (!= SLA ${expectedPayee}); logged on HCS only, on-chain drift filing is disabled until terms are operator-signed`,
         proofDigest: zkProofDigest,
         observedAtSec: nowSec,
       };

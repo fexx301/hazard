@@ -69,4 +69,11 @@ contract RealReclaimProofTest is Test {
         vm.expectRevert(HazardBreachVerifier.IdentifierMismatch.selector);
         v.verifyZkTlsBreach(agent, 1, BreachType.STALE_DATA_200, info, signed, 0, 0);
     }
+
+    /// The real proof still verifies under the live SLA shape, which pins an unmatchable tokenHash (TERM_DRIFT off).
+    function test_realProof_acceptedWithTermDriftDisabled() public {
+        v.pinSla(agent, HazardBreachVerifier.Sla(keccak256(bytes(oracleUrl)), keccak256("hazard.quote.v1"), keccak256("0.0.11654585"), bytes32(uint256(1)), 10_000, 0, false));
+        bytes32 digest = v.verifyZkTlsBreach(agent, 1, BreachType.STALE_DATA_200, info, signed, signed.claim.timestampS, bytes32("hcs"));
+        assertEq(digest, signed.claim.identifier);
+    }
 }

@@ -73,7 +73,7 @@ def prepare(label):
         desk_send("BUYER_LP", HOOK, "depositSeniorLiquidity(bytes32,uint256)", node, "2000000000")
 
     # Hedera: SLA pin + epoch with a self-scheduled close
-    sla = f"({E.cast('keccak', ORACLE_URL)},{E.cast('keccak', 'hazard.quote.v1')},{E.cast('keccak', '0.0.11654585')},{E.cast('keccak', '0.0.429274')},10000,60,true)"
+    sla = f"({E.cast('keccak', ORACLE_URL)},{E.cast('keccak', 'hazard.quote.v1')},{E.cast('keccak', '0.0.11654585')},0x{'00' * 31}01,10000,60,true)"  # tokenHash with no preimage: TERM_DRIFT filing disabled (see disable_term_drift.py)
     deployer_send(VERIFIER, "pinSla(bytes32,(bytes32,bytes32,bytes32,bytes32,uint256,uint64,bool))", node, sla, rpc=HEDERA)
     epoch = E.cast("call", CONTROLLER, "epochs(bytes32,uint32)(uint64,uint64,uint8,bool,bytes32,bytes32,bytes32,uint256,address,bytes32)", node, "1", "--rpc-url", HEDERA)
     if epoch.splitlines()[0].split()[0] == "0":

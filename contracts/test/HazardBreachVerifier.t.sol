@@ -147,4 +147,36 @@ contract HazardBreachVerifierTest is Test {
         v.verifyHederaTxDrift(AGENT, 1, i, s, 0, 0);
         assertEq(sink.calls(), 2);
     }
+
+    /// Known hole (security review finding 1): the drift path cannot tell the operator's x402 settlement from any
+    /// other USDC transfer, so a stranger's unrelated transfer is accepted as "term drift".
+    function test_termDrift_unrelatedTransfer_isAccepted_knownHole() public {
+        string memory mirror = "https://testnet.mirrornode.hedera.com/api/v1/transactions/0.0.999-1796300000-000000009";
+        string memory stranger = '{"extractedParameters":{"payee":"0.0.777","amount":"1","token":"0.0.429274"}}';
+        (Claims.ClaimInfo memory i, Claims.SignedClaim memory s) = _proof(mirror, stranger, 1_800_000_000, witnessKey);
+        v.verifyHederaTxDrift(AGENT, 1, i, s, 0, 0);
+        assertEq(uint8(sink.lastType()), uint8(BreachType.TERM_DRIFT_TX));
+    }
+
+    /// The live mitigation: re-pin the SLA with a tokenHash no string hashes to. Drift filings of every kind revert;
+    /// stale-data breaches (the path the product relies on) still verify.
+    function test_termDrift_disabledByUnmatchableTokenHash_staleStillWorks() public {
+        v.pinSla(AGENT, HazardBreachVerifier.Sla(keccak256(bytes(URL)), keccak256("hazard.quote.v1"), keccak256("0.0.11654585"), bytes32(uint256(1)), 10_000, 60, false));
+        string memory mirror = "https://testnet.mirrornode.hedera.com/api/v1/transactions/0.0.999-1796300000-000000009";
+        string[3] memory ctxs = [
+            '{"extractedParameters":{"payee":"0.0.777","amount":"1","token":"0.0.429274"}}',
+            '{"extractedParameters":{"payee":"0.0.11654585","amount":"25000","token":"0.0.429274"}}',
+            '{"extractedParameters":{"payee":"0.0.666","amount":"10000","token":"0.0.429274"}}'
+        ];
+        for (uint256 k; k < ctxs.length; ++k) {
+            (Claims.ClaimInfo memory i, Claims.SignedClaim memory s) = _proof(mirror, ctxs[k], uint32(1_800_000_000 + k), witnessKey);
+            vm.expectRevert(HazardBreachVerifier.NotABreach.selector);
+            v.verifyHederaTxDrift(AGENT, 1, i, s, 0, 0);
+        }
+        assertEq(sink.calls(), 0);
+
+        (Claims.ClaimInfo memory si, Claims.SignedClaim memory ss) = _proof(URL, _ctx("1799999000"), 1_800_000_000, witnessKey);
+        v.verifyZkTlsBreach(AGENT, 1, BreachType.STALE_DATA_200, si, ss, 0, 0);
+        assertEq(uint8(sink.lastType()), uint8(BreachType.STALE_DATA_200));
+    }
 }
