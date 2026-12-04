@@ -338,6 +338,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
     if (!m) return [];
     const pool = { juniorBond: BigInt(m.juniorBondAtomic), seniorLiquidity: BigInt(m.seniorLiquidityAtomic), breachOI: 0n, baselineSpreadBps: m.baselineSpreadBps };
     const qCap = computeQCap(pool.juniorBond, pool.seniorLiquidity);
+    if (qCap === 0n) return []; // a slashed market has no capacity, so there is no curve to draw
     const points = [];
     for (let i = 0; i <= 26; i++) {
       const qAtomic = (qCap * BigInt(i)) / 26n;
