@@ -1,10 +1,11 @@
 import React from 'react';
+import { RAMP } from './ForecastDial';
 
 interface SizeRampProps {
   oddsPct: number;
   fullBelowPct: number;
   stopAtPct: number;
-  dotClass: string;
+  dotClass: keyof typeof RAMP;
 }
 
 /** The trading rule drawn as a line: full size, then a straight ramp down to nothing. The dot is now. */
@@ -36,7 +37,7 @@ export const SizeRamp: React.FC<SizeRampProps> = ({ oddsPct, fullBelowPct, stopA
         fill="none" stroke="var(--color-ink)" strokeWidth="2.5" strokeLinejoin="round"
       />
       <circle className="glide" cx={0} cy={0} r="8" fill="currentColor" stroke="var(--color-sheet)" strokeWidth="3"
-        style={{ color: `var(--color-${dotClass})`, transform: `translate(${dotX}px, ${y(sizeAt(oddsPct))}px)` }} />
+        style={{ color: RAMP[dotClass][1], transition: 'color 400ms ease, transform 700ms cubic-bezier(0.22, 1, 0.36, 1)', transform: `translate(${dotX}px, ${y(sizeAt(oddsPct))}px)` }} />
       {offScale && <text x={dotX - 12} y={y(0) - 14} textAnchor="end" fontSize="12" className="fill-warning">{oddsPct.toFixed(1)}% →</text>}
     </svg>
   );

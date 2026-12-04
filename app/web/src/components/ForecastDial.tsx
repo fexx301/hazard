@@ -23,7 +23,7 @@ const arc = (from: number, to: number, r = R) => {
 };
 
 /** The dial's own vivid ramp: each band runs light to deep, so the arc reads as rising risk. Text keeps the muted tokens. */
-const RAMP = {
+export const RAMP = {
   clear: ['#3fd394', '#10a56c'],
   watch: ['#ffd84a', '#f7a400'],
   warning: ['#ff6b3d', '#dc1f1a'],
