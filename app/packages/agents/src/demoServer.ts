@@ -531,12 +531,19 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
                 coverUsdc: demo.coverUsdc,
                 sizing,
                 // what the same cover cost at the week's opening odds (zero open interest), from the on-chain parameters
-                openingCostUsdc: formatUsdc6(
-                  quoteBreachBuyLocal(
-                    { juniorBond: BigInt(live.juniorBondAtomic), seniorLiquidity: BigInt(live.seniorLiquidityAtomic), breachOI: 0n, baselineSpreadBps: live.baselineSpreadBps },
-                    BigInt(demo.coverUsdc) * USD_SCALE,
-                  ).cost,
-                ),
+                openingCostUsdc: (() => {
+                  // a slashed or empty market has no capacity: no opening price, rather than a failed page
+                  try {
+                    return formatUsdc6(
+                      quoteBreachBuyLocal(
+                        { juniorBond: BigInt(live.juniorBondAtomic), seniorLiquidity: BigInt(live.seniorLiquidityAtomic), breachOI: 0n, baselineSpreadBps: live.baselineSpreadBps },
+                        BigInt(demo.coverUsdc) * USD_SCALE,
+                      ).cost,
+                    );
+                  } catch {
+                    return null;
+                  }
+                })(),
                 quoteForCover: sampleQuote
                   ? {
                       coverUsdc: demo.coverUsdc,
@@ -711,6 +718,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           latencyMs: Number(body.latencyMs ?? 2480),
           poolDivergenceBps: Number(body.poolDivergenceBps ?? 13),
           targetShortUsdc: sharesUsdc,
+          instructed: true, // the visitor pressed "Hunter bets $X": that is the instruction
         });
 
         pushActivity({

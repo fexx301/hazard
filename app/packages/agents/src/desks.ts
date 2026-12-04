@@ -204,11 +204,14 @@ export async function runDesk2HunterShort(
     latencyMs: number;
     poolDivergenceBps: number;
     targetShortUsdc: number;
+    /** An operator's explicit instruction (a demo step button): the model still writes the thesis, but the bet is placed. */
+    instructed?: boolean;
   },
 ) {
   const decision = await decideHunterShort(params);
   if (decision.action === 'HOLD') {
-    return { decision, shortResult: null };
+    if (!params.instructed) return { decision, shortResult: null };
+    decision.thesis = `Instructed bet (the model advised holding: ${decision.thesis})`.slice(0, 240);
   }
   const outStr = await rig.api.run('canary_short_tool', {
     ensName: params.ensName,
