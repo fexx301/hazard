@@ -423,7 +423,8 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         for (const [k, v] of Object.entries(req.headers)) {
           if (typeof v === 'string' && k !== 'host' && k !== 'content-length') headers[k] = v;
         }
-        const upstream = await fetch(`${oracle.baseUrl}${subPath}`, {
+        // always the internal port: oracle.baseUrl is the PUBLIC url when hosted, which would loop back through this proxy
+        const upstream = await fetch(`http://127.0.0.1:${oraclePort}${subPath}`, {
           method: req.method,
           headers,
           body: bodyBuf,
