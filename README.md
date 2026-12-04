@@ -10,7 +10,7 @@ Built for ETHGlobal Agentic Markets (Classic track). All code in this repository
 - `app/` — `hazard.fetch()`, MCP tool, agent desks, Risk Terminal
 - `shared/` — frozen interfaces shared by both: deployments, HCS schema, ENS record keys
 
-Status: under construction.
+**Live demo:** https://hazard-cds.fly.dev (Sepolia + Hedera testnet). Contracts, deployments and the full story have run live end to end; see the sections below.
 
 ## Uniswap v4: where Hazard uses v4
 
