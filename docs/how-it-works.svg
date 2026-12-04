@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="Barlow, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title>How Hazard works: an agent reads a supplier's odds on ENS, sizes its trade and buys cover through a Uniswap v4 hook on Sepolia, pays the supplier over x402 on Hedera, proves a failure with zkTLS on Hedera, and a self-scheduled Hedera transaction sends the verdict to Sepolia over Chainlink CCIP, where the hook pays cover bought before the failure.</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0f1f27"/>
+    </marker>
+    <marker id="w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#c2361f"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="640" rx="16" fill="#e7ecea"/>
+
+  <!-- lanes -->
+  <rect x="240" y="24" width="936" height="244" rx="12" fill="#f7f9f8" stroke="#d3dbd8"/>
+  <text x="262" y="56" font-size="16" font-weight="700" fill="#5a6a70">Sepolia</text>
+  <rect x="240" y="352" width="936" height="264" rx="12" fill="#f7f9f8" stroke="#d3dbd8"/>
+  <text x="262" y="384" font-size="16" font-weight="700" fill="#5a6a70">Hedera testnet</text>
+  <text x="262" y="600" font-size="14" fill="#5a6a70">Every decision, warning and proof is also written to the HCS audit log (topic 0.0.11716623).</text>
+
+  <!-- agent -->
+  <rect x="24" y="250" width="180" height="116" rx="12" fill="#0f1f27"/>
+  <text x="114" y="292" text-anchor="middle" font-size="20" font-weight="700" fill="#f7f9f8">AI agent</text>
+  <text x="114" y="318" text-anchor="middle" font-size="14" fill="#c9d3d0">pays suppliers for data,</text>
+  <text x="114" y="338" text-anchor="middle" font-size="14" fill="#c9d3d0">trades on what they say</text>
+
+  <!-- ENS -->
+  <rect x="270" y="72" width="270" height="168" rx="10" fill="#fff" stroke="#0f1f27" stroke-width="1.5"/>
+  <text x="290" y="104" font-size="19" font-weight="700" fill="#0f1f27">price-oracle.hazard.eth</text>
+  <text x="290" y="130" font-size="14" fill="#5a6a70">ENSv2 name for the supplier</text>
+  <text x="290" y="160" font-size="14" fill="#0f1f27">· odds read live via CCIP-Read</text>
+  <text x="290" y="182" font-size="14" fill="#0f1f27">· risk records locked to the protocol</text>
+  <text x="290" y="204" font-size="14" fill="#0f1f27">· linked to its ERC-8004 identity</text>
+  <text x="300" y="226" font-size="14" fill="#0f1f27">on Hedera (ENSIP-25)</text>
+
+  <!-- hook -->
+  <rect x="600" y="72" width="548" height="168" rx="10" fill="#fff" stroke="#0f1f27" stroke-width="1.5"/>
+  <text x="620" y="104" font-size="19" font-weight="700" fill="#0f1f27">Uniswap v4 pool + HazardHook</text>
+  <text x="620" y="130" font-size="14" fill="#5a6a70">a credit default swap market for that supplier</text>
+  <text x="620" y="160" font-size="14" fill="#0f1f27">· prices cover on a bounded curve: more cover sold, higher odds</text>
+  <text x="620" y="182" font-size="14" fill="#0f1f27">· on a proven failure the operator's bond pays first</text>
+  <text x="620" y="204" font-size="14" fill="#0f1f27">· pays $1 per $1 of cover bought before the failure,</text>
+  <text x="630" y="226" font-size="14" fill="#0f1f27">nothing for cover bought after it</text>
+
+  <!-- x402 supplier -->
+  <rect x="270" y="404" width="246" height="168" rx="10" fill="#fff" stroke="#0f1f27" stroke-width="1.5"/>
+  <text x="290" y="436" font-size="19" font-weight="700" fill="#0f1f27">Paid data API</text>
+  <text x="290" y="462" font-size="14" fill="#5a6a70">the supplier being insured</text>
+  <text x="290" y="492" font-size="14" fill="#0f1f27">· paid per call in USDC (x402)</text>
+  <text x="290" y="514" font-size="14" fill="#0f1f27">· agent trades on SaucerSwap</text>
+  <text x="300" y="536" font-size="14" fill="#0f1f27">at the size the odds allow</text>
+
+  <!-- verifier -->
+  <rect x="560" y="404" width="270" height="168" rx="10" fill="#fff" stroke="#0f1f27" stroke-width="1.5"/>
+  <text x="580" y="436" font-size="19" font-weight="700" fill="#0f1f27">Breach verifier</text>
+  <text x="580" y="462" font-size="14" fill="#5a6a70">checks a zkTLS proof (Reclaim)</text>
+  <text x="580" y="492" font-size="14" fill="#0f1f27">· stale data or wrong schema</text>
+  <text x="590" y="514" font-size="14" fill="#0f1f27">on a paid 200 OK only</text>
+  <text x="580" y="536" font-size="14" fill="#0f1f27">· breach time = the notary's</text>
+  <text x="590" y="558" font-size="14" fill="#0f1f27">signed timestamp</text>
+
+  <!-- controller -->
+  <rect x="874" y="404" width="274" height="168" rx="10" fill="#fff" stroke="#0f1f27" stroke-width="1.5"/>
+  <text x="894" y="436" font-size="19" font-weight="700" fill="#0f1f27">Epoch controller</text>
+  <text x="894" y="462" font-size="14" fill="#5a6a70">closes each week by itself</text>
+  <text x="894" y="492" font-size="14" fill="#0f1f27">· HIP-1215 schedules its own</text>
+  <text x="904" y="514" font-size="14" fill="#0f1f27">settlement: no keeper, no bot</text>
+  <text x="894" y="536" font-size="14" fill="#0f1f27">· a breach settles at once</text>
+
+  <!-- 1: read odds -->
+  <path d="M204 272 H226 V156 H266" fill="none" stroke="#0f1f27" stroke-width="2" marker-end="url(#a)"/>
+  <!-- 2: buy cover -->
+  <path d="M204 300 H740 V244" fill="none" stroke="#0f1f27" stroke-width="2" marker-end="url(#a)"/>
+  <!-- 3: pay + trade -->
+  <path d="M204 336 H452 V400" fill="none" stroke="#0f1f27" stroke-width="2" marker-end="url(#a)"/>
+  <!-- 4: proof -->
+  <path d="M516 488 H556" fill="none" stroke="#c2361f" stroke-width="2.5" marker-end="url(#w)"/>
+  <!-- 5: record -->
+  <path d="M830 488 H870" fill="none" stroke="#c2361f" stroke-width="2.5" marker-end="url(#w)"/>
+  <!-- 6: CCIP verdict -->
+  <path d="M1010 404 V244" fill="none" stroke="#c2361f" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#w)"/>
+  <text x="1022" y="316" font-size="14" font-weight="700" fill="#c2361f">verdict over</text>
+  <text x="1022" y="334" font-size="14" font-weight="700" fill="#c2361f">Chainlink CCIP</text>
+
+  <!-- step numbers -->
+  <g font-size="14" font-weight="700" text-anchor="middle">
+    <circle cx="226" cy="214" r="13" fill="#2d7a5f"/><text x="226" y="219" fill="#fff">1</text>
+    <circle cx="470" cy="300" r="13" fill="#2d7a5f"/><text x="470" y="305" fill="#fff">2</text>
+    <circle cx="300" cy="336" r="13" fill="#2d7a5f"/><text x="300" y="341" fill="#fff">3</text>
+    <circle cx="538" cy="488" r="13" fill="#c2361f"/><text x="538" y="493" fill="#fff">4</text>
+    <circle cx="852" cy="488" r="13" fill="#c2361f"/><text x="852" y="493" fill="#fff">5</text>
+    <circle cx="1010" cy="372" r="13" fill="#c2361f"/><text x="1010" y="377" fill="#fff">6</text>
+  </g>
+  <text x="484" y="290" font-size="13" fill="#5a6a70">read odds, size the trade, buy cover</text>
+</svg>
