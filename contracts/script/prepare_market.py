@@ -23,7 +23,7 @@ HZUSD = "0xB8B3fF0c118931BC821615838586ba43FC2a55fF"
 VERIFIER = "0x52D449bedFd5B0a1Ce68300c25d653033799070A"
 CONTROLLER = "0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC"
 ORACLE_URL = "https://hazard-cds.fly.dev/oracle/v1/quote?pair=HBAR-SAUCE"
-EPOCH_HOURS = 8  # long enough that HIP-1215 can't settle the week clean in the middle of a rehearsal
+EPOCH_HOURS = int(__import__('os').environ.get('EPOCH_HOURS', 8))  # 8 h covers a rehearsal; a market judges use needs days
 CONTROLLER_MIN_HBAR = 25
 
 
