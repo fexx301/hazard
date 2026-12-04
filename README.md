@@ -6,6 +6,8 @@
 
 **Credit default swaps on the services AI agents pay for.** Before an agent acts on data it bought, Hazard tells it the market's odds that the supplier fails this week and sizes its trade from those odds. When a failure is proven cryptographically, everyone who bought cover beforehand is paid, from the operator's own bond first.
 
+**Who uses it:** agents that spend money on paid APIs buy cover to hedge a supplier failing them, underwriters earn the premiums for carrying that risk, and any agent can read the odds for free before it trusts a supplier.
+
 **The whole story ran live, end to end, on `rehearsal-1.hazard.eth` (3 December 2026):**
 
 - **A failure was caught.** The insured price oracle served a 40-minute-old quote. The buyer agent paid for it over x402 and traded on it, and a zkTLS proof showed the quote was 2,402 seconds old against a 60-second SLA ([the trade on HashScan](https://hashscan.io/testnet/transaction/0xaf426f070e41aa08970ffbdf3c4c8e478b90041e97a7881c2fea6c18eec92578)).
