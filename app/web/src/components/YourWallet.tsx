@@ -17,6 +17,7 @@ const ERC20_ABI = parseAbi([
   'function faucet(address to, uint256 amount)',
 ]);
 const USD = 1_000_000n;
+const pub = createPublicClient({ chain: sepolia, transport: http(RPC) });
 
 declare global {
   interface Window {
@@ -44,7 +45,6 @@ export const YourWallet: React.FC<Props> = ({ ensName, hook, hzUsd, onChanged })
   const [error, setError] = useState<string | null>(null);
   const [log, setLog] = useState<{ label: string; hash: Hash }[]>([]);
   const agentId = namehash(ensName);
-  const pub = createPublicClient({ chain: sepolia, transport: http(RPC) });
 
   const refresh = useCallback(async (who: Address) => {
     const [bal, shares] = await Promise.all([
@@ -178,6 +178,7 @@ export const YourWallet: React.FC<Props> = ({ ensName, hook, hzUsd, onChanged })
 
   const button = 'rounded-md border border-ink/25 px-4 py-2 text-[15px] hover:border-ink disabled:opacity-40';
   const enough = (balance ?? 0n) >= 100n * USD;
+  const enoughToUnderwrite = (balance ?? 0n) >= 500n * USD;
 
   return (
     <section aria-labelledby="wallet-title" className="rounded-xl bg-sheet p-5 shadow-[0_1px_0_rgba(15,31,39,0.06)]">
@@ -206,7 +207,7 @@ export const YourWallet: React.FC<Props> = ({ ensName, hook, hzUsd, onChanged })
           <div className="flex flex-wrap gap-2">
             <button disabled={Boolean(busy)} onClick={getHzUsd} className={`press ${button}`}>{busy === 'faucet' ? 'Getting hzUSD…' : 'Get 1,000 test hzUSD'}</button>
             <button disabled={Boolean(busy) || !enough} onClick={() => buyCover(100)} className={`press ${button}`}>{busy === 'cover' ? 'Buying cover…' : 'Buy $100 of cover'}</button>
-            <button disabled={Boolean(busy) || !enough} onClick={() => underwrite(500)} className={`press ${button}`}>{busy === 'underwrite' ? 'Underwriting…' : 'Underwrite $500'}</button>
+            <button disabled={Boolean(busy) || !enoughToUnderwrite} onClick={() => underwrite(500)} className={`press ${button}`}>{busy === 'underwrite' ? 'Underwriting…' : 'Underwrite $500'}</button>
           </div>
           {!enough && balance !== null && <p className="text-sm text-stone">Get test hzUSD first.</p>}
         </div>

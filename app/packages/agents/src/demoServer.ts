@@ -13,6 +13,7 @@ import {
   loadInterfaces,
   quoteBreachBuyLocal,
   type PoolStatus,
+  BREACH_TYPE_BY_CODE,
 } from '@hazard/core';
 import {
   fetchHcsMessages,
@@ -100,8 +101,12 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown) {
 
 async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, any>> {
   const chunks: Buffer[] = [];
+  let size = 0;
   for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    const b = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += b.length;
+    if (size > 64 * 1024) throw Object.assign(new Error('Request body too large'), { status: 413 });
+    chunks.push(b);
   }
   const raw = Buffer.concat(chunks).toString('utf8').trim();
   if (!raw) return {};
@@ -193,9 +198,13 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
   let actionLock = false;
   const hits = new Map<string, number[]>();
   const PER_IP_PER_HOUR = Number(process.env.HAZARD_ACTIONS_PER_IP_PER_HOUR ?? 20);
-  function admit(ip: string): string | null {
+  const isLoopback = (req: http.IncomingMessage) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
+  // Fly's edge overwrites Fly-Client-IP; X-Forwarded-For[0] is whatever the client sent, so it is never trusted.
+  const clientIp = (req: http.IncomingMessage) => String(req.headers['fly-client-ip'] ?? '') || req.socket.remoteAddress || '?';
+  function admit(req: http.IncomingMessage): string | null {
     if (actionLock) return 'Another step is still running on-chain. Try again when it finishes.';
-    if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') return null;
+    if (isLoopback(req) && !req.headers['fly-client-ip']) return null;
+    const ip = clientIp(req);
     const now = Date.now();
     const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
     if (recent.length >= PER_IP_PER_HOUR) return `You have run ${PER_IP_PER_HOUR} steps in the last hour. Each one spends real testnet funds, so please wait a little.`;
@@ -368,22 +377,18 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
     }
 
     const reqUrl = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+    let holdsLock = false;
 
     if (req.method === 'POST' && reqUrl.pathname.startsWith('/api/action/')) {
-      const ip = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress || '?';
-      const refusal = admit(ip);
+      const refusal = admit(req);
       if (refusal) {
         sendJson(res, 429, { error: refusal });
         return;
       }
       actionLock = true;
+      holdsLock = true;
       progress = { action: reqUrl.pathname.slice('/api/action/'.length), startedAt: new Date().toISOString(), done: false, stages: [] };
       setProgressSink((st) => progress.stages.push(st));
-      res.on('close', () => {
-        actionLock = false;
-        progress.done = true;
-        setProgressSink(null);
-      });
     }
 
     if (req.method === 'GET' && reqUrl.pathname === '/api/llm-check') {
@@ -414,6 +419,10 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
     try {
       // Proxy /oracle/* -> embedded oracle server
       if (reqUrl.pathname.startsWith('/oracle/')) {
+        if (reqUrl.pathname.startsWith('/oracle/admin')) {
+          sendJson(res, 403, { error: 'Oracle admin routes are not public. Use the story steps to change the oracle.' });
+          return;
+        }
         const subPath = reqUrl.pathname.slice('/oracle'.length) + reqUrl.search;
         const bodyBuf =
           req.method === 'POST'
@@ -569,8 +578,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
       // Dial configuration update (v2.5 one-dial maxSpreadBps + optional fullSizeBelowBps)
       if (req.method === 'POST' && reqUrl.pathname === '/api/config/dial') {
         // the server-wide default limit: operators only (visitors keep their own limit in the browser)
-        const ip = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress || '';
-        if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)) {
+        if (!isLoopback(req) || req.headers['fly-client-ip']) {
           sendJson(res, 403, { error: 'The default limit can only be changed by the operator. Your slider only affects your own view.' });
           return;
         }
@@ -602,6 +610,10 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         const next = typeof body.ensName === 'string' && body.ensName
           ? body.ensName
           : demoMarkets[(demoMarkets.indexOf(demo.ensName) + 1) % demoMarkets.length];
+        if (!demoMarkets.includes(next)) {
+          sendJson(res, 400, { error: `Unknown demo market. Choose one of: ${demoMarkets.join(', ')}` });
+          return;
+        }
         demo.ensName = next;
         interactiveClient.clearCache();
         oracle.setFaultMode('NORMAL');
@@ -685,7 +697,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
       // Action: Desk 2 Canary Hunter Short
       if (req.method === 'POST' && reqUrl.pathname === '/api/action/hunter-short') {
         const body = await readJsonBody(req);
-        const sharesUsdc = Number(body.sharesUsdc ?? 416);
+        const sharesUsdc = Math.min(2500, Math.max(50, Number(body.sharesUsdc) || 416));
         const warningSignal = (body.warningSignal ?? 'LATENCY_SPIKE') as
           | 'LATENCY_SPIKE'
           | 'HTTP_5XX'
@@ -744,7 +756,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
       // Action: W4 Market Mover Shock Swap (explicitly labeled)
       if (req.method === 'POST' && reqUrl.pathname === '/api/action/market-mover') {
         const body = await readJsonBody(req);
-        const hbar = String(body.hbarAmount ?? '50.0');
+        const hbar = Math.min(50, Math.max(1, Number(body.hbarAmount) || 50)).toFixed(1);
         await oracle.freezeSnapshot();
         const shock = await runAct4MarketMoverShock(hbar);
         pushActivity({
@@ -779,17 +791,19 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         if (!m || !e || !e.breachHcsTs) throw new Error('No verified breach on Hedera yet: run the buyer on stale advice first');
         const ifaces = loadInterfaces();
         const hookAddr = loadDeployments().sepolia.hazardHook;
+        const breachCode = Number(Object.keys(BREACH_TYPE_BY_CODE).find((k) => BREACH_TYPE_BY_CODE[Number(k)] === e.breachType));
+        if (!breachCode) throw new Error(`Hedera recorded no breach type for this epoch (${e.breachType})`);
         const attester = new ethers.Wallet(watchAttesterKey);
         const sig = await attester.signTypedData(
           { name: 'HazardHook', version: '1', chainId: 11155111, verifyingContract: hookAddr },
           { WatchAttestation: [
               { name: 'agentId', type: 'bytes32' }, { name: 'epochId', type: 'uint32' }, { name: 'hcsConsensusTs', type: 'uint64' },
               { name: 'breachType', type: 'uint8' }, { name: 'proofDigest', type: 'bytes32' } ] },
-          { agentId, epochId: m.epochId, hcsConsensusTs: e.breachHcsTs, breachType: 2, proofDigest: e.proofDigest },
+          { agentId, epochId: m.epochId, hcsConsensusTs: e.breachHcsTs, breachType: breachCode, proofDigest: e.proofDigest },
         );
         const hook = new ethers.Contract(hookAddr, ifaces.contracts.HazardHook.humanReadableAbi, new ethers.Wallet(desks.HUNTER.privateKey, getSepoliaProvider()));
         reportProgress('Freezing the market with a signed attestation of the verified breach');
-        const tx = await hook.freezeWatch(agentId, m.epochId, e.breachHcsTs, 2, e.proofDigest, sig);
+        const tx = await hook.freezeWatch(agentId, m.epochId, e.breachHcsTs, breachCode, e.proofDigest, sig);
         const rcpt = await tx.wait();
         pushActivity({ desk: 'PROTOCOL', kind: 'WATCH_FROZEN', title: `${demo.ensName} frozen on watch`,
           detail: `Verified breach at ${new Date(e.breachHcsTs * 1000).toISOString()} (zkTLS notary time). New cover and underwriter exits are blocked until settlement.`,
@@ -1048,7 +1062,13 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
       sendJson(res, 404, { error: 'Not found', path: reqUrl.pathname });
     } catch (err: any) {
       console.error('[hazard-demo-server] error:', err);
-      sendJson(res, 500, { error: err?.message ?? 'Internal server error' });
+      if (!res.headersSent) sendJson(res, err?.status ?? 500, { error: err?.message ?? 'Internal server error' });
+    } finally {
+      if (holdsLock) {
+        actionLock = false;
+        progress.done = true;
+        setProgressSink(null);
+      }
     }
   });
 

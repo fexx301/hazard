@@ -81,8 +81,12 @@ function sendJson(
 
 async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, any>> {
   const chunks: Buffer[] = [];
+  let size = 0;
   for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    const b = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += b.length;
+    if (size > 64 * 1024) throw Object.assign(new Error('Request body too large'), { status: 413 });
+    chunks.push(b);
   }
   const raw = Buffer.concat(chunks).toString('utf8').trim();
   if (!raw) return {};
