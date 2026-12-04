@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# One-command review: every check a judge can run without an account, a wallet, an API key or a private key.
+# Exit 0 only if all pass. Needs Foundry (forge, cast), Node 20+ with npm, curl, python3, and network access to
+# public Sepolia and Hedera testnet RPCs, Hedera's mirror node and the hosted demo. Takes about 5 minutes on a fresh clone.
+# Spends nothing: every on-chain check is a read (eth_call), never a transaction.
+set -u
+cd "$(dirname "$0")/.."
+fail=0
+step() { printf '\n== %s\n' "$1"; }
+pass() { printf '  ok    %s\n' "$1"; }
+bad() { printf '  FAIL  %s\n' "$1"; fail=1; }
+
+SEPOLIA=${SEPOLIA_RPC:-https://ethereum-sepolia-rpc.publicnode.com}
+HEDERA=${HEDERA_RPC:-https://testnet.hashio.io/api}
+HOOK=0x13b78c64dEa00389A698d2b07967AdF76A2E8888
+CONTROLLER=0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC
+ENS_RESOLVER=0xdd82401e40bfd78b69e217fd50a65afebf565455
+SNIPE_REFUSED=0x8b9076a5   # POST_BREACH_SNIPE_REFUSED()
+ENS_DENIED=0x4b27a133      # EACUnauthorizedAccountRoles(uint256,uint256,address)
+LOT='lots(uint256)(bytes32,uint32,address,uint256,uint64,bool)'
+MARKET='markets(bytes32)(address,bytes32,bytes32,uint32,uint64,uint64,uint16,uint8,uint64,uint8,bytes32,uint256,uint256,uint256,uint256,uint256,uint256)'
+EPOCH='epochs(bytes32,uint32)(uint64,uint64,uint8,bool,bytes32,bytes32,bytes32,uint256,address,bytes32)'
+# cast prints big numbers with an annotation ("1796391125 [1.796e9]"): keep the first word of a line
+field() { sed -n "${1}p" | cut -d' ' -f1; }
+revert_data() { grep -o 'data: "0x[0-9a-fA-F]*"' | head -1 | cut -d'"' -f2 | cut -c1-10; }
+
+for tool in forge cast npm curl python3; do
+  command -v $tool >/dev/null || { echo "missing $tool: install it first (see README, For judges)"; exit 2; }
+done
+
+step "1/5 contract tests (expect 45 passed, 0 failed)"
+out=$(cd contracts && forge test 2>&1); rc=$?
+echo "$out" | grep -E "^Ran [0-9]+ test suites" | sed 's/^/  /'
+[ $rc -eq 0 ] && echo "$out" | grep -qE "[0-9]+ tests passed, 0 failed" && pass "forge test" || bad "forge test (run it in contracts/ to see why)"
+
+step "2/5 app tests (expect 8 pass, 0 fail)"
+[ -d app/node_modules ] || (cd app && npm install --no-audit --no-fund >/dev/null 2>&1)
+out=$(cd app && npm test 2>&1); rc=$?
+echo "$out" | grep -E "^ℹ (tests|pass|fail) " | sed 's/^/  /'
+[ $rc -eq 0 ] && pass "npm test" || bad "npm test (run it in app/ to see why)"
+
+step "3/5 a full breach on price-feed.hazard.eth, read from Sepolia (4 December 2026)"
+NODE=$(cast namehash price-feed.hazard.eth)
+m=$(cast call $HOOK "$MARKET" "$NODE" --rpc-url "$SEPOLIA")
+status=$(echo "$m" | field 8); breach_ts=$(echo "$m" | field 9); btype=$(echo "$m" | field 10)
+[ "$status" = 3 ] && [ "$btype" = 2 ] && pass "market BREACHED (status 3), breach type STALE_DATA_200 (2), breach time $breach_ts" \
+  || bad "market status $status, breach type $btype (expected 3 and 2)"
+for lot in 10 11 12; do
+  l=$(cast call $HOOK "$LOT" $lot --rpc-url "$SEPOLIA"); bought=$(echo "$l" | field 5); paid=$(echo "$l" | field 6)
+  usd=$(( $(echo "$l" | field 4) / 1000000 ))
+  [ "$paid" = true ] && [ "$bought" -lt "$breach_ts" ] && pass "lot $lot: \$$usd of cover bought $((breach_ts - bought)) s before the breach, paid" \
+    || bad "lot $lot: redeemed=$paid, bought=$bought"
+done
+l=$(cast call $HOOK "$LOT" 13 --rpc-url "$SEPOLIA"); holder=$(echo "$l" | field 3); bought=$(echo "$l" | field 5)
+got=$(cast call $HOOK 'redeemBreachLot(uint256)' 13 --from "$holder" --rpc-url "$SEPOLIA" 2>&1 | revert_data)
+[ "$got" = $SNIPE_REFUSED ] && [ "$bought" -ge "$breach_ts" ] && pass "lot 13: \$2,000 bought $((bought - breach_ts)) s after the breach, redeeming it reverts POST_BREACH_SNIPE_REFUSED" \
+  || bad "lot 13: expected revert $SNIPE_REFUSED, got '${got:-none}'"
+got=$(cast call $ENS_RESOLVER 'setText(bytes32,string,string)' "$(cast namehash price-oracle.hazard.eth)" agent.sla.hash forged \
+  --from 0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d --rpc-url "$SEPOLIA" 2>&1 | revert_data)
+[ "$got" = $ENS_DENIED ] && pass "the operator can't rewrite its own SLA record on ENS (EACUnauthorizedAccountRoles)" || bad "ENS self-rating: got '${got:-none}'"
+
+step "4/5 the same breach on Hedera: recorded, then sent over CCIP"
+e=$(cast call $CONTROLLER "$EPOCH" "$NODE" 1 --rpc-url "$HEDERA")
+h_ts=$(echo "$e" | field 2); h_type=$(echo "$e" | field 3); sent=$(echo "$e" | field 4)
+[ "$h_ts" = "$breach_ts" ] && [ "$h_type" = 2 ] && [ "$sent" = true ] \
+  && pass "Hedera epoch: same breach time ($h_ts) and type, verdict dispatched over CCIP" || bad "Hedera epoch: ts=$h_ts type=$h_type dispatched=$sent"
+seq=$(curl -s -m 20 "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11716623/messages?limit=1&order=desc" \
+  | python3 -c 'import json,sys; m=json.load(sys.stdin)["messages"]; print(m[0]["sequence_number"] if m else 0)' 2>/dev/null)
+[ "${seq:-0}" -gt 0 ] && pass "HCS audit log 0.0.11716623 has $seq messages" || bad "HCS audit log unreadable"
+
+step "5/5 the hosted demo"
+code=$(curl -s -m 30 -o /dev/null -w '%{http_code}' https://hazard-cds.fly.dev/api/health)
+[ "$code" = 200 ] && pass "https://hazard-cds.fly.dev is up" || bad "demo health returned $code"
+code=$(curl -s -m 30 -o /dev/null -w '%{http_code}' "https://hazard-cds.fly.dev/oracle/v1/quote?pair=HBAR-SAUCE")
+[ "$code" = 402 ] && pass "the insured oracle asks for payment over x402 (HTTP 402)" || bad "oracle quote returned $code (expected 402)"
+live=$(curl -s -m 30 https://hazard-cds.fly.dev/api/state | python3 -c 'import json,sys; m=json.load(sys.stdin)["interactiveMarket"]; print(m["ensName"], m["status"], m["currentSpreadBps"])' 2>/dev/null)
+[ -n "$live" ] && pass "live market: $live (name, status, odds in basis points)" || bad "demo state unreadable"
+
+if [ $fail -eq 0 ]; then printf '\nALL CHECKS PASSED\n'; else printf '\nSOME CHECKS FAILED (see FAIL lines above)\n'; fi
+exit $fail

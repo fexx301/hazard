@@ -725,7 +725,10 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         pushActivity({
           desk: 'HUNTER',
           kind: 'CANARY_SHORT',
-          title: `Hunter bet $${sharesUsdc} against the oracle: odds ${(curSpread / 100).toFixed(2)}% → ${((out.shortResult?.newSpreadBps ?? curSpread) / 100).toFixed(2)}%`,
+          // say what happened on chain: a held or failed bet must not read as a bet
+          title: out.shortResult?.newSpreadBps
+            ? `Hunter bet $${sharesUsdc} against the oracle: odds ${(curSpread / 100).toFixed(2)}% → ${(out.shortResult.newSpreadBps / 100).toFixed(2)}%`
+            : `Hunter did not bet: no cover was bought, odds stay ${(curSpread / 100).toFixed(2)}%`,
           detail: out.decision.thesis,
           evidenceMode: walletsAvailable ? 'LIVE_RUN' : 'SIMULATED_DESK',
           spreadBps: out.shortResult?.newSpreadBps ?? curSpread,

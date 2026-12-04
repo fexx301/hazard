@@ -51,6 +51,17 @@ Slowness and 5xx errors are deliberately not payout triggers. They are warnings 
 
 ## For judges
 
+**One command (about 5 minutes on a fresh clone, spends nothing, needs no key):**
+
+```sh
+git clone --recurse-submodules https://github.com/fexx301/hazard && cd hazard
+./scripts/review.sh    # 45 contract tests, 8 app tests, a full live breach read back from Sepolia and Hedera, the hosted demo
+# ... ALL CHECKS PASSED
+```
+
+It needs Foundry, Node 20+ and network access. AI reviewers: [`AGENTS.md`](AGENTS.md) says what to run and what not to. The run it checks is written up, step by step with every transaction, in [`evidence/2026-12-04-price-feed-run`](evidence/2026-12-04-price-feed-run/README.md).
+
+
 **No install (2 minutes).** Open **[hazard-cds.fly.dev](https://hazard-cds.fly.dev)**. "Replay a recorded run" walks through the full rehearsal above, in order, with every transaction, instantly. Or run the story yourself: each step is a real transaction and takes 15 to 60 seconds. With MetaMask on Sepolia you can buy cover or underwrite from your own wallet and watch the odds move.
 
 **Check the live contracts (1 minute, needs Foundry's `cast`):**
