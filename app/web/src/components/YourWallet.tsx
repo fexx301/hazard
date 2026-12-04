@@ -180,19 +180,18 @@ export const YourWallet: React.FC<Props> = ({ ensName, hook, hzUsd, onChanged })
   const enough = (balance ?? 0n) >= 100n * USD;
 
   return (
-    <section aria-labelledby="wallet-title" className="border-t border-line pt-8">
-      <h2 id="wallet-title" className="text-[22px]">Trade against the market yourself</h2>
-      <p className="mt-1 max-w-[75ch] text-[15px] leading-relaxed text-stone">
-        Use your own wallet on Sepolia to buy cover on {ensName} or underwrite it. These are real transactions against the live hook, so your
-        trade moves the odds everyone here sees. The money is test hzUSD from a faucet; you only need a little Sepolia ETH for gas.
+    <section aria-labelledby="wallet-title" className="rounded-xl bg-sheet p-5 shadow-[0_1px_0_rgba(15,31,39,0.06)]">
+      <h2 id="wallet-title" className="text-[19px] font-semibold">Try it with your own wallet</h2>
+      <p className="mt-1 text-[15px] leading-relaxed text-stone">
+        Buy cover on {ensName}, or underwrite it, from MetaMask on Sepolia. Real transactions with free test dollars, so your trade moves the odds above.
       </p>
 
       {!account ? (
-        <button onClick={connect} className="mt-4 rounded-md bg-ink px-4 py-2.5 text-[15px] font-semibold text-sheet hover:bg-ink/85">
+        <button onClick={connect} className="press mt-3 rounded-md bg-ink px-4 py-2.5 text-[15px] font-semibold text-sheet hover:bg-ink/85">
           Connect your wallet
         </button>
       ) : (
-        <div className="mt-4 space-y-4">
+        <div className="mt-3 space-y-3">
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px]">
             <span className="inline-flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-clear" aria-hidden="true" />
@@ -204,7 +203,7 @@ export const YourWallet: React.FC<Props> = ({ ensName, hook, hzUsd, onChanged })
             <span>Balance {balance === null ? '…' : `${(Number(balance) / 1e6).toLocaleString()} hzUSD`}</span>
             {underwritten > 0n && <span className="text-stone">Underwriting {(Number(underwritten) / 1e6).toLocaleString()} shares</span>}
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2">
             <button disabled={Boolean(busy)} onClick={getHzUsd} className={`press ${button}`}>{busy === 'faucet' ? 'Getting hzUSD…' : 'Get 1,000 test hzUSD'}</button>
             <button disabled={Boolean(busy) || !enough} onClick={() => buyCover(100)} className={`press ${button}`}>{busy === 'cover' ? 'Buying cover…' : 'Buy $100 of cover'}</button>
             <button disabled={Boolean(busy) || !enough} onClick={() => underwrite(500)} className={`press ${button}`}>{busy === 'underwrite' ? 'Underwriting…' : 'Underwrite $500'}</button>

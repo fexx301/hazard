@@ -223,7 +223,8 @@ export function App() {
       <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/15 bg-sheet/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 sm:px-8">
           <span className="text-sm text-stone">One line for any agent</span>
-          <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">{snippet}</code>
+          <code className="hidden min-w-0 flex-1 truncate font-mono text-[13px] text-ink sm:block">{snippet}</code>
+          <span className="flex-1 sm:hidden" />
           <span className={`rounded px-2.5 py-1 text-sm font-semibold ${VERDICT_STYLE[verdict].chip}`}>
             {verdict === 'full' && 'Allowed, full size'}
             {verdict === 'reduced' && `Allowed, ${tradeHbar.toFixed(2)} HBAR`}
@@ -359,17 +360,17 @@ function Intro() {
     );
   }
   const steps = [
-    ['A market prices each service’s risk', 'AI agents pay other services for data, and some of those services fail them. Hazard runs a market where anyone can buy cover that pays out if a service fails this week. The price of that cover is the market’s odds of failure.'],
-    ['The agent trades by those odds', 'Low odds: it trades at full size. Rising odds: it trades less. Past its limit: it refuses. The dial below is live.'],
-    ['Proven failures pay out by themselves', 'If a failure is proven cryptographically, cover bought beforehand pays out and the service’s operator loses its deposit. Bets placed after the failure get nothing.'],
+    ['A market prices each service’s risk', 'Anyone can buy cover that pays out if a data service fails this week. Its price is the market’s odds of failure.'],
+    ['The agent trades by those odds', 'Low odds: full size. Higher odds: smaller trades. Past its limit: no trade.'],
+    ['Proven failures pay out', 'A cryptographic proof of failure pays cover holders and costs the operator its deposit. Late bets get nothing.'],
   ];
   return (
-    <section aria-labelledby="intro-title" className="rise-in rounded-xl bg-sheet p-6 shadow-[0_1px_0_rgba(15,31,39,0.06)]">
+    <section aria-labelledby="intro-title" className="rise-in rounded-xl bg-sheet p-5 shadow-[0_1px_0_rgba(15,31,39,0.06)] sm:p-6">
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="intro-title" className="text-[20px] font-semibold">How Hazard works</h2>
         <button onClick={hide} className="text-[15px] text-stone underline decoration-mist hover:text-ink">Hide</button>
       </div>
-      <ol className="mt-4 grid gap-6 md:grid-cols-3">
+      <ol className="mt-4 grid gap-4 md:grid-cols-3 md:gap-6">
         {steps.map(([title, body], i) => (
           <li key={title} className="rise-in flex gap-3" style={{ animationDelay: `${120 + i * 110}ms` }}>
             <span className="font-display text-[30px] font-bold leading-none text-clear">{i + 1}</span>
@@ -551,8 +552,9 @@ function Forecast({
         </div>
       </section>
 
+      <div className="grid gap-8 border-t border-line pt-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       {/* the demo story is a real sequence, so it is numbered */}
-      <section aria-labelledby="story-title" className="border-t border-line pt-8">
+      <section aria-labelledby="story-title">
         <div className="flex flex-wrap items-baseline justify-between gap-4">
           <div>
             <h2 id="story-title" className="text-[22px]">Run the story</h2>
@@ -567,7 +569,7 @@ function Forecast({
             Switch to a fresh market
           </button>
         </div>
-        <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ol className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {steps.map((s, i) => {
             const running = busy === s.key;
             const took = done[s.key];
@@ -625,14 +627,16 @@ function Forecast({
         )}
       </section>
 
-      <YourWallet
-        ensName={market.ensName}
-        hook={state.deployments?.sepolia?.hazardHook}
-        hzUsd={state.deployments?.sepolia?.hzUsdToken}
-        onChanged={onChanged}
-      />
-
-      <RunReplay />
+      <aside className="space-y-5">
+        <YourWallet
+          ensName={market.ensName}
+          hook={state.deployments?.sepolia?.hazardHook}
+          hzUsd={state.deployments?.sepolia?.hzUsdToken}
+          onChanged={onChanged}
+        />
+        <RunReplay />
+      </aside>
+      </div>
 
       <section className="grid gap-10 border-t border-line pt-8 lg:grid-cols-[1.4fr_1fr]">
         <Tape events={state.activity ?? []} />
@@ -675,7 +679,7 @@ function Decision({
         <p className="text-[15px] text-stone">So the buyer agent may trade</p>
         <p className={`mt-1 font-display text-[84px] font-bold leading-none tracking-tight ${style.figure}`}>
           {size.toFixed(2)}
-          <span className="ml-3 font-sans text-[20px] font-normal tracking-normal text-stone">of 1.00 HBAR advised</span>
+          <span className="mt-1 block font-sans text-[18px] font-normal tracking-normal text-stone sm:ml-3 sm:mt-0 sm:inline sm:text-[20px]">of 1.00 HBAR advised</span>
         </p>
         <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className={`inline-block rounded px-2.5 py-1 text-[15px] font-semibold ${style.chip} ${pulse ? 'chip-pulse' : ''}`}>{style.text}</span>
@@ -807,16 +811,12 @@ function RunReplay() {
     return `+${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
   return (
-    <section aria-labelledby="replay-title" className="border-t border-line pt-8">
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <h2 id="replay-title" className="text-[22px]">Replay a recorded run</h2>
-          <p className="mt-1 text-[15px] text-stone">Every step of an earlier run of the story, in order, with its transactions. Nothing is spent.</p>
-        </div>
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className="rounded-md border border-ink/25 px-4 py-2 text-[15px] hover:border-ink">
-          {open ? 'Hide the replay' : 'Show the replay'}
-        </button>
-      </div>
+    <section aria-labelledby="replay-title" className="rounded-xl bg-sheet p-5 shadow-[0_1px_0_rgba(15,31,39,0.06)]">
+      <h2 id="replay-title" className="text-[19px] font-semibold">Replay a recorded run</h2>
+      <p className="mt-1 text-[15px] text-stone">Every step of an earlier run, in order, with its transactions. Instant, and nothing is spent.</p>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="press mt-3 rounded-md border border-ink/25 px-4 py-2 text-[15px] hover:border-ink">
+        {open ? 'Hide the replay' : 'Show the replay'}
+      </button>
       {open && runs && runs.length === 0 && <p className="mt-4 text-stone">No recorded runs yet. Run the story once to record one.</p>}
       {open && run && (
         <div className="mt-4">
@@ -828,9 +828,9 @@ function RunReplay() {
               </select>
             </label>
           )}
-          <ol className="mt-3 border-t border-line">
-            {run.events.map((ev) => (
-              <li key={ev.id} className="grid grid-cols-[4rem_1fr] gap-4 border-b border-line py-3">
+          <ol className="mt-3 max-h-[460px] overflow-y-auto border-t border-line">
+            {run.events.map((ev, i) => (
+              <li key={ev.id} className="rise-in grid grid-cols-[3.5rem_1fr] gap-3 border-b border-line py-3" style={{ animationDelay: `${Math.min(i, 12) * 60}ms` }}>
                 <span className="font-mono text-[13px] text-stone">{clock(ev.at)}</span>
                 <div>
                   <p className="font-semibold leading-snug">{ev.title}</p>
@@ -848,6 +848,22 @@ function RunReplay() {
       )}
     </section>
   );
+}
+
+/** A number that counts up on first view and glides when it changes. */
+function CountUp({ value, format = (v: number) => Math.round(v).toLocaleString() }: { value: number; format?: (v: number) => string }) {
+  const v = useTween(value, { from: 0, duration: 1000 });
+  return <>{format(v)}</>;
+}
+
+/** Bars grow into place once, after first paint. */
+function useGrown(): boolean {
+  const [grown, setGrown] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setGrown(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return grown;
 }
 
 /* ------------------------------------------------------------------ real-world failures */
@@ -889,11 +905,11 @@ function Failures({ state, busy, runAction }: { state: HazardTerminalState; busy
 
       {!offline && (
         <dl className="grid gap-6 border-y border-line py-6 sm:grid-cols-3">
-          {stats.map((st) => (
-            <div key={st.label}>
+          {stats.map((st, i) => (
+            <div key={st.label} className="rise-in" style={{ animationDelay: `${i * 90}ms` }}>
               <dt className="sr-only">{st.label}</dt>
               <dd>
-                <span className={`font-display text-[64px] font-bold leading-none ${st.tone}`}>{st.n}</span>
+                <span className={`font-display text-[64px] font-bold leading-none ${st.tone}`}><CountUp value={st.n} /></span>
                 <span className="ml-2 text-[17px]">{st.label}</span>
               </dd>
             </div>
@@ -936,19 +952,39 @@ function Failures({ state, busy, runAction }: { state: HazardTerminalState; busy
   );
 }
 
+const LEARNED_CHECKS = 10;
+
 function RiskBoard({ board }: { board: NonNullable<NonNullable<HazardTerminalState['telemetry']>['apiRiskBoard']> }) {
   const [all, setAll] = useState(false);
+  const learning = board.checksPerApi < LEARNED_CHECKS;
   const rows = all ? board.rows : [...board.rows.slice(0, 8), ...board.rows.slice(-4)];
   const tone = { full: 'text-clear', reduced: 'text-watch-ink', refused: 'text-warning' } as const;
-  const word = { full: 'Full size', reduced: 'Reduced', refused: 'Refused' } as const;
+  const word = { full: 'Full size', reduced: 'Reduced', refused: 'Refuse' } as const;
+  const grown = useGrown();
   return (
     <section>
       <h2 className="text-[22px]">What insuring each of these APIs would cost</h2>
       <p className="mt-1 max-w-[80ch] text-[15px] leading-relaxed text-stone">
-        Each API priced on Hazard’s curve from its own record ($500 of cover, a $4,500 bond and $2,000 of underwriting). An API with only a few checks is
-        priced near the background failure rate of all 165; every scan adds to its record, so reliable APIs get cheaper. So far: {board.checksPerApi} checks
-        per API. With a 5% limit, an agent would trade at full size with {board.full}, reduce size with {board.reduced}, and refuse {board.refused}.
+        Each API is priced on Hazard’s curve from its own record of checks ($500 of <Term tip={TIPS.cover}>cover</Term>, a $4,500 bond and $2,000 of underwriting).
+        Reliable APIs get cheaper with every scan; flaky ones get dearer.
       </p>
+      {learning ? (
+        <div className="mt-4 rounded-xl bg-sheet p-5">
+          <p className="font-semibold">Still learning: {board.checksPerApi} of {LEARNED_CHECKS} checks per API so far</p>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <div className="h-full rounded-full bg-clear transition-[width] duration-1000 ease-out" style={{ width: grown ? `${(board.checksPerApi / LEARNED_CHECKS) * 100}%` : '0%' }} />
+          </div>
+          <p className="mt-3 max-w-[75ch] text-[15px] leading-relaxed text-stone">
+            A new scan runs every 30 minutes. Until each API has its own track record it is priced close to the background failure rate of all 165, so
+            no verdicts are shown yet. The order below is already the market’s current view, cheapest first.
+          </p>
+        </div>
+      ) : (
+        <p className="mt-2 text-[15px]">
+          With a 5% limit, an agent would trade at full size with <span className="font-semibold text-clear">{board.full}</span>, reduce size with{' '}
+          <span className="font-semibold text-watch-ink">{board.reduced}</span>, and refuse <span className="font-semibold text-warning">{board.refused}</span>.
+        </p>
+      )}
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[720px] text-left text-[15px]">
           <thead className="border-b border-ink/30 text-sm text-stone">
@@ -961,15 +997,18 @@ function RiskBoard({ board }: { board: NonNullable<NonNullable<HazardTerminalSta
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="max-w-[360px] truncate py-2.5 pr-4 font-mono text-[13px]">{r.url}</td>
-                <td className="py-2.5 pr-4 text-right">{r.failures} of {r.checks}</td>
-                <td className="py-2.5 pr-4 text-right">{pct(r.oddsBps, 1)}</td>
-                <td className="py-2.5 pr-4 text-right">${r.coverCostUsdc}</td>
-                <td className={`py-2.5 font-semibold ${tone[r.verdict]}`}>{word[r.verdict]}</td>
-              </tr>
-            ))}
+            {rows.map((r, i) => {
+              const enough = r.checks >= LEARNED_CHECKS;
+              return (
+                <tr key={r.id} className="rise-in" style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}>
+                  <td className="max-w-[360px] truncate py-2.5 pr-4 font-mono text-[13px]">{r.url}</td>
+                  <td className="py-2.5 pr-4 text-right">{r.failures} of {r.checks}</td>
+                  <td className="py-2.5 pr-4 text-right">{pct(r.oddsBps, 1)}</td>
+                  <td className="py-2.5 pr-4 text-right">${r.coverCostUsdc}</td>
+                  <td className={`py-2.5 ${enough ? `font-semibold ${tone[r.verdict]}` : 'text-stone'}`}>{enough ? word[r.verdict] : 'Needs more checks'}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -988,13 +1027,14 @@ function Pricing({ state }: { state: HazardTerminalState }) {
   const senior = parseFloat(market.seniorLiquidityUsdc);
   const sold = parseFloat(market.breachOIUsdc);
   const total = Math.max(1, bond + senior);
+  const grown = useGrown();
   return (
     <div className="space-y-12">
       <section className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
         <div>
           <h1 className="font-display text-[40px] font-semibold leading-tight">The more cover people buy, the higher the odds</h1>
           <p className="mt-2 max-w-[70ch] text-[17px] leading-relaxed text-stone">
-            Every purchase is a swap through a Uniswap v4 pool whose hook prices it on this curve. Buying cover is betting the supplier fails, so demand pushes the odds up.
+            Every purchase is a swap through a Uniswap v4 pool whose hook prices it on this curve. Buying <Term tip={TIPS.cover}>cover</Term> is betting the supplier fails, so demand pushes the odds up.
           </p>
           <div className="mt-6 rounded-md bg-sheet p-4">
             <CurveChart
@@ -1008,22 +1048,22 @@ function Pricing({ state }: { state: HazardTerminalState }) {
           </div>
         </div>
         <div className="space-y-4 lg:pt-24">
-          <Fact label="Cover sold this week" value={usd(sold)} note={`of ${usd(market.qCapUsdc)} available`} />
-          <Fact label="Premiums paid" value={usd(parseFloat(market.seniorPremiumsUsdc) + parseFloat(market.juniorPremiumsUsdc))} note="95% to underwriters, 5% to the operator if the week ends clean" />
+          <Fact label="Cover sold this week" amount={sold} note={`of ${usd(market.qCapUsdc)} available`} />
+          <Fact label="Premiums paid" amount={parseFloat(market.seniorPremiumsUsdc) + parseFloat(market.juniorPremiumsUsdc)} note="95% to underwriters, 5% to the operator if the week ends clean" />
         </div>
       </section>
 
       <section>
         <h2 className="text-[22px]">If the supplier fails, the operator’s bond pays first</h2>
         <p className="mt-1 max-w-[75ch] text-[15px] text-stone">
-          Underwriters only lose money once the whole bond is gone. Failing on purpose always costs the operator more than it could collect, which the test suite proves for every bond size.
+          <Term tip={TIPS.underwrite}>Underwriters</Term> only lose money once the whole bond is gone. Failing on purpose always costs the operator more than it could collect, which the test suite proves for every bond size.
         </p>
         <div className="mt-6" aria-hidden="true">
           <div className="relative flex h-14 overflow-hidden rounded-md">
-            <div className="flex items-center bg-watch px-4 font-semibold text-ink" style={{ width: `${(bond / total) * 100}%` }}>
+            <div className="flex items-center overflow-hidden whitespace-nowrap bg-watch px-4 font-semibold text-ink transition-[width] duration-1000 ease-out" style={{ width: grown ? `${(bond / total) * 100}%` : '0%' }}>
               Operator’s bond {usd(bond)}
             </div>
-            <div className="flex items-center bg-clear px-4 font-semibold text-sheet" style={{ width: `${(senior / total) * 100}%` }}>
+            <div className="flex items-center overflow-hidden whitespace-nowrap bg-clear px-4 font-semibold text-sheet transition-[width] delay-300 duration-1000 ease-out" style={{ width: grown ? `${(senior / total) * 100}%` : '0%' }}>
               Underwriters {usd(senior)}
             </div>
             <div className="absolute inset-y-0 w-[3px] bg-ink" style={{ left: `${Math.min(100, (sold / total) * 100)}%` }} />
@@ -1051,11 +1091,11 @@ function Pricing({ state }: { state: HazardTerminalState }) {
   );
 }
 
-function Fact({ label, value, note }: { label: string; value: string; note: string }) {
+function Fact({ label, amount, note }: { label: string; amount: number; note: string }) {
   return (
-    <div className="border-l-4 border-ink pl-4">
+    <div className="rise-in border-l-4 border-ink pl-4">
       <p className="text-[15px] text-stone">{label}</p>
-      <p className="font-display text-[44px] font-bold leading-tight">{value}</p>
+      <p className="font-display text-[44px] font-bold leading-tight"><CountUp value={amount} format={(v) => usd(v)} /></p>
       <p className="text-sm text-stone">{note}</p>
     </div>
   );
@@ -1092,15 +1132,15 @@ function Identity({ state }: { state: HazardTerminalState }) {
           Resolved live through ENS, exactly as any ENS client sees it. Odds, cover and status are read from the credit market at lookup time. The operator can edit its description and endpoints, but not its risk or SLA records.
         </p>
         <dl className="mt-6 divide-y divide-line border-y border-line">
-          {Object.entries(records).map(([k, v]) => (
-            <div key={k} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,15rem)_1fr]">
+          {Object.entries(records).map(([k, v], idx) => (
+            <div key={k} className="rise-in grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,15rem)_1fr]" style={{ animationDelay: `${Math.min(idx, 14) * 40}ms` }}>
               <dt>
                 <span className="block text-[15px]">{labelFor(k)}</span>
                 <span className="block truncate font-mono text-[12px] text-stone" title={k}>{k}</span>
               </dt>
               <dd className="text-[15px] [overflow-wrap:anywhere]">
                 {String(v) || <span className="text-stone">not set</span>}
-                {fromMarket(k) && <span className="ml-2 text-sm text-clear">read live from the market</span>}
+                {fromMarket(k) && <span className="ml-2 inline-flex items-center gap-1.5 text-sm text-clear"><span className="live-dot inline-block h-2 w-2 rounded-full bg-clear" aria-hidden="true" />read live from the market</span>}
                 {fromGateway(k) && <span className="ml-2 text-sm text-stone">signed by the gateway (CCIP-Read)</span>}
               </dd>
             </div>
@@ -1144,6 +1184,7 @@ function Identity({ state }: { state: HazardTerminalState }) {
 /* ------------------------------------------------------------------ attack lab */
 
 function AttackLab({ busy, results, run }: { busy: string | null; results: Record<string, any>; run: (id: string) => Promise<void> }) {
+  const [allIndex, setAllIndex] = useState<number | null>(null);
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-6">
@@ -1156,11 +1197,15 @@ function AttackLab({ busy, results, run }: { busy: string | null; results: Recor
         <button
           disabled={Boolean(busy)}
           onClick={async () => {
-            for (const a of ATTACKS) await run(a.id);
+            for (let i = 0; i < ATTACKS.length; i++) {
+              setAllIndex(i);
+              await run(ATTACKS[i].id);
+            }
+            setAllIndex(null);
           }}
           className="rounded-md bg-ink px-4 py-2.5 text-[15px] font-semibold text-sheet hover:bg-ink/85 disabled:opacity-50"
         >
-          Try all five
+          {allIndex !== null ? `Trying ${allIndex + 1} of ${ATTACKS.length}…` : 'Try all five'}
         </button>
       </div>
 
@@ -1169,13 +1214,13 @@ function AttackLab({ busy, results, run }: { busy: string | null; results: Recor
           const res = results[a.id];
           const blocked = res?.refused === true;
           return (
-            <li key={a.id} className="grid gap-4 py-5 md:grid-cols-[2.5rem_1fr_auto]">
-              <span className="font-display text-[28px] font-bold leading-none text-mist">{i + 1}</span>
+            <li key={a.id} className="rise-in grid gap-4 py-5 md:grid-cols-[2.5rem_1fr_auto]" style={{ animationDelay: `${i * 70}ms` }}>
+              <span className={`font-display text-[28px] font-bold leading-none ${blocked ? 'chip-pulse text-clear' : busy === a.id ? 'text-ink' : 'text-mist'}`}>{blocked ? '✓' : i + 1}</span>
               <div>
                 <p className="text-[17px] font-semibold">{a.attempt}</p>
                 <p className="mt-1 text-[15px] text-stone">{a.defence} <span className="text-ink">{a.where}.</span></p>
                 {res && (
-                  <p className={`mt-3 border-l-4 py-1 pl-3 text-[15px] leading-relaxed ${blocked ? 'border-clear' : 'border-warning'}`}>
+                  <p className={`slide-in mt-3 border-l-4 py-1 pl-3 text-[15px] leading-relaxed ${blocked ? 'border-clear' : 'border-warning'}`}>
                     <span className={`font-semibold ${blocked ? 'text-clear' : 'text-warning'}`}>{blocked ? 'Blocked. ' : 'Not blocked. '}</span>
                     <span className="break-words">{res.proof}</span>
                   </p>

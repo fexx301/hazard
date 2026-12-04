@@ -67,7 +67,7 @@ export const CurveChart: React.FC<CurveChartProps> = ({
       </clipPath>
       {/* unclamped line, clipped: past 30% it leaves the top of the chart instead of looking flat */}
       <path d={series.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.openInterestUsdc).toFixed(1)} ${(pad.top + plotH - (p.marginalSpreadBps / yMax) * plotH).toFixed(1)}`).join(' ')}
-        fill="none" stroke="var(--color-ink)" strokeWidth="2.5" clipPath="url(#plot-area)" />
+        fill="none" stroke="var(--color-ink)" strokeWidth="2.5" clipPath="url(#plot-area)" pathLength={1} className="arc-draw" style={{ animationDuration: '1400ms' }} />
 
       <line x1={curX} x2={curX} y1={curY} y2={pad.top + plotH} stroke="var(--color-ink)" strokeDasharray="3 4" />
       <circle cx={curX} cy={curY} r="7" fill="var(--color-sheet)" stroke="var(--color-ink)" strokeWidth="3" />
