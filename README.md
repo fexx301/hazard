@@ -256,4 +256,4 @@ An end-to-end review (contracts, servers, frontend, hosting, secrets) found the 
 - `app/`: `hazard.fetch()` SDK, MCP server, the three agent desks, ENS gateway, oracle, and the Risk Terminal (`app/web`).
 - `shared/`: interfaces frozen between the two: deployments, HCS schema, ENS record keys.
 
-All code was written after hacking began on 2026-12-03 17:00 UTC. Licensed under the [MIT License](LICENSE). How AI tools were used: [`AI_DISCLOSURE.md`](AI_DISCLOSURE.md).
+All code was written after hacking began on 2026-12-03 17:00 UTC. Licensed under the [MIT License](LICENSE). Demo video: all footage is real screen capture of the live app at real speed, narrated by the builder; background music from the HeyGen audio library (track `3d042e6e1b714cd384c5929b939c3cdb`), used through HyperFrames. How AI tools were used: [`AI_DISCLOSURE.md`](AI_DISCLOSURE.md).
