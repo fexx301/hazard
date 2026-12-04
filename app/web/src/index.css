@@ -116,8 +116,13 @@ input[type="range"].stop-slider::-moz-range-thumb {
 .press { transition: transform 120ms ease, border-color 150ms ease, background-color 150ms ease; }
 .press:active:not(:disabled) { transform: scale(0.98); }
 
+/* the glow under the live band fades in after the arc has drawn, then breathes slowly */
+@keyframes dial-glow { 0% { opacity: 0; } 30% { opacity: 0.5; } 65% { opacity: 0.3; } 100% { opacity: 0.5; } }
+.dial-glow { animation: dial-glow 1s ease-out 0.9s both, glow-breathe 3.2s ease-in-out 1.9s infinite alternate; }
+@keyframes glow-breathe { from { opacity: 0.5; } to { opacity: 0.25; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .arc-draw, .rise-in, .slide-in, .fresh, .chip-pulse, .card-ring, .live-dot, .flow-line, .run-bar { animation: none !important; }
+  .arc-draw, .dial-glow, .rise-in, .slide-in, .fresh, .chip-pulse, .card-ring, .live-dot, .flow-line, .run-bar { animation: none !important; }
   .arc-draw { stroke-dashoffset: 0; }
   .tab-underline, .glide, .press { transition: none !important; }
 }

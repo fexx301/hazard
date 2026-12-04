@@ -22,6 +22,13 @@ const arc = (from: number, to: number, r = R) => {
   return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
 };
 
+/** The dial's own vivid ramp: each band runs light to deep, so the arc reads as rising risk. Text keeps the muted tokens. */
+const RAMP = {
+  clear: ['#3fd394', '#10a56c'],
+  watch: ['#ffd84a', '#f7a400'],
+  warning: ['#ff6b3d', '#dc1f1a'],
+} as const;
+
 interface ForecastDialProps {
   oddsPct: number;
   fullBelowPct: number;
@@ -47,13 +54,43 @@ export const ForecastDial: React.FC<ForecastDialProps> = ({ oddsPct, fullBelowPc
     .filter((v, _i, all) => v === fullBelowPct || v === stopAtPct || all.every((w) => w === v || (w !== fullBelowPct && w !== stopAtPct) || Math.abs(t(w) - t(v)) > 0.07));
   const labelled = (v: number) => v !== stopAtPct || Math.abs(t(stopAtPct) - t(fullBelowPct)) > 0.07;
 
+  const f = t(fullBelowPct);
+  const st = t(stopAtPct);
+  const bands = [
+    { id: 'clear', from: 0, to: f, delay: 0 },
+    { id: 'watch', from: f, to: st, delay: 120 },
+    { id: 'warning', from: st, to: 1, delay: 240 },
+  ] as const;
+  const live = breached || oddsPct >= stopAtPct ? 'warning' : oddsPct >= fullBelowPct ? 'watch' : 'clear';
+
   return (
     <figure className="w-full max-w-[540px]">
       <svg viewBox="0 0 464 244" className="w-full" role="img"
         aria-label={`${readout} odds of failure this week. Full size below ${fullBelowPct}%, trading stops at ${stopAtPct}%.`}>
-        <path d={arc(0, t(fullBelowPct))} pathLength={1} className="arc-draw" stroke="var(--color-clear)" strokeWidth={BAND} fill="none" />
-        <path d={arc(t(fullBelowPct), t(stopAtPct))} pathLength={1} className="arc-draw" style={{ animationDelay: '120ms' }} stroke="var(--color-watch)" strokeWidth={BAND} fill="none" />
-        <path d={arc(t(stopAtPct), 1)} pathLength={1} className="arc-draw" style={{ animationDelay: '240ms' }} stroke="var(--color-warning)" strokeWidth={BAND} fill="none" />
+        <defs>
+          {bands.map((b) => {
+            const [x1, y1] = point(b.from);
+            const [x2, y2] = point(b.to);
+            return (
+              <linearGradient key={b.id} id={`dial-${b.id}`} gradientUnits="userSpaceOnUse" x1={x1} y1={y1} x2={x2} y2={y2}>
+                <stop offset="0" stopColor={RAMP[b.id][0]} />
+                <stop offset="1" stopColor={RAMP[b.id][1]} />
+              </linearGradient>
+            );
+          })}
+          <filter id="dial-glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="7" />
+          </filter>
+        </defs>
+
+        {/* soft glow under the band the odds are in right now */}
+        {bands.filter((b) => b.id === live).map((b) => (
+          <path key={`glow-${b.id}`} d={arc(b.from, b.to)} stroke={RAMP[b.id][1]} strokeWidth={BAND + 8} fill="none" opacity="0.45" filter="url(#dial-glow)" className="dial-glow" />
+        ))}
+        {bands.map((b) => (
+          <path key={b.id} d={arc(b.from, b.to)} pathLength={1} className="arc-draw" style={{ animationDelay: `${b.delay}ms` }}
+            stroke={`url(#dial-${b.id})`} strokeWidth={BAND} fill="none" />
+        ))}
 
         {/* tick gaps on the band, labels outside it so the pointer can never sit on top of them */}
         {ticks.map((v) => {
@@ -81,9 +118,9 @@ export const ForecastDial: React.FC<ForecastDialProps> = ({ oddsPct, fullBelowPc
         </text>
       </svg>
       <figcaption className="mt-2 flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm">
-        <span className="inline-flex items-center gap-2"><i className="h-2.5 w-5 rounded-sm bg-clear" />Full size below {fullBelowPct}%</span>
-        <span className="inline-flex items-center gap-2"><i className="h-2.5 w-5 rounded-sm bg-watch" />Reduced</span>
-        <span className="inline-flex items-center gap-2"><i className="h-2.5 w-5 rounded-sm bg-warning" />Refused from {stopAtPct}%</span>
+        <span className="inline-flex items-center gap-2"><i className="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg, ${RAMP.clear[0]}, ${RAMP.clear[1]})` }} />Full size below {fullBelowPct}%</span>
+        <span className="inline-flex items-center gap-2"><i className="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg, ${RAMP.watch[0]}, ${RAMP.watch[1]})` }} />Reduced</span>
+        <span className="inline-flex items-center gap-2"><i className="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg, ${RAMP.warning[0]}, ${RAMP.warning[1]})` }} />Refused from {stopAtPct}%</span>
       </figcaption>
     </figure>
   );
