@@ -1,0 +1,29 @@
+
+== 1/5 contract tests (expect 45 passed, 0 failed)
+  Ran 7 test suites in 2.81s (7.30s CPU time): 45 tests passed, 0 failed, 0 skipped (45 total tests)
+  ok    forge test
+
+== 2/5 app tests (expect 8 pass, 0 fail)
+  ℹ tests 8
+  ℹ pass 8
+  ℹ fail 0
+  ok    npm test
+
+== 3/5 a full breach on price-feed.hazard.eth, read from Sepolia (4 December 2026)
+  ok    market BREACHED (status 3), breach type STALE_DATA_200 (2), breach time 1796391125
+  ok    lot 10: $500 of cover bought 14177 s before the breach, paid
+  ok    lot 11: $416 of cover bought 341 s before the breach, paid
+  ok    lot 12: $500 of cover bought 233 s before the breach, paid
+  ok    lot 13: $2,000 bought 55 s after the breach, redeeming it reverts POST_BREACH_SNIPE_REFUSED
+  ok    the operator can't rewrite its own SLA record on ENS (EACUnauthorizedAccountRoles)
+
+== 4/5 the same breach on Hedera: recorded, then sent over CCIP
+  ok    Hedera epoch: same breach time (1796391125) and type, verdict dispatched over CCIP
+  ok    HCS audit log 0.0.11716623 has 43 messages
+
+== 5/5 the hosted demo
+  ok    https://hazard-cds.fly.dev is up
+  ok    the insured oracle asks for payment over x402 (HTTP 402)
+  ok    live market: oracle.hazard.eth INSURED 180 (name, status, odds in basis points)
+
+ALL CHECKS PASSED

@@ -1,0 +1,31 @@
+== 2026-12-04T21:06:39Z clone
+Submodule 'lib/ds-test' (https://github.com/dapphub/ds-test) registered for path 'contracts/lib/v4-periphery/lib/v4-core/lib/solmate/lib/ds-test'
+Cloning into '<empty folder>/hazard/contracts/lib/v4-periphery/lib/v4-core/lib/solmate/lib/ds-test'...
+Submodule path 'contracts/lib/v4-periphery/lib/v4-core/lib/solmate/lib/ds-test': checked out 'cd98eff28324bfac652e63a239a60632a761790b'
+clone: 104s exit
+ac7771b Judges' demo market: oracle.hazard.eth with a 7-day Hedera week
+== forge test
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 11.50ms (10.37ms CPU time)
+Ran 2 tests for test/invariant/HazardInvariants.t.sol:HazardCurveFuzz
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 11.97ms (22.68ms CPU time)
+Ran 9 tests for test/HazardBreachVerifier.t.sol:HazardBreachVerifierTest
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 1.64s (15.04ms CPU time)
+Ran 10 tests for test/HazardHook.t.sol:HazardHookTest
+Suite result: ok. 10 passed; 0 failed; 0 skipped; finished in 2.92s (2.82ms CPU time)
+Ran 6 tests for test/invariant/HazardInvariants.t.sol:HazardInvariants
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 2.92s (13.24s CPU time)
+Ran 5 tests for test/RealReclaimProof.t.sol:RealReclaimProofTest
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 2.92s (1.96ms CPU time)
+Ran 7 test suites in 2.92s (10.41s CPU time): 45 tests passed, 0 failed, 0 skipped (45 total tests)
+forge: 19s
+== npm install
+npm warn allow-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn allow-scripts
+npm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to allow.
+npm install: 170s
+== npm test
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+npm test: 2s
+== done 2026-12-04T21:11:34Z
