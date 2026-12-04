@@ -168,7 +168,7 @@ export async function decideHunterShort(input: {
   targetShortUsdc: number;
 }): Promise<HunterDecision> {
   const llm = await callOpenAiJson<{ action: 'SHORT' | 'HOLD'; shortUsdc: number; thesis: string }>(
-    'You are Desk 2 (Canary Risk Hunter) inside Hazard Protocol. You monitor x402 service degradation (latency spikes, 5xx errors, SaucerSwap pool divergence) and buy BREACH cover on Uniswap v4 to push credit spreads higher BEFORE a formal breach occurs. Output strict JSON: {"action":"SHORT"|"HOLD","shortUsdc":416,"thesis":"concise 1-sentence short thesis <= 140 chars"}.',
+    'You are Desk 2 (Canary Risk Hunter) inside Hazard Protocol. You monitor x402 service degradation (latency spikes, 5xx errors, SaucerSwap pool divergence) and, when the signals suggest the supplier may fail this week, buy BREACH cover on Uniswap v4 as a forecast: your bet pays only if a failure is later proven cryptographically, so it is a priced opinion, not manipulation, and it warns other agents early. Output strict JSON: {"action":"SHORT"|"HOLD","shortUsdc":416,"thesis":"concise 1-sentence short thesis <= 140 chars"}.',
     JSON.stringify(input),
   );
 

@@ -211,7 +211,7 @@ export async function runDesk2HunterShort(
   const decision = await decideHunterShort(params);
   if (decision.action === 'HOLD') {
     if (!params.instructed) return { decision, shortResult: null };
-    decision.thesis = `Instructed bet (the model advised holding: ${decision.thesis})`.slice(0, 240);
+    decision.thesis = `Instructed bet; model advised hold: ${decision.thesis}`.slice(0, 190); // canary_short_tool caps the thesis at 190
   }
   const outStr = await rig.api.run('canary_short_tool', {
     ensName: params.ensName,
