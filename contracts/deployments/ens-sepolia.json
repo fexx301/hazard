@@ -111,7 +111,39 @@
         "grant:agent-context",
         "grant:agent-endpoint[x402]",
         "grant:agent-endpoint[mcp]",
-        "grant:description"
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
+    },
+    "price-feed": {
+      "name": "price-feed.hazard.eth",
+      "node": "0xd79d4c142a5b1c3c300a0ff042fbb2f09d4af7896df0e24a9531fa8d304c4e1e",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
+    },
+    "oracle": {
+      "name": "oracle.hazard.eth",
+      "node": "0x34a19e0dd82e6aaf33e8b03f258394df814e50b3b2c26119fb13f4d1b83c006c",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
       ]
     }
   },
