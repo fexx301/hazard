@@ -31,13 +31,30 @@ contract HazardCoverRouter is IUnlockCallback {
         external
     {
         if (msg.sender != hook) revert OnlyHook();
-        poolManager.unlock(abi.encode(key, collateral, breach, agentId, buyer, shares, cost));
+        poolManager.unlock(abi.encode(false, abi.encode(key, collateral, breach, agentId, buyer, shares, cost)));
+    }
+
+    /// @dev Sell-back: the hook has already moved `shares` BREACH from its custody to this router.
+    function routeSell(
+        PoolKey calldata key,
+        address collateral,
+        address breach,
+        bytes32 agentId,
+        address seller,
+        uint256 shares,
+        uint256 refund,
+        uint256 lotId
+    ) external {
+        if (msg.sender != hook) revert OnlyHook();
+        poolManager.unlock(abi.encode(true, abi.encode(key, collateral, breach, agentId, seller, shares, refund, lotId)));
     }
 
     function unlockCallback(bytes calldata data) external returns (bytes memory) {
         if (msg.sender != address(poolManager)) revert OnlyPoolManager();
+        (bool sell, bytes memory inner) = abi.decode(data, (bool, bytes));
+        if (sell) return _sell(inner);
         (PoolKey memory key, address collateral, address breach, bytes32 agentId, address buyer, uint256 shares, uint256 cost) =
-            abi.decode(data, (PoolKey, address, address, bytes32, address, uint256, uint256));
+            abi.decode(inner, (PoolKey, address, address, bytes32, address, uint256, uint256));
 
         // premium in first, so the hook can take it inside beforeSwap
         poolManager.sync(Currency.wrap(collateral));
@@ -58,6 +75,31 @@ contract HazardCoverRouter is IUnlockCallback {
 
         // BREACH units go to hook custody; the buyer's claim is the timestamped lot the hook recorded
         poolManager.take(Currency.wrap(breach), hook, shares);
+        return "";
+    }
+
+    function _sell(bytes memory inner) internal returns (bytes memory) {
+        (PoolKey memory key, address collateral, address breach, bytes32 agentId, address seller, uint256 shares, uint256 refund, uint256 lotId)
+        = abi.decode(inner, (PoolKey, address, address, bytes32, address, uint256, uint256, uint256));
+
+        // BREACH units in first, so the hook can take them back inside beforeSwap
+        poolManager.sync(Currency.wrap(breach));
+        IERC20(breach).safeTransfer(address(poolManager), shares);
+        poolManager.settle();
+
+        // exact-input BREACH -> hzUSD; HazardHook prices the refund in beforeSwap via return delta
+        bool zeroForOne = Currency.unwrap(key.currency0) == breach;
+        poolManager.swap(
+            key,
+            SwapParams({
+                zeroForOne: zeroForOne,
+                amountSpecified: -int256(shares),
+                sqrtPriceLimitX96: zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1
+            }),
+            abi.encode(agentId, seller, refund, lotId)
+        );
+
+        poolManager.take(Currency.wrap(collateral), seller, refund);
         return "";
     }
 }

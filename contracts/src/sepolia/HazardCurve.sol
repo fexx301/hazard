@@ -26,6 +26,14 @@ library HazardCurve {
         return linear + convex;
     }
 
+    /// Refund for selling cover back from q0 down to q1: the same integral, rounded DOWN so the pool never overpays.
+    function refund(uint256 p0Bps, uint256 q1, uint256 q0, uint256 qCap) internal pure returns (uint256) {
+        require(q1 <= q0 && q0 <= qCap && qCap > 0, "curve: range");
+        uint256 linear = Math.mulDiv(p0Bps, q0 - q1, BPS);
+        uint256 convex = Math.mulDiv((BPS - p0Bps) * (q0 * q0 * q0 - q1 * q1 * q1), 1, 3 * BPS * qCap * qCap);
+        return linear + convex;
+    }
+
     /// floor(p(q) * 10_000)
     function spreadBps(uint256 p0Bps, uint256 q, uint256 qCap) internal pure returns (uint256) {
         if (qCap == 0) return BPS;
