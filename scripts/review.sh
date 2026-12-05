@@ -62,7 +62,7 @@ got=$(cast call $ENS_RESOLVER 'setText(bytes32,string,string)' "$(cast namehash 
 succ=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash price-oracle.hazard.eth)" agent.successor --rpc-url "$SEPOLIA")
 succ2=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash price-feed.hazard.eth)" agent.successor --rpc-url "$SEPOLIA")
 fleet=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash hazard.eth)" fleet.active --rpc-url "$SEPOLIA")
-[ "$succ" = '"price-feed.hazard.eth"' ] && [ "$succ2" = '"oracle.hazard.eth"' ] && [ "$fleet" = '"buyer.hazard.eth,hunter.hazard.eth,oracle-v2.hazard.eth"' ] \
+[ "$succ" = '"price-feed.hazard.eth"' ] && [ "$succ2" = '"oracle.hazard.eth"' ] && [ "$fleet" = '"buyer.hazard.eth,hunter.hazard.eth,oracle-v2b.hazard.eth"' ] \
   && pass "ENS fleet: breached price-oracle -> price-feed -> oracle; fleet.active lists only live agents (now on v2)" || bad "ENS fleet: succ=$succ succ2=$succ2 fleet=$fleet"
 
 # v2 hook (sell-back): deployed with the new code, and a real sell-back on oracle-v2b emitted CoverSoldBack
@@ -72,6 +72,11 @@ sold=$(cast receipt 0x1ef58a5801b1759e920d7b7d3f2d06b49b04b5e9da98b14da6bbdc29b2
   | python3 -c "import json,sys; r=json.load(sys.stdin); print(sum(1 for l in r['logs'] if l['topics'][0]=='$(cast sig-event 'CoverSoldBack(uint256,bytes32,address,uint256,uint256,uint256)')'))" 2>/dev/null)
 echo "$code" | grep -q "$(cast sig 'sellBackCover(uint256,uint256,uint256)' | cut -c3-)" && [ "${sold:-0}" = 1 ] \
   && pass "v2 hook $HOOK2 has sell-back, and a live sell-back on oracle-v2b emitted CoverSoldBack" || bad "v2 sell-back: code or event missing (sold=$sold)"
+# self-healing: oracle-v2 was breached on v2, retired by the site's scoped key, and points to its successor
+st=$(cast call $HOOK2 "currentSpreadBps(bytes32)(uint16)" "$(cast namehash oracle-v2.hazard.eth)" --rpc-url "$SEPOLIA")
+s3=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash oracle-v2.hazard.eth)" agent.successor --rpc-url "$SEPOLIA")
+[ "$st" = 10000 ] && [ "$s3" = '"oracle-v2b.hazard.eth"' ] \
+  && pass "self-healing: oracle-v2 BREACHED on v2 and retired in ENS, successor oracle-v2b" || bad "self-healing: odds=$st successor=$s3"
 
 step "4/5 the same breach on Hedera: recorded, then sent over CCIP"
 e=$(cast call $CONTROLLER "$EPOCH" "$NODE" 1 --rpc-url "$HEDERA")

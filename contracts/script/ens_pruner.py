@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import ens_setup as E  # noqa: E402
 
-SUPPLIERS = ("oracle-v2", "oracle-v2b")
+SUPPLIERS = ("oracle-v2", "oracle-v2b", "oracle-v2c")
 KEYS = ("agent.successor", "agent.predecessor", "agent.risk.breach_count")
 
 envf = Path.home() / ".config/hazard/pruner.env"
