@@ -10,8 +10,8 @@ This repository is an ETHGlobal Agentic Markets entry. These notes say how to re
 - What it checks:
   1. `forge test` in `contracts/`: 45 tests, including 6 stateful invariants against a real Uniswap v4 `PoolManager`, a fuzzed proof that failing on purpose never pays the operator, and a real Reclaim zkTLS proof verified against the pinned attestor.
   2. `npm test` in `app/`: 8 tests (ENS CCIP-Read gateway signatures, `hazard.fetch()` sizing and refusals).
-  3. A complete live breach on Sepolia (`price-feed.hazard.eth`, 4 December 2026): the market is `BREACHED` with type `STALE_DATA_200`; lots 10, 11 and 12, bought before the breach, were paid; lot 13, bought 55 s after it, reverts `POST_BREACH_SNIPE_REFUSED` when redeemed; and the operator can't rewrite its own ENS SLA record.
-  4. The same breach on Hedera: the epoch records the same breach time and type and shows the verdict dispatched over Chainlink CCIP; the HCS audit log is readable.
+  3. A complete live breach on Sepolia (`price-feed.hazard.eth`, 4 December 2026): the market is `BREACHED` with type `STALE_DATA_200`; lots 10, 11 and 12, bought before the breach, were paid; lot 13, bought 55 s after it, reverts `POST_BREACH_SNIPE_REFUSED` when redeemed; the operator can't rewrite its own ENS SLA record; and the breached names are retired in ENS (`price-oracle` → `price-feed` → `oracle`, with `fleet.active` on `hazard.eth` listing only live agents).
+  4. The same breach on Hedera: the epoch records the same breach time and type and shows the verdict dispatched over Chainlink CCIP; the HCS audit log is readable; and the buyer agent's ERC-8004 feedback rates the breached supplier (#211) 0 on the ReputationRegistry.
   5. The hosted demo is up, its insured oracle answers `402` (x402 payment required), and its live market is readable.
 - A public RPC that throttles or times out shows as a `FAIL` naming that check: run the script again. Set `SEPOLIA_RPC` or `HEDERA_RPC` to use another endpoint.
 
