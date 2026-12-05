@@ -161,6 +161,18 @@ contract EpochSettlementTest is Test {
         assertEq(probe.settlements(), 1);
     }
 
+    /// v3 (finding #9): a breach proof timed outside the epoch's [open, expiry] window is refused
+    function test_breachOutsideEpochWindowRefused() public {
+        uint64 opened = uint64(block.timestamp);
+        _open(1);
+        uint64 expiry = opened + 120;
+        vm.expectRevert(abi.encodeWithSelector(HazardEpochController.BreachOutsideEpoch.selector, opened - 1, opened, expiry));
+        controller.recordVerifiedBreach(AGENT, 1, BreachType.STALE_DATA_200, opened - 1, bytes32("tx"), bytes32("p"));
+        vm.expectRevert(abi.encodeWithSelector(HazardEpochController.BreachOutsideEpoch.selector, expiry + 1, opened, expiry));
+        controller.recordVerifiedBreach(AGENT, 1, BreachType.STALE_DATA_200, expiry + 1, bytes32("tx"), bytes32("p"));
+        controller.recordVerifiedBreach(AGENT, 1, BreachType.STALE_DATA_200, opened + 1, bytes32("tx"), bytes32("p")); // inside: fine
+    }
+
     function test_finalizeTooEarlyStillRefused() public {
         _open(1);
         vm.warp(block.timestamp + 120 - 4);

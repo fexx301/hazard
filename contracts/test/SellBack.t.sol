@@ -13,8 +13,8 @@ import {HazardCurve} from "../src/sepolia/HazardCurve.sol";
 import {HazardTestUSD} from "../src/sepolia/Tokens.sol";
 import {BreachType, EpochSettlementMessage} from "../src/interfaces/HazardTypes.sol";
 
-/// Sell-back (v2, not deployed): a holder sells cover back to the pool through the v4 PoolManager, so the odds fall
-/// on a trade. Same market as the spec example: B = $4,500, L = $2,000, Q_cap = $6,500, p0 = 180 bps.
+/// Sell-back: a holder sells cover back to the pool through the v4 PoolManager, so the odds fall on a trade.
+/// v3 rules: cover is held at least 10 minutes before it can be sold back, and 5% of each refund stays in the pot. Same market as the spec example: B = $4,500, L = $2,000, Q_cap = $6,500, p0 = 180 bps.
 contract SellBackTest is Test {
     uint64 constant HEDERA = 222782988166878823;
     bytes32 constant AGENT = keccak256("price-oracle.hazard.eth");
@@ -66,8 +66,10 @@ contract SellBackTest is Test {
         uint256 lot = _buy(hunter, 2_000 * USD);
         uint16 before = hook.currentSpreadBps(AGENT);
         uint256 qCap = HazardCurve.cap(4_500 * USD, 2_000 * USD);
-        uint256 expected = HazardCurve.refund(180, 1_000 * USD, 2_000 * USD, qCap);
+        uint256 expected = (HazardCurve.refund(180, 1_000 * USD, 2_000 * USD, qCap) * 9_500) / 10_000; // 5% stays in the pot
         uint256 bal = usd.balanceOf(hunter);
+
+        _hold();
 
         vm.prank(hunter);
         uint256 refund = hook.sellBackCover(lot, 1_000 * USD, 0);
@@ -84,16 +86,19 @@ contract SellBackTest is Test {
     function test_roundTripNeverProfits() public {
         uint256 bal = usd.balanceOf(buyer);
         uint256 lot = _buy(buyer, 500 * USD);
+        _hold();
         vm.prank(buyer);
         hook.sellBackCover(lot, 500 * USD, 0);
+        uint256 cost = HazardCurve.cost(180, 0, 500 * USD, HazardCurve.cap(4_500 * USD, 2_000 * USD));
         assertLe(usd.balanceOf(buyer), bal, "buy then sell can't make money");
-        assertGe(usd.balanceOf(buyer) + 2, bal, "and loses at most rounding");
+        assertGe(bal - usd.balanceOf(buyer), (cost * 499) / 10_000, "a push-and-revert costs ~5% of the segment (finding #14)");
     }
 
     function test_holderGainsWhenOddsRoseAfterBuying() public {
         uint256 bal = usd.balanceOf(buyer);
         uint256 lot = _buy(buyer, 500 * USD); // early, at low odds
         _buy(hunter, 3_000 * USD); // the market moves against the supplier
+        _hold();
         vm.prank(buyer);
         hook.sellBackCover(lot, 500 * USD, 0); // sells at the top of the curve
         assertGt(usd.balanceOf(buyer), bal, "cover bought cheap sells dear: a real market price, both ways");
@@ -102,6 +107,7 @@ contract SellBackTest is Test {
     function test_refundComesOutOfThePremiumPotProRata() public {
         uint256 lot = _buy(hunter, 2_000 * USD);
         (, uint256 s0, uint256 j0,,) = hook.epochLedgers(AGENT, 1);
+        _hold();
         vm.prank(hunter);
         uint256 refund = hook.sellBackCover(lot, 1_000 * USD, 0);
         (, uint256 s1, uint256 j1,,) = hook.epochLedgers(AGENT, 1);
@@ -116,6 +122,7 @@ contract SellBackTest is Test {
         uint256 lot = _buy(hunter, 1_000 * USD);
         uint64 ts = uint64(block.timestamp);
         hook.freezeWatch(AGENT, 1, ts, BreachType.STALE_DATA_200, bytes32("proof"), _watchSig(1, ts));
+        _hold();
         vm.prank(hunter);
         vm.expectRevert(HazardHook.POOL_IN_WATCH_LOCK.selector);
         hook.sellBackCover(lot, 1_000 * USD, 0);
@@ -123,6 +130,7 @@ contract SellBackTest is Test {
 
     function test_onlyTheHolderSells() public {
         uint256 lot = _buy(hunter, 1_000 * USD);
+        _hold();
         vm.prank(buyer);
         vm.expectRevert(HazardHook.NotLotHolder.selector);
         hook.sellBackCover(lot, 1_000 * USD, 0);
@@ -131,6 +139,7 @@ contract SellBackTest is Test {
     function test_cannotSellMoreThanTheLot() public {
         uint256 lot = _buy(hunter, 1_000 * USD);
         _buy(buyer, 500 * USD);
+        _hold();
         vm.prank(hunter);
         vm.expectRevert(HazardHook.ZeroAmount.selector);
         hook.sellBackCover(lot, 1_000 * USD + 1, 0);
@@ -138,6 +147,7 @@ contract SellBackTest is Test {
 
     function test_minRefundProtectsTheSeller() public {
         uint256 lot = _buy(hunter, 1_000 * USD);
+        _hold();
         (uint256 quote,) = hook.quoteSellBack(lot, 1_000 * USD);
         vm.prank(hunter);
         vm.expectRevert(abi.encodeWithSelector(HazardHook.MinRefundNotMet.selector, quote, quote + 1));
@@ -147,6 +157,7 @@ contract SellBackTest is Test {
     function test_lastWeeksLotCannotBeSold() public {
         uint256 lot = _buy(hunter, 1_000 * USD);
         _settle(false, 0);
+        _hold();
         vm.prank(hunter);
         vm.expectRevert(abi.encodeWithSelector(HazardHook.WrongEpoch.selector, uint32(1), uint32(2)));
         hook.sellBackCover(lot, 1_000 * USD, 0);
@@ -158,6 +169,7 @@ contract SellBackTest is Test {
         uint256 lot = _buy(hunter, 6_000 * USD);
         vm.prank(lp);
         hook.withdrawSeniorLiquidity(AGENT, 400 * USD); // Q_cap 6,500 -> 6,100
+        _hold();
         vm.prank(hunter);
         vm.expectRevert(HazardHook.SELLBACK_EXCEEDS_PREMIUMS.selector);
         hook.sellBackCover(lot, 6_000 * USD, 0);
@@ -165,6 +177,7 @@ contract SellBackTest is Test {
 
     function test_soldBackCoverIsNotPaidOnABreach() public {
         uint256 lot = _buy(hunter, 1_000 * USD);
+        _hold();
         vm.prank(hunter);
         hook.sellBackCover(lot, 600 * USD, 0);
         uint64 ts = uint64(block.timestamp + 10);
@@ -175,6 +188,17 @@ contract SellBackTest is Test {
         vm.prank(hunter);
         hook.redeemBreachLot(lot);
         assertEq(usd.balanceOf(hunter) - bal, 400 * USD, "only the cover still held pays");
+    }
+
+    function test_sellBackTooSoonIsRefused() public {
+        uint256 lot = _buy(hunter, 1_000 * USD);
+        vm.warp(block.timestamp + 10 minutes - 1);
+        vm.prank(hunter);
+        vm.expectRevert(HazardHook.SELLBACK_TOO_SOON.selector);
+        hook.sellBackCover(lot, 1_000 * USD, 0);
+        vm.warp(block.timestamp + 1);
+        vm.prank(hunter);
+        hook.sellBackCover(lot, 1_000 * USD, 0); // exactly 10 minutes later it goes through
     }
 
     function testFuzz_refundNeverExceedsCost(uint256 bond, uint256 senior, uint256 p0, uint256 a, uint256 b) public pure {
@@ -191,6 +215,10 @@ contract SellBackTest is Test {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    function _hold() internal {
+        vm.warp(block.timestamp + 10 minutes);
+    }
 
     function _fund(address who, uint256 amount) internal {
         usd.faucet(who, amount);

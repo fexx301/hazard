@@ -259,9 +259,8 @@ contract HazardHookTest is Test {
         assertEq(j1b, j1);
         assertTrue(c1b);
 
-        hook.claimCleanYield(AGENT, 1);
-        vm.expectRevert(HazardHook.EPOCH_NOT_SETTLED_CLEAN.selector);
-        hook.claimCleanYield(AGENT, 1);
+        (,,,, bool crystallised) = hook.epochLedgers(AGENT, 1);
+        assertTrue(crystallised); // v3: the 95% senior premium joined the pool at settlement (finding #2)
     }
 
     function test_lpCannotWithdrawCapitalBackingOpenCover() public {

@@ -94,7 +94,7 @@ contract HazardEnsResolver is IExtendedResolver, Ownable {
     // ------------------------------------------------------------------ ENSIP-10
 
     function resolve(bytes calldata name, bytes calldata data) external view returns (bytes memory) {
-        if (bytes4(data[:4]) == TEXT) {
+        if (data.length >= 4 && bytes4(data[:4]) == TEXT) { // v3: no out-of-range slice on short calldata (finding #13)
             (bytes32 node, string memory key) = abi.decode(data[4:], (bytes32, string));
             bytes32 k = keccak256(bytes(key));
             if (k == keccak256("agent.risk.spread_bps")) return abi.encode(_spread(node));

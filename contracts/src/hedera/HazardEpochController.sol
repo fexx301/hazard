@@ -29,6 +29,9 @@ contract HazardEpochController is Ownable {
         bytes32 ccipMessageId;
     }
 
+    /// v3: when each epoch opened, so a breach proof timed outside its week is refused (finding #9)
+    mapping(bytes32 agentId => mapping(uint32 epochId => uint64)) public epochOpenedAt;
+
     IRouterClient public immutable router;
     IERC20 public immutable ccipBnM;
     uint64 public immutable destChainSelector;
@@ -53,6 +56,7 @@ contract HazardEpochController is Ownable {
     );
     event FinalizeSkipped(bytes32 indexed agentId, uint32 indexed epochId);
 
+    error BreachOutsideEpoch(uint64 breachTs, uint64 openedAt, uint64 expiry);
     error ScheduleFailed(int64 responseCode);
     error NoScheduleCapacity(uint256 expirySecond, uint256 gasLimit);
     error EpochExists();
@@ -124,6 +128,7 @@ contract HazardEpochController is Ownable {
         if (rc != HederaSchedule.SUCCESS || schedule == address(0)) revert ScheduleFailed(rc);
 
         e.expirySecond = expirySecond;
+        epochOpenedAt[agentId][epochId] = uint64(block.timestamp);
         e.slaSpecHash = slaSpecHash;
         e.hcsTopicId = hcsTopicId;
         e.schedule = schedule;
@@ -155,6 +160,8 @@ contract HazardEpochController is Ownable {
         Epoch storage e = epochs[agentId][epochId];
         if (e.expirySecond == 0) revert UnknownEpoch();
         if (e.dispatched) revert EpochAlreadyDispatched();
+        uint64 opened = epochOpenedAt[agentId][epochId];
+        if (hcsConsensusTs < opened || hcsConsensusTs > e.expirySecond) revert BreachOutsideEpoch(hcsConsensusTs, opened, e.expirySecond);
         if (e.breachHcsTs == 0 || hcsConsensusTs < e.breachHcsTs) {
             e.breachHcsTs = hcsConsensusTs;
             e.breachType = breachType;

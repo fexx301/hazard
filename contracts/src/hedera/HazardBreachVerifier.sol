@@ -40,6 +40,7 @@ contract HazardBreachVerifier is Ownable {
     error NotABreach();
     error MissingField(string key);
     error HcsBeforeProof(uint64 hcsTs, uint64 notaryTs);
+    error WrongExtraction();
 
     struct Sla {
         bytes32 urlHash; // keccak256 of the exact paid endpoint URL proven by zkFetch
@@ -57,6 +58,9 @@ contract HazardBreachVerifier is Ownable {
     mapping(address => bool) public trustedWitness;
     mapping(bytes32 agentId => Sla) public slas;
     mapping(bytes32 identifier => bool) public usedProofs;
+    /// v3: keccak256 of the Reclaim providerHash string (url + method + extraction regexes) the protocol pinned for a
+    /// supplier. A proof made with any other extraction is refused, so a filer cannot pick which number is quoteTs.
+    mapping(bytes32 agentId => bytes32) public providerHashOf;
 
     event SlaPinned(bytes32 indexed agentId, bytes32 urlHash, uint64 maxStalenessSec, uint256 maxPriceAtomic);
     event BreachVerified(
@@ -89,6 +93,10 @@ contract HazardBreachVerifier is Ownable {
         emit SlaPinned(agentId, sla.urlHash, sla.maxStalenessSec, sla.maxPriceAtomic);
     }
 
+    function pinProvider(bytes32 agentId, string calldata providerHash) external onlyOwner {
+        providerHashOf[agentId] = keccak256(bytes(providerHash));
+    }
+
     // ------------------------------------------------------------------ breach filing
 
     function verifyZkTlsBreach(
@@ -106,6 +114,8 @@ contract HazardBreachVerifier is Ownable {
         Sla storage sla = _sla(agentId);
         proofDigest = _verifyClaim(claimInfo, signedClaim);
         if (keccak256(bytes(jsonField(claimInfo.parameters, "url"))) != sla.urlHash) revert WrongEndpoint();
+        bytes32 pinned = providerHashOf[agentId];
+        if (pinned != 0 && keccak256(bytes(jsonField(claimInfo.context, "providerHash"))) != pinned) revert WrongExtraction();
 
         uint64 notaryTs = signedClaim.claim.timestampS;
         if (breachType == BreachType.STALE_DATA_200) {

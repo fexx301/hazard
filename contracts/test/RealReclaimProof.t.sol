@@ -76,4 +76,15 @@ contract RealReclaimProofTest is Test {
         bytes32 digest = v.verifyZkTlsBreach(agent, 1, BreachType.STALE_DATA_200, info, signed, signed.claim.timestampS, bytes32("hcs"));
         assertEq(digest, signed.claim.identifier);
     }
+
+    /// v3: the protocol pins the extraction (Reclaim providerHash: url + method + regexes); any other one is refused
+    function test_pinnedExtraction_matchingAccepted_otherRefused() public {
+        v.pinSla(agent, HazardBreachVerifier.Sla(keccak256(bytes(oracleUrl)), keccak256("hazard.quote.v1"), keccak256("0.0.11654585"), keccak256("0.0.429274"), 10_000, 0, false));
+        v.pinProvider(agent, "0xdead");
+        vm.expectRevert(HazardBreachVerifier.WrongExtraction.selector);
+        v.verifyZkTlsBreach(agent, 1, BreachType.STALE_DATA_200, info, signed, signed.claim.timestampS, bytes32("hcs"));
+        v.pinProvider(agent, "0x294c24745c913341915769080184691376cfd8c03c1fb1d83f115961d4b2d5ac"); // the real proof's providerHash
+        bytes32 digest = v.verifyZkTlsBreach(agent, 1, BreachType.STALE_DATA_200, info, signed, signed.claim.timestampS, bytes32("hcs"));
+        assertEq(digest, signed.claim.identifier);
+    }
 }

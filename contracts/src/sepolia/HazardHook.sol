@@ -56,6 +56,7 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
     error InvalidBreachType();
     error SELLBACK_EXCEEDS_PREMIUMS();
     error MinRefundNotMet(uint256 refund, uint256 minRefund);
+    error SELLBACK_TOO_SOON();
 
     struct AgentMarket {
         address operator;
@@ -99,6 +100,8 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
     );
     uint64 public constant MAX_WATCH_AGE = 1 hours;
     uint256 private constant SENIOR_PREMIUM_BPS = 9_500;
+    uint256 private constant SELLBACK_KEEP_BPS = 9_500; // v3: 5% of each sell-back refund stays in the pot for underwriters
+    uint64 public constant SELLBACK_MIN_HOLD = 10 minutes; // v3: a push cannot be reverted in the same breath
 
     IPoolManager public immutable poolManager;
     IERC20 public immutable collateral; // hzUSD
@@ -193,7 +196,7 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
     ) external {
         AgentMarket storage m = markets[agentId];
         if (m.operator != address(0)) revert MarketExists();
-        require(baselineSpreadBps >= 10 && baselineSpreadBps <= 9_000 && juniorBondAmount > 0, "bad params");
+        require(baselineSpreadBps >= 10 && baselineSpreadBps <= 9_000 && juniorBondAmount >= 100e6, "bad params"); // v3: $100 minimum bond
         collateral.safeTransferFrom(msg.sender, address(this), juniorBondAmount);
         m.operator = msg.sender;
         m.ensNode = ensNode;
@@ -213,6 +216,7 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
         if (amount == 0) revert ZeroAmount();
         collateral.safeTransferFrom(msg.sender, address(this), amount);
         shares = m.seniorShares == 0 ? amount : (amount * m.seniorShares) / m.seniorLiquidity;
+        if (shares == 0) revert ZeroAmount(); // v3: a dust deposit cannot mint nothing
         m.seniorShares += shares;
         m.seniorLiquidity += amount;
         seniorSharesOf[agentId][msg.sender] += shares;
@@ -341,8 +345,9 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
         if (lot.epochId != m.epochId) revert WrongEpoch(lot.epochId, m.epochId);
         if (lot.redeemed) revert AlreadyRedeemed();
         if (shares == 0 || shares > lot.shares) revert ZeroAmount();
+        if (block.timestamp < lot.acquiredTs + SELLBACK_MIN_HOLD) revert SELLBACK_TOO_SOON();
         uint256 qCap = HazardCurve.cap(m.juniorBond, m.seniorLiquidity);
-        refund = HazardCurve.refund(m.baselineSpreadBps, m.breachOI - shares, m.breachOI, qCap);
+        refund = (HazardCurve.refund(m.baselineSpreadBps, m.breachOI - shares, m.breachOI, qCap) * SELLBACK_KEEP_BPS) / 10_000;
         EpochLedger storage l = epochLedgers[lot.agentId][m.epochId];
         if (refund > l.seniorPremiumsAccrued + l.juniorPremiumsAccrued) revert SELLBACK_EXCEEDS_PREMIUMS();
         postTradeSpreadBps = uint16(HazardCurve.spreadBps(m.baselineSpreadBps, m.breachOI - shares, qCap));
@@ -455,6 +460,9 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
             ledger.juniorClaimed = true; // nothing left for the operator
         } else {
             ledger.outcome = EpochOutcome.SETTLED_CLEAN;
+            // v3: the 95% senior premium joins the pool at settlement, so no later deposit can share it (finding #2)
+            m.seniorLiquidity += ledger.seniorPremiumsAccrued;
+            ledger.seniorCrystallised = true;
             // a clean verdict clears any provisional WATCH; open epoch N+1 with fresh open interest
             m.status = PoolStatus.INSURED;
             m.watchBreachHcsTs = 0;
@@ -499,16 +507,6 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
 
     // ================================================================== clean-epoch yield
 
-    /// @notice Moves a clean epoch's 95% senior premium into the senior pool (raising LP share value). Anyone may call.
-    function claimCleanYield(bytes32 agentId, uint32 epochId) external {
-        AgentMarket storage m = markets[agentId];
-        if (m.status == PoolStatus.WATCH) revert POOL_IN_WATCH_LOCK();
-        EpochLedger storage ledger = epochLedgers[agentId][epochId];
-        if (ledger.outcome != EpochOutcome.SETTLED_CLEAN || ledger.seniorCrystallised) revert EPOCH_NOT_SETTLED_CLEAN();
-        ledger.seniorCrystallised = true;
-        m.seniorLiquidity += ledger.seniorPremiumsAccrued;
-        emit SeniorYieldCrystallised(agentId, epochId, ledger.seniorPremiumsAccrued);
-    }
 
     function juniorPremiumClaimable(bytes32 agentId, uint32 epochId) public view returns (uint256) {
         EpochLedger storage ledger = epochLedgers[agentId][epochId];

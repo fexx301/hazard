@@ -231,14 +231,6 @@ contract HazardHandler is Test {
         } catch {}
     }
 
-    function crystallise(uint256 e) external {
-        uint256 n = settledEpochs.length;
-        if (n == 0) return;
-        uint32 epochId = settledEpochs[e % n];
-        try hook.claimCleanYield(AGENT, epochId) {
-            settledLedgerHash[epochId] = keccak256(abi.encode(hook.ledger(AGENT, epochId)));
-        } catch {}
-    }
 
     function _cleanUnclaimed(uint32 epochId) internal view returns (bool) {
         L memory l = hook.ledger(AGENT, epochId);
