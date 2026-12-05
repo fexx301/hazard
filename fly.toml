@@ -7,7 +7,7 @@ primary_region = "lhr"
 [env]
   ORACLE_PUBLIC_URL = "https://hazard-cds.fly.dev/oracle"
   HAZARD_DEMO_ENS = "oracle.hazard.eth"
-  HAZARD_DEMO_MARKETS = "oracle.hazard.eth"
+  HAZARD_DEMO_MARKETS = "oracle.hazard.eth,oracle-2.hazard.eth"
 
 [http_service]
   internal_port = 4103
