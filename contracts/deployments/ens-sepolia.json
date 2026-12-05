@@ -165,8 +165,8 @@
   "universalResolverV2": "0x85edf8b6b7d4211e2b07aa687506b746357b92cf",
   "note": "Resolve through UniversalResolverV2; the legacy 0xeEeE proxy (viem's Sepolia default) returns ResolverNotFound for ENSv2 subregistry names. agentId of each market = namehash(name).",
   "fleetActive": [
-    "price-oracle.hazard.eth",
     "buyer.hazard.eth",
-    "hunter.hazard.eth"
+    "hunter.hazard.eth",
+    "oracle.hazard.eth"
   ]
 }

@@ -58,6 +58,12 @@ got=$(cast call $HOOK 'redeemBreachLot(uint256)' 13 --from "$holder" --rpc-url "
 got=$(cast call $ENS_RESOLVER 'setText(bytes32,string,string)' "$(cast namehash price-oracle.hazard.eth)" agent.sla.hash forged \
   --from 0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d --rpc-url "$SEPOLIA" 2>&1 | revert_data)
 [ "$got" = $ENS_DENIED ] && pass "the operator can't rewrite its own SLA record on ENS (EACUnauthorizedAccountRoles)" || bad "ENS self-rating: got '${got:-none}'"
+# fleet pruning: each breached name links to its successor, and hazard.eth's fleet list holds only live agents
+succ=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash price-oracle.hazard.eth)" agent.successor --rpc-url "$SEPOLIA")
+succ2=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash price-feed.hazard.eth)" agent.successor --rpc-url "$SEPOLIA")
+fleet=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash hazard.eth)" fleet.active --rpc-url "$SEPOLIA")
+[ "$succ" = '"price-feed.hazard.eth"' ] && [ "$succ2" = '"oracle.hazard.eth"' ] && [ "$fleet" = '"buyer.hazard.eth,hunter.hazard.eth,oracle.hazard.eth"' ] \
+  && pass "ENS fleet: breached price-oracle -> price-feed -> oracle, and fleet.active lists only live agents" || bad "ENS fleet: succ=$succ succ2=$succ2 fleet=$fleet"
 
 step "4/5 the same breach on Hedera: recorded, then sent over CCIP"
 e=$(cast call $CONTROLLER "$EPOCH" "$NODE" 1 --rpc-url "$HEDERA")

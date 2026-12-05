@@ -113,6 +113,7 @@ git clone --recurse-submodules https://github.com/fexx301/hazard && cd hazard
 | Money is conserved and late cover is never paid, under random sequences of trades | `forge test --match-contract HazardInvariants` | 6 invariants passed, against a real v4 `PoolManager` |
 | Every decision is on an audit log | [HCS topic 0.0.11716623](https://hashscan.io/testnet/topic/0.0.11716623) | one message per decision, refusal and proof |
 | The agents have on-chain identities | ERC-8004 on Hedera: [#211 price-oracle](https://hashscan.io/testnet/transaction/0xfbf9164e3359d7a34ad7ea3a9e59c9cb2ea3598195ab571b2978faf05bc6fd8c), [#212 buyer](https://hashscan.io/testnet/transaction/0x75b387d978970bb0868cb69f8b5fa17d88a2d2593e9b970c93f7043c42f30539), [#213 hunter](https://hashscan.io/testnet/transaction/0x0f6361042b4038556a9282bd5277ff701427c1206cc38769934c44d5b7d25ba9) | each linked from its ENS name (ENSIP-25) |
+| A breached supplier is retired in ENS and points to its successor | `cast call 0xdd82401e40bfd78b69e217fd50a65afebf565455 "text(bytes32,string)(string)" $(cast namehash price-oracle.hazard.eth) agent.successor --rpc-url $RPC`; the same with `hazard.eth` and `fleet.active` | `"price-feed.hazard.eth"`; `"buyer.hazard.eth,hunter.hazard.eth,oracle.hazard.eth"` |
 | A proven failure follows the supplier: the buyer agent rates it on ERC-8004 | `cast call 0x8004B663056A597Dffe9eCcC1965A193B7388713 "readFeedback(uint256,address,uint64)(int128,uint8,string,string,bool)" 211 0x1b46489e6d6418F902ba985aEAfE25f061043919 1 --rpc-url https://testnet.hashio.io/api` | `0 0 "breach" "stale-data-200" false`: the buyer rated supplier #211 zero for the price-feed breach ([feedback on HashScan](https://hashscan.io/testnet/transaction/0xc84e421aad75bd37237376bdf088c1f9309f212bb579283ae5053f3cb858f4b9)) |
 
 ## Prize fit
@@ -142,8 +143,10 @@ ENS is how agents find a supplier, learn its risk, and check who it is. Risk rec
 | ENSv2 names on Sepolia; `PermissionedResolver` with per-record roles (risk and SLA records protocol-only, description and endpoints operator-editable) | [`ens_setup.py` L142](contracts/script/ens_setup.py#L142); try it: Attack lab #3 |
 | ENSIP-10 resolver with CCIP-Read: odds, cover and status computed from the hook at lookup time and signed by the gateway (`0x1900`) | [`HazardEnsResolver.sol` L96-L121](contracts/src/sepolia/HazardEnsResolver.sol#L96-L121), [`gateway.ts`](app/packages/ens-gateway/src/gateway.ts) |
 | ENSIP-25: each name links to its ERC-8004 identity on Hedera | [`ens_setup.py` L152](contracts/script/ens_setup.py#L152) |
+| ENSIP-26: discovery records on every agent (`agent-context`, `agent-endpoint[x402]`, `agent-endpoint[mcp]`), editable by its operator | [`ens_setup.py` L139](contracts/script/ens_setup.py#L139) |
 | ENSIP-28: each agent's wallets, with EIP-712 consent proofs | [`ens_setup.py` L260](contracts/script/ens_setup.py#L260) |
 | ENSIP-31 payment preference: the x402 terms an agent should expect | [`ens_setup.py` L215](contracts/script/ens_setup.py#L215) |
+| Fleet management and pruning: a breached supplier is retired only when the hook itself reports `BREACHED`; its name gets `agent.successor`, the successor gets `agent.predecessor`, its breach is counted, and `fleet.active` on `hazard.eth` swaps it for the successor | [`ens_setup.py` L177-L212](contracts/script/ens_setup.py#L177-L212); live: `price-oracle` → `price-feed` → `oracle`, each breached on-chain before it was retired |
 | `hazard.fetch()` resolves the supplier by name before every paid call | [`hazardFetch.ts` L163](app/packages/sdk/src/hazardFetch.ts#L163) |
 
 ### Uniswap: the v4 hook
