@@ -640,9 +640,10 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
       // Action: Desk 1 Trading Buyer Cycle (real Blocky402 x402 + real SaucerSwap V1 swap + real HCS!)
       if (req.method === 'POST' && reqUrl.pathname === '/api/action/buyer-cycle') {
         const body = await readJsonBody(req);
-        const maxSpreadBps = Number(body.maxSpreadBps ?? demo.maxSpreadBps);
-        const fullSizeBelowBps = Number(body.fullSizeBelowBps ?? demo.fullSizeBelowBps);
-        const coverUsdc = Number(body.coverUsdc ?? demo.coverUsdc);
+        // clamped like hunter-short and market-mover: the stop slider's own range (300-1500 bps), cover no larger than the story's $500
+        const maxSpreadBps = Math.min(1500, Math.max(300, Number(body.maxSpreadBps) || demo.maxSpreadBps));
+        const fullSizeBelowBps = Math.min(maxSpreadBps - 50, Math.max(50, Number(body.fullSizeBelowBps) || demo.fullSizeBelowBps));
+        const coverUsdc = Math.min(demo.coverUsdc, Math.max(50, Number(body.coverUsdc) || demo.coverUsdc));
         // A zkTLS proof (1 Reclaim proof) is captured when the oracle is serving faulty data, or on request.
         // It must be taken over the PUBLIC oracle URL, byte-identical to the SLA pinned on Hedera.
         const withProof = Boolean(body.withProof) || oracle.getState().faultMode !== 'NORMAL';
