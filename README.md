@@ -28,9 +28,9 @@ Under the hood it is a credit default swap, priced on a Uniswap v4 hook. Before 
 
 **[Live demo](https://hazard-cds.fly.dev)** · **[For judges](#for-judges)** · **[How it works](#how-it-works)** · **[Every claim, checked](#every-claim-checked)** · **[Prize fit](#prize-fit)** · **[What we hit](#what-we-hit-and-fixed)** · **[Limits](#security-review-and-known-limitations)**
 
-![The Hazard Risk Terminal: the market's odds that rehearsal-2.hazard.eth fails this week (4.12%) on a dial, the buyer agent's decision (trade 0.35 of 1.00 HBAR advised, reduced), the price of $500 of cover ($27.40, up $17.44 this week), and the agent's trading rule](docs/screenshots/hero.png)
+![The Hazard Risk Terminal during the demo video's run: the market's odds that price-feed.hazard.eth fails this week (6.46%) on a dial, the buyer agent's decision (trade 0.43 of 1.00 HBAR advised, reduced), the price of $500 of cover ($41.49, up $31.53 since the week opened at $9.96), and the agent's stop limit at 9.5%](docs/screenshots/hero.png)
 
-*The live terminal. The odds come from the Uniswap v4 hook; the decision is the buyer agent's rule applied to them. Drag the stop limit and the decision changes.*
+*The live terminal, mid-way through the run in the demo video (4 December). The odds come from the Uniswap v4 hook; the decision is the buyer agent's rule applied to them. Drag the stop limit and the decision changes.*
 
 ## The problem
 
