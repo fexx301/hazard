@@ -67,6 +67,10 @@ h_ts=$(echo "$e" | field 2); h_type=$(echo "$e" | field 3); sent=$(echo "$e" | f
 seq=$(curl -s -m 20 "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11716623/messages?limit=1&order=desc" \
   | python3 -c 'import json,sys; m=json.load(sys.stdin)["messages"]; print(m[0]["sequence_number"] if m else 0)' 2>/dev/null)
 [ "${seq:-0}" -gt 0 ] && pass "HCS audit log 0.0.11716623 has $seq messages" || bad "HCS audit log unreadable"
+# the buyer agent (W2) rated the breached supplier, ERC-8004 agent #211, on Hedera's ReputationRegistry
+fb=$(cast call 0x8004B663056A597Dffe9eCcC1965A193B7388713 "readFeedback(uint256,address,uint64)(int128,uint8,string,string,bool)" \
+  211 0x1b46489e6d6418F902ba985aEAfE25f061043919 1 --rpc-url "$HEDERA" 2>/dev/null | tr '\n' ' ')
+[ "$fb" = '0 0 "breach" "stale-data-200" false ' ] && pass "ERC-8004 reputation: the buyer rated supplier #211 0 (breach, stale-data-200)" || bad "ERC-8004 feedback: got '${fb:-none}'"
 
 step "5/5 the hosted demo"
 code=$(curl -s -m 30 -o /dev/null -w '%{http_code}' https://hazard-cds.fly.dev/api/health)

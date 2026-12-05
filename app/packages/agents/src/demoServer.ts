@@ -842,7 +842,35 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         pushActivity({ desk: 'PROTOCOL', kind: 'EPOCH_DISPATCHED', title: `Verdict for ${demo.ensName} sent from Hedera to Sepolia`,
           detail: `Chainlink CCIP message ${e?.ccipMessageId}. Delivery usually takes 35-60 seconds.`,
           evidenceMode: 'LIVE_RUN', txHash: rcpt.hash, explorerUrl: `https://ccip.chain.link/msg/${e?.ccipMessageId}` });
-        sendJson(res, 200, { ok: true, txHash: rcpt.hash, ccipMessageId: e?.ccipMessageId });
+        // The buyer agent rates its supplier (ERC-8004 agent #211, the price oracle) on Hedera's ReputationRegistry from the
+        // settled verdict: 0 after a proven breach, 100 after a clean week. Same feedback as contracts/script/erc8004_feedback.py.
+        // A failure here is logged and never fails the settlement.
+        let feedbackTx: string | undefined;
+        try {
+          const breached = (e?.breachHcsTs ?? 0) > 0;
+          const tag2 = breached ? String(e?.breachType).toLowerCase().replace(/_/g, '-') : '';
+          const detail = JSON.stringify({
+            market: demo.ensName, supplierAgentId: 211, epoch: m?.epochId ?? 1, verdict: breached ? 'BREACHED' : 'CLEAN',
+            ...(breached ? { breachType: tag2, breachNotaryTs: e?.breachHcsTs, ccipMessageId: e?.ccipMessageId } : {}),
+          });
+          const reputation = new ethers.Contract('0x8004B663056A597Dffe9eCcC1965A193B7388713',
+            ['function giveFeedback(uint256,int128,uint8,string,string,string,string,bytes32)'],
+            new ethers.Wallet(desks.BUYER_LP.privateKey, getHederaProvider()));
+          reportProgress('Buyer agent rating its supplier on the ERC-8004 reputation registry');
+          const ftx = await reputation.giveFeedback(211, breached ? 0 : 100, 0, breached ? 'breach' : 'clean', tag2,
+            loadDeployments().services?.oracleUrl ?? '', `data:application/json;base64,${Buffer.from(detail).toString('base64')}`,
+            ethers.id(detail), { gasLimit: 500_000n });
+          feedbackTx = (await ftx.wait()).hash;
+          const url = `https://hashscan.io/testnet/transaction/${feedbackTx}`;
+          reportProgress(`Supplier rated ${breached ? '0 (breach)' : '100 (clean)'} on ERC-8004`, url);
+          pushActivity({ desk: 'BUYER', kind: 'REPUTATION', title: `Buyer rated its supplier (ERC-8004 #211) ${breached ? '0: proven breach' : '100: clean week'}`,
+            detail: 'Written to the ERC-8004 ReputationRegistry on Hedera, citing the on-chain verdict, so the record follows the supplier to any agent that checks it.',
+            evidenceMode: 'LIVE_RUN', txHash: feedbackTx, explorerUrl: url });
+        } catch (err: any) {
+          pushActivity({ desk: 'BUYER', kind: 'REPUTATION', title: 'Supplier rating not written this time',
+            detail: `ERC-8004 feedback failed: ${String(err?.shortMessage ?? err?.message ?? err).slice(0, 160)}`, evidenceMode: 'LIVE_RUN' });
+        }
+        sendJson(res, 200, { ok: true, txHash: rcpt.hash, ccipMessageId: e?.ccipMessageId, feedbackTx });
         return;
       }
 

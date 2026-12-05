@@ -1,0 +1,19 @@
+{
+  "registry": "0x8004B663056A597Dffe9eCcC1965A193B7388713",
+  "chainId": 296,
+  "feedback": [
+    {
+      "market": "price-feed.hazard.eth",
+      "supplierAgentId": 211,
+      "rater": "0x1b46489e6d6418F902ba985aEAfE25f061043919",
+      "index": 1,
+      "tx": "0xc84e421aad75bd37237376bdf088c1f9309f212bb579283ae5053f3cb858f4b9",
+      "epoch": 1,
+      "verdict": "BREACHED",
+      "source": "HazardEpochController 0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC epochs(0xd79d4c142a5b1c3c300a0ff042fbb2f09d4af7896df0e24a9531fa8d304c4e1e,1) on Hedera Testnet",
+      "breachType": "stale-data-200",
+      "breachNotaryTs": 1796391125,
+      "ccipMessageId": "0x66212edbc482d715b8929786cdac98dbe1950e78d229f1e6656d125a7d2fa8e9"
+    }
+  ]
+}

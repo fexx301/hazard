@@ -113,6 +113,7 @@ git clone --recurse-submodules https://github.com/fexx301/hazard && cd hazard
 | Money is conserved and late cover is never paid, under random sequences of trades | `forge test --match-contract HazardInvariants` | 6 invariants passed, against a real v4 `PoolManager` |
 | Every decision is on an audit log | [HCS topic 0.0.11716623](https://hashscan.io/testnet/topic/0.0.11716623) | one message per decision, refusal and proof |
 | The agents have on-chain identities | ERC-8004 on Hedera: [#211 price-oracle](https://hashscan.io/testnet/transaction/0xfbf9164e3359d7a34ad7ea3a9e59c9cb2ea3598195ab571b2978faf05bc6fd8c), [#212 buyer](https://hashscan.io/testnet/transaction/0x75b387d978970bb0868cb69f8b5fa17d88a2d2593e9b970c93f7043c42f30539), [#213 hunter](https://hashscan.io/testnet/transaction/0x0f6361042b4038556a9282bd5277ff701427c1206cc38769934c44d5b7d25ba9) | each linked from its ENS name (ENSIP-25) |
+| A proven failure follows the supplier: the buyer agent rates it on ERC-8004 | `cast call 0x8004B663056A597Dffe9eCcC1965A193B7388713 "readFeedback(uint256,address,uint64)(int128,uint8,string,string,bool)" 211 0x1b46489e6d6418F902ba985aEAfE25f061043919 1 --rpc-url https://testnet.hashio.io/api` | `0 0 "breach" "stale-data-200" false`: the buyer rated supplier #211 zero for the price-feed breach ([feedback on HashScan](https://hashscan.io/testnet/transaction/0xc84e421aad75bd37237376bdf088c1f9309f212bb579283ae5053f3cb858f4b9)) |
 
 ## Prize fit
 
@@ -130,6 +131,7 @@ The buyer is a Hedera Agent Kit agent that trades on SaucerSwap. Its size comes 
 | x402 payments in USDC on Hedera, one per call | for example transaction `0.0.7162784@1796339313.113082750`; every paid call is in the HCS log |
 | zkTLS breach verifier on Hedera's EVM | [`HazardBreachVerifier.sol` L94](contracts/src/hedera/HazardBreachVerifier.sol#L94) |
 | ERC-8004 identities for every agent | agents #211 to #213 (table above) |
+| ERC-8004 reputation: once a week settles, the buyer agent rates its supplier from the on-chain verdict (0 after a proven breach, 100 after a clean week), so a failure follows the supplier to any agent that checks | [`demoServer.ts` L845-L872](app/packages/agents/src/demoServer.ts#L845-L872), [`erc8004_feedback.py`](contracts/script/erc8004_feedback.py); the price-feed breach: [feedback #1](https://hashscan.io/testnet/transaction/0xc84e421aad75bd37237376bdf088c1f9309f212bb579283ae5053f3cb858f4b9), written 5 December from the 4 December verdict |
 
 ### ENS: AI Agents
 
