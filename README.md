@@ -4,16 +4,18 @@
 
 # Hazard
 
-**Credit default swaps on the services AI agents pay for.** Before an agent acts on data it bought, Hazard tells it the market's odds that the supplier fails this week and sizes its trade from those odds. When a failure is proven cryptographically, everyone who bought cover beforehand is paid, from the operator's own bond first.
+**Hazard prices the odds that an API an AI agent pays for fails this week, and pays out when it does.**
+
+Under the hood it is a credit default swap, priced on a Uniswap v4 hook. Before an agent acts on data it bought, it reads the market's odds that the supplier fails this week and sizes its trade from those odds. When a failure is proven cryptographically, everyone who bought cover beforehand is paid, from the operator's own bond first.
 
 **Who uses it:** agents that spend money on paid APIs buy cover to hedge a supplier failing them, underwriters earn the premiums for carrying that risk, and any agent can read the odds for free before it trusts a supplier.
 
-**The whole story ran live, end to end, on `rehearsal-1.hazard.eth` (3 December 2026):**
+**The whole story ran live, end to end, on `price-feed.hazard.eth` (4 December 2026), and it is the run in the demo video** ([every step and transaction](evidence/2026-12-04-price-feed-run/README.md)):
 
-- **A failure was caught.** The insured price oracle served a 40-minute-old quote. The buyer agent paid for it over x402 and traded on it, and a zkTLS proof showed the quote was 2,402 seconds old against a 60-second SLA ([the trade on HashScan](https://hashscan.io/testnet/transaction/0xaf426f070e41aa08970ffbdf3c4c8e478b90041e97a7881c2fea6c18eec92578)).
-- **The odds reacted.** A hunter agent bet $2,000 against the oracle, the odds jumped from 6.46% to 28.92%, and the buyer agent refused its next trade (`SPREAD_EXCEEDS_MAX_BPS`, logged on HCS).
-- **It settled with no keeper.** The market froze on a signed attestation ([Sepolia](https://sepolia.etherscan.io/tx/0xf7f4a653ba12cc6b3a2109748f3d53ff7fae394fdf198104203e0bf57567fa22)). Hedera's self-scheduled settlement sent the verdict over Chainlink CCIP ([CCIP message](https://ccip.chain.link/msg/0x5d23cba352fb6a484a21e7d8c40ca6b3bfd8614134323b8168c2111d06fd446f)), and three cover lots were paid $1 per $1: [$500](https://sepolia.etherscan.io/tx/0x940484d092d69407a37a5e24b93c27f698c87e5929cda69c3dc08d6346108eff), [$416](https://sepolia.etherscan.io/tx/0xd6e4c5cdd60fd3de55f893afc025ec5a80da31ed7e62a0e142e68f5ef7cd3b71) and [$500](https://sepolia.etherscan.io/tx/0x335be30e966eeeec3381d97b15089ddcd2c9079d5054d220cde4182135985c3b).
-- **A late bet got nothing.** $2,000 of cover bought 58 seconds after the failure is refused by the live contract (`POST_BREACH_SNIPE_REFUSED`). You can re-run that refusal yourself with one `cast call` ([below](#for-judges)).
+- **A failure was caught.** The insured price oracle served a 40-minute-old quote. The buyer agent paid for it over x402 and traded on it at reduced size (0.43 HBAR), and a zkTLS proof showed the quote was 2,402 seconds old against a 60-second SLA, verified and recorded on Hedera ([the trade and proof on HashScan](https://hashscan.io/testnet/transaction/0x3bdcc38d716f97eb5fb832497edec69d35da9a43053bca6325d1eeb03e2fc193)).
+- **The odds reacted.** A hunter agent bought $2,000 of cover, a bet that the supplier fails, and the odds jumped from 6.46% to 28.92%, and the buyer agent refused its next trade (`SPREAD_EXCEEDS_MAX_BPS`, logged on HCS).
+- **It settled with no keeper.** The market froze on a signed attestation ([Sepolia](https://sepolia.etherscan.io/tx/0xe6d1141c53b3be07ed2761b98a4f63f4e390a9c86ef4afb860997a7ca4aa6540)). Hedera's controller sent the verdict over Chainlink CCIP ([CCIP message](https://ccip.chain.link/msg/0x66212edbc482d715b8929786cdac98dbe1950e78d229f1e6656d125a7d2fa8e9)), and three cover lots were paid $1 per $1: [$500](https://sepolia.etherscan.io/tx/0xf69e1f0345af663647ea05e582ce07eaddb40bfd07781028d5cbe9cf7460fc51), [$416](https://sepolia.etherscan.io/tx/0x56233ceb304d413b8771cfde91e47567a5fb1374f0d3f1862d78c90e605a2d53) and [$500](https://sepolia.etherscan.io/tx/0xe0b48652d1bc843452a4313981492bbc31b4ebeeba714a9de3bde2fe0cffbebf).
+- **Late cover got nothing.** $2,000 of cover bought 55 seconds after the failure is refused by the live contract (`POST_BREACH_SNIPE_REFUSED`). You can re-run that refusal yourself with one `cast call` ([below](#for-judges)).
 
 | | |
 |---|---|
@@ -41,13 +43,17 @@ Hazard is a market for that price. Anyone can buy cover on a supplier, which is 
 ![How Hazard works: the agent reads a supplier's odds on ENS, buys cover through the Uniswap v4 hook on Sepolia, pays the supplier over x402 on Hedera, a zkTLS proof of a failure is verified on Hedera, and Hedera's self-scheduled settlement sends the verdict over CCIP to the hook, which pays the cover](docs/how-it-works.svg)
 
 1. **Read the odds.** The agent resolves the supplier's ENS name, for example `price-oracle.hazard.eth`. Its risk records are served by CCIP-Read, so the odds are read live from the market at lookup time.
-2. **Size and insure.** The agent applies its own rule: full size below 2.5%, shrinking to nothing at its stop limit. It buys cover through the v4 pool, whose hook prices it on a bounded curve, so the more cover people buy, the higher the odds.
+2. **Size and insure.** The agent applies its own rule: full size below 2.5%, shrinking to nothing at its stop limit. It buys cover through the v4 pool, whose hook prices it on a bounded curve, so the more cover people buy, the higher the odds, and the more underwriting backs it, the lower.
 3. **Pay and trade.** It pays the supplier per call in USDC over x402 on Hedera, trades on SaucerSwap at the size the odds allow, and writes the decision to Hedera Consensus Service.
 4. **Prove.** If a paid `200 OK` was stale or had the wrong schema, a Reclaim zkTLS proof of that exact response is checked on Hedera. The breach time is the notary's signed timestamp, so no one can backdate it.
 5. **Settle.** Each week closes itself: the controller scheduled its own settlement with HIP-1215 when the week opened. A proven breach settles at once. The verdict goes to Sepolia over Chainlink CCIP.
 6. **Pay out.** The operator's whole bond pays first, then underwriters. Every $1 of cover bought before the breach pays $1, and cover bought after it pays nothing.
 
 Slowness and 5xx errors are deliberately not payout triggers. They are warnings that move the odds, because anyone can make a server look slow.
+
+**Who decides what.** The buyer agent's AI proposes each trade and writes a one-line reason. A hard rule then refuses or caps it before anything is signed (`SpreadGuardrailPolicy` in [`policies.ts`](app/packages/agents/src/policies.ts)). The AI may propose a smaller trade, never a bigger one. Above the agent's stop limit, the rule refuses before the AI is asked at all.
+
+**What the odds measure, today.** The odds come from how much cover has been bought against how much capacity backs it (the operator's bond plus underwriting). Buying cover raises them, and new underwriting lowers them, so underwriters already push the other way. What's missing is a direct way to say "this supplier won't fail": cover can't yet be sold back, and there is no "no failure" side to buy. So today the odds show demand for cover against capacity, more than a fully two-sided market's view. The next step is to let holders sell cover back into the pool, which makes the price move both ways on trades alone.
 
 ## For judges
 
@@ -62,7 +68,7 @@ git clone --recurse-submodules https://github.com/fexx301/hazard && cd hazard
 It needs Foundry, Node 20+ and network access. AI reviewers: [`AGENTS.md`](AGENTS.md) says what to run and what not to. The run it checks is written up, step by step with every transaction, in [`evidence/2026-12-04-price-feed-run`](evidence/2026-12-04-price-feed-run/README.md).
 
 
-**No install (2 minutes).** Open **[hazard-cds.fly.dev](https://hazard-cds.fly.dev)**. "Replay a recorded run" walks through the full rehearsal above, in order, with every transaction, instantly. Or run the story yourself: each step is a real transaction and takes 15 to 60 seconds. With MetaMask on Sepolia you can buy cover or underwrite from your own wallet and watch the odds move.
+**No install (2 minutes).** Open **[hazard-cds.fly.dev](https://hazard-cds.fly.dev)**. "Replay a recorded run" walks through the run above, in order, with every transaction, instantly. Or run the story yourself: each step is a real transaction and takes 15 to 60 seconds. With MetaMask on Sepolia you can buy cover or underwrite from your own wallet and watch the odds move.
 
 **Check the live contracts (1 minute, needs Foundry's `cast`):**
 
@@ -70,16 +76,16 @@ It needs Foundry, Node 20+ and network access. AI reviewers: [`AGENTS.md`](AGENT
 RPC=https://ethereum-sepolia-rpc.publicnode.com
 HOOK=0x13b78c64dEa00389A698d2b07967AdF76A2E8888
 
-# today's odds for price-oracle.hazard.eth, in basis points
-cast call $HOOK "currentSpreadBps(bytes32)(uint16)" $(cast namehash price-oracle.hazard.eth) --rpc-url $RPC
+# today's odds for oracle.hazard.eth (the hosted demo's live market), in basis points
+cast call $HOOK "currentSpreadBps(bytes32)(uint16)" $(cast namehash oracle.hazard.eth) --rpc-url $RPC
 # 180
 
 # what $500 of cover costs: cost (6-decimals), marginal, effective and post-trade odds in bps
-cast call $HOOK "quoteBreachBuy(bytes32,uint256)(uint256,uint16,uint16,uint16)" $(cast namehash price-oracle.hazard.eth) 500000000 --rpc-url $RPC
+cast call $HOOK "quoteBreachBuy(bytes32,uint256)(uint256,uint16,uint16,uint16)" $(cast namehash oracle.hazard.eth) 500000000 --rpc-url $RPC
 # 9968442 [9.968e6]  180  199  238
 
-# the sniper tries to redeem $2,000 of cover bought 58 s after the breach
-cast call $HOOK "redeemBreachLot(uint256)" 5 --from 0xfBea61ACDF8B20231f1CCc209D80819C331Fd857 --rpc-url $RPC
+# the sniper tries to redeem lot 13: $2,000 of cover on price-feed.hazard.eth, bought 55 s after the breach
+cast call $HOOK "redeemBreachLot(uint256)" 13 --from 0xfBea61ACDF8B20231f1CCc209D80819C331Fd857 --rpc-url $RPC
 # execution reverted, data: "0x8b9076a5"   = POST_BREACH_SNIPE_REFUSED()
 ```
 
@@ -96,11 +102,11 @@ git clone --recurse-submodules https://github.com/fexx301/hazard && cd hazard
 | Claim | How to check | Expected |
 |---|---|---|
 | The hook prices cover on Hazard's curve, live | `quoteBreachBuy` above | `9968442`: $9.97 for $500 of cover, odds 1.80% → 2.38% after the trade |
-| The agent sizes real trades from the odds | the buyer's swaps on HashScan: [1.80% odds](https://hashscan.io/testnet/transaction/0xeefc0dbc38906ca3bc8084a1b91eda3f64c464f4eb39206801a8fc59e4ccaa6f), [4.12% odds](https://hashscan.io/testnet/transaction/0x02632a878dd324305fb8d8d75ae60040c6107fa6d441541cc49b3da3a625a33b) | 1.0 HBAR at 1.80%; 0.76 HBAR at 4.12% with a 9.5% stop; nothing at 28.92% |
+| The agent sizes real trades from the odds | the buyer's swaps on HashScan: [1.80% odds](https://hashscan.io/testnet/transaction/0x9b96f0d9f5b643a6687d1e589b07fb0fbf2e1efed643d2d735b662fe5c208425), [6.46% odds](https://hashscan.io/testnet/transaction/0x3bdcc38d716f97eb5fb832497edec69d35da9a43053bca6325d1eeb03e2fc193) | 1.0 HBAR at 1.80%; 0.43 HBAR at 6.46% with a 9.5% stop; nothing at 28.92% |
 | A zkTLS proof of a stale quote is verified on-chain | [verify transaction on HashScan](https://hashscan.io/testnet/transaction/0x956572d88fa2760e81ae61454e2e237a99e3cba1890eb10209c105b8c6be30de); `forge test --match-contract RealReclaimProof` | `BreachVerified`; 5 passed |
-| Cover bought before a breach pays $1 per $1 | `cast call $HOOK "lots(uint256)(bytes32,uint32,address,uint256,uint64,bool)" 4 --rpc-url $RPC` | bought at `1796337768`, 14 s before the breach at `1796337782`; `redeemed: true`; [paid $500](https://sepolia.etherscan.io/tx/0x940484d092d69407a37a5e24b93c27f698c87e5929cda69c3dc08d6346108eff) |
-| Cover bought after a breach pays nothing | `redeemBreachLot(5)` above | `0x8b9076a5` (`POST_BREACH_SNIPE_REFUSED`) |
-| Settlement needs no keeper | [breach verdict over CCIP](https://ccip.chain.link/msg/0x5d23cba352fb6a484a21e7d8c40ca6b3bfd8614134323b8168c2111d06fd446f); [a clean week settled 56 s after its scheduled close](https://ccip.chain.link/msg/0x570b2ace88177df8724d743d4455d678298246bb6dc5f6dfc4da162f4d1785eb) | the HIP-1215 schedule fired on its own |
+| Cover bought before a breach pays $1 per $1 | `cast call $HOOK "lots(uint256)(bytes32,uint32,address,uint256,uint64,bool)" 12 --rpc-url $RPC` | bought at `1796390892`, 233 s before the breach at `1796391125`; `redeemed: true`; [paid $500](https://sepolia.etherscan.io/tx/0xe0b48652d1bc843452a4313981492bbc31b4ebeeba714a9de3bde2fe0cffbebf) |
+| Cover bought after a breach pays nothing | `redeemBreachLot(13)` above | `0x8b9076a5` (`POST_BREACH_SNIPE_REFUSED`) |
+| Settlement needs no keeper | [breach verdict over CCIP](https://ccip.chain.link/msg/0x66212edbc482d715b8929786cdac98dbe1950e78d229f1e6656d125a7d2fa8e9); [a clean week settled 56 s after its scheduled close](https://ccip.chain.link/msg/0x570b2ace88177df8724d743d4455d678298246bb6dc5f6dfc4da162f4d1785eb) | the HIP-1215 schedule fired on its own |
 | An operator can't rewrite its own risk record on ENS | `cast call 0xdd82401e40bfd78b69e217fd50a65afebf565455 "setText(bytes32,string,string)" $(cast namehash price-oracle.hazard.eth) agent.sla.hash forged --from 0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d --rpc-url $RPC` | reverts `0x4b27a133` (`EACUnauthorizedAccountRoles`) |
 | Slowness and 5xx can't trigger a payout | `forge test --match-test test_latencyOr5xxCodesRejected` | passed |
 | Failing on purpose never pays the operator | `forge test --match-test testFuzz_selfSabotageStrictlyNegative` | passed: fuzzed over bond, liquidity, starting odds and cover sold, the operator always loses |
