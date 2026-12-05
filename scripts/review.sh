@@ -73,7 +73,7 @@ sold=$(cast receipt 0x1ef58a5801b1759e920d7b7d3f2d06b49b04b5e9da98b14da6bbdc29b2
 echo "$code" | grep -q "$(cast sig 'sellBackCover(uint256,uint256,uint256)' | cut -c3-)" && [ "${sold:-0}" = 1 ] \
   && pass "v2 hook $HOOK2 has sell-back, and a live sell-back on oracle-v2b emitted CoverSoldBack" || bad "v2 sell-back: code or event missing (sold=$sold)"
 # self-healing: oracle-v2 was breached on v2, retired by the site's scoped key, and points to its successor
-st=$(cast call $HOOK2 "currentSpreadBps(bytes32)(uint16)" "$(cast namehash oracle-v2.hazard.eth)" --rpc-url "$SEPOLIA")
+st=$(cast call $HOOK2 "currentSpreadBps(bytes32)(uint16)" "$(cast namehash oracle-v2.hazard.eth)" --rpc-url "$SEPOLIA" | cut -d" " -f1)
 s3=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash oracle-v2.hazard.eth)" agent.successor --rpc-url "$SEPOLIA")
 [ "$st" = 10000 ] && [ "$s3" = '"oracle-v2b.hazard.eth"' ] \
   && pass "self-healing: oracle-v2 BREACHED on v2 and retired in ENS, successor oracle-v2b" || bad "self-healing: odds=$st successor=$s3"
