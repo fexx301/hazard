@@ -6,6 +6,8 @@
 
 **Hazard prices the odds that an API an AI agent pays for fails this week, and pays out when it does.**
 
+**[Watch the demo video (3:10)](https://youtu.be/ekoEEsnFmJk)** · **[Live demo](https://hazard-cds.fly.dev)**
+
 Under the hood it is a credit default swap, priced on a Uniswap v4 hook. Before an agent acts on data it bought, it reads the market's odds that the supplier fails this week and sizes its trade from those odds. When a failure is proven cryptographically, everyone who bought cover beforehand is paid, from the operator's own bond first.
 
 **Who uses it:** agents that spend money on paid APIs buy cover to hedge a supplier failing them, underwriters earn the premiums for carrying that risk, and any agent can read the odds for free before it trusts a supplier.
