@@ -478,6 +478,8 @@ function Forecast({
       run: () => runAction('settle', '/api/action/settle') },
     { key: 'redeem', title: 'Pay out cover', detail: 'Cover bought before the breach pays 1:1; the late bet is refused on-chain',
       run: () => runAction('redeem', '/api/action/redeem') },
+    { key: 'heal', title: 'Buyer heals via ENS', detail: 'The breached name points to its successor; the buyer follows it and trades again',
+      run: () => runAction('heal', '/api/action/heal') },
   ];
 
   return (
@@ -637,14 +639,14 @@ function Forecast({
         <section aria-labelledby="sellback-title" className="rounded-xl bg-sheet p-5 shadow-[0_1px_0_rgba(15,31,39,0.06)]">
           <h2 id="sellback-title" className="text-[19px] font-semibold">Sell cover back</h2>
           <p className="mt-1 text-[15px] text-stone">
-            The hunter sells half its latest cover back through the v4 pool. The refund comes from this week’s premiums, never the bond, and the odds fall on the trade.
+            The hunter’s AI reviews the cover it holds. If the supplier serves fresh data again, it sells some back through the v4 pool: the refund comes from this week’s premiums, never the bond, and the odds fall on the trade.
           </p>
           <button
-            onClick={() => runAction('sellback', '/api/action/sell-back', { percent: 50 })}
+            onClick={() => runAction('sellback', '/api/action/sell-back')}
             disabled={!!busy}
             className="press mt-3 rounded-md border border-ink/25 px-4 py-2 text-[15px] hover:border-ink disabled:opacity-50"
           >
-            {busy === 'sellback' ? 'Selling back…' : 'Hunter sells half back'}
+            {busy === 'sellback' ? 'Reviewing…' : 'Hunter reviews its cover'}
           </button>
         </section>
         <RunReplay />
@@ -1116,6 +1118,50 @@ function Fact({ label, amount, note }: { label: string; amount: number; note: st
 
 /* ------------------------------------------------------------------ ENS and audit log */
 
+type FleetNode = { name: string; status: string | null; oddsBps: number | null; breachCount: string | null };
+type Fleet = { active: string[]; chains: FleetNode[][]; reputation: { agentId: number; ratings: { rater: string; value: number; tag1: string; tag2: string }[] } | null };
+
+/** Suppliers as ENS sees them: each breached name links to its successor (agent.successor); fleet.active lists the live ones. */
+function Lineage() {
+  const [fleet, setFleet] = useState<Fleet | null>(null);
+  useEffect(() => {
+    fetch('/api/fleet').then((r) => r.json()).then(setFleet).catch(() => setFleet(null));
+  }, []);
+  if (!fleet) return null;
+  const tone = (s: string | null) => (s === 'BREACHED' ? 'text-warning' : s === 'WATCH' ? 'text-watch' : 'text-clear');
+  return (
+    <section aria-labelledby="lineage-title" className="mt-6 rounded-xl bg-sheet p-5 shadow-[0_1px_0_rgba(15,31,39,0.06)]">
+      <h2 id="lineage-title" className="text-[17px] font-semibold">Supplier lineage, read from ENS</h2>
+      <p className="mt-1 text-[14px] text-stone">A breached supplier is retired: its name points to a freshly bonded successor, and hazard.fetch() follows it.</p>
+      <div className="mt-3 space-y-2">
+        {fleet.chains.map((chain, i) => (
+          <ol key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
+            {chain.map((n, j) => (
+              <li key={n.name} className="flex items-center gap-2">
+                {j > 0 && <span aria-hidden="true" className="text-stone">→</span>}
+                <span className="rounded-md border border-line px-2 py-1">
+                  <span className="font-mono text-[13px]">{n.name.replace('.hazard.eth', '')}</span>{' '}
+                  <span className={`font-semibold ${tone(n.status)}`}>{n.status ?? '—'}</span>
+                  {n.status !== 'BREACHED' && n.oddsBps != null && <span className="text-stone"> · {(n.oddsBps / 100).toFixed(2)}%</span>}
+                  {fleet.active.includes(n.name) && <span className="text-clear"> · live</span>}
+                </span>
+              </li>
+            ))}
+          </ol>
+        ))}
+      </div>
+      {fleet.reputation && (
+        <p className="mt-3 text-[14px]">
+          ERC-8004 reputation of the price-oracle service (#{fleet.reputation.agentId}) on Hedera:{' '}
+          {fleet.reputation.ratings.length === 0
+            ? 'no ratings yet'
+            : fleet.reputation.ratings.map((r) => `${r.value}/100 (${[r.tag1, r.tag2].filter(Boolean).join(', ')}) from ${r.rater.slice(0, 6)}…`).join('; ')}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function Identity({ state }: { state: HazardTerminalState }) {
   const records: Record<string, unknown> = state.ensGateway?.profile?.records ?? {};
   const topic = state.deployments?.hederaTestnet?.hcsTopicId;
@@ -1144,6 +1190,7 @@ function Identity({ state }: { state: HazardTerminalState }) {
         <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-stone">
           Resolved live through ENS, exactly as any ENS client sees it. Odds, cover and status are read from the credit market at lookup time. The operator can edit its description and endpoints, but not its risk or SLA records.
         </p>
+        <Lineage />
         <dl className="mt-6 divide-y divide-line border-y border-line">
           {Object.entries(records).map(([k, v], idx) => (
             <div key={k} className="rise-in grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,15rem)_1fr]" style={{ animationDelay: `${Math.min(idx, 14) * 40}ms` }}>

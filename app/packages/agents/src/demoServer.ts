@@ -32,6 +32,7 @@ import {
   readSepoliaMarketSnapshot,
   redeemBreachLotOnSepolia,
   reportProgress,
+  resolveEnsTextV2,
   setProgressSink,
   type ProgressStage,
 } from '@hazard/sdk';
@@ -49,7 +50,7 @@ import {
   runDesk1BuyerCycle,
   runDesk2HunterShort,
 } from './desks.js';
-import { checkLlm } from './llm.js';
+import { checkLlm, decideHunterSellBack } from './llm.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIST_DIR = path.resolve(__dirname, '../../../web/dist');
@@ -356,6 +357,40 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
   }
 
   const desks = walletsAvailable ? loadDeskWallets() : null;
+  let fleetCache: { at: number; data: unknown } | null = null;
+
+  // ENS retirement after a proven breach, mirroring contracts/script/ens_setup.py step_prune. Signed by HAZARD_PRUNER_KEY,
+  // which may write only agent.successor / agent.predecessor / agent.risk.breach_count on the v2 supplier names and
+  // fleet.active on hazard.eth. Refuses unless the hook itself reports the market BREACHED. Idempotent.
+  async function retireInEns(breachedName: string): Promise<{ from: string; to: string; txs: string[] } | undefined> {
+    const key = process.env.HAZARD_PRUNER_KEY;
+    const next = demoMarkets[demoMarkets.indexOf(breachedName) + 1];
+    if (!key || !next) return undefined;
+    const snap = await readSepoliaMarketSnapshot(breachedName);
+    if (snap?.status !== 'BREACHED') return undefined;
+    const pr = new ethers.Contract(loadDeployments().sepolia.ensPermissionedResolver,
+      ['function text(bytes32 node, string key) view returns (string)', 'function setText(bytes32 node, string key, string value)'],
+      new ethers.Wallet(key, getSepoliaProvider()));
+    const oldNode = ethers.namehash(breachedName);
+    const newNode = ethers.namehash(next);
+    const rootNode = ethers.namehash('hazard.eth');
+    if ((await pr.text(oldNode, 'agent.successor')) === next) return { from: breachedName, to: next, txs: [] };
+    reportProgress(`Retiring ${breachedName} in ENS: successor ${next}`);
+    const txs: string[] = [];
+    const set = async (node: string, k: string, v: string) => txs.push((await (await pr.setText(node, k, v)).wait()).hash);
+    const count = Number((await pr.text(oldNode, 'agent.risk.breach_count')) || '0');
+    await set(oldNode, 'agent.risk.breach_count', String(count + 1));
+    await set(oldNode, 'agent.successor', next);
+    await set(newNode, 'agent.predecessor', breachedName);
+    const fleet = String(await pr.text(rootNode, 'fleet.active')).split(',').filter(Boolean);
+    if (fleet.includes(breachedName)) await set(rootNode, 'fleet.active', fleet.map((n) => (n === breachedName ? next : n)).join(','));
+    const url = `https://sepolia.etherscan.io/tx/${txs[1]}`;
+    reportProgress(`${breachedName} retired in ENS; it now points to ${next}`, url);
+    pushActivity({ desk: 'PROTOCOL', kind: 'ENS_RETIRE', title: `${breachedName} retired in ENS: successor ${next}`,
+      detail: 'The hook reported BREACHED, so its ENS name now links to a freshly bonded successor and the fleet list moved on.',
+      evidenceMode: 'LIVE_RUN', txHash: txs[1], explorerUrl: url });
+    return { from: breachedName, to: next, txs };
+  }
   const watchAttesterKey = (() => {
     try {
       const line = fs.readFileSync(path.join(os.homedir(), '.config/hazard/watch.env'), 'utf8').split('\n').find((l) => l.startsWith('WATCH_ATTESTER_KEY='));
@@ -475,6 +510,45 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           ensGatewayBaseUrl: gateway.baseUrl,
           ensGatewaySigner: gateway.signerAddress,
         });
+        return;
+      }
+
+      // Supplier lineage through ENS (agent.successor chains, live status and odds) + the ERC-8004 rating on Hedera
+      if (req.method === 'GET' && reqUrl.pathname === '/api/fleet') {
+        if (fleetCache && Date.now() - fleetCache.at < 60_000) {
+          sendJson(res, 200, fleetCache.data);
+          return;
+        }
+        const read = (n: string, k: string) => resolveEnsTextV2(n, k).catch(() => null);
+        const active = String((await read('hazard.eth', 'fleet.active')) ?? '').split(',').filter(Boolean);
+        const chains: Array<Array<{ name: string; status: string | null; oddsBps: number | null; breachCount: string | null }>> = [];
+        for (const root of ['price-oracle.hazard.eth', 'oracle-v2.hazard.eth']) {
+          const chain: (typeof chains)[number] = [];
+          for (let name: string | null = root; name && chain.length < 6 && !chain.some((c) => c.name === name); ) {
+            const [status, odds, breachCount, next]: (string | null)[] = await Promise.all([read(name, 'agent.risk.status'), read(name, 'agent.risk.spread_bps'),
+              read(name, 'agent.risk.breach_count'), read(name, 'agent.successor')]);
+            chain.push({ name, status, oddsBps: odds ? Number(odds) : null, breachCount });
+            name = next || null;
+          }
+          chains.push(chain);
+        }
+        let reputation: { agentId: number; ratings: { rater: string; value: number; tag1: string; tag2: string }[] } | null = null;
+        try {
+          const rep = new ethers.Contract('0x8004B663056A597Dffe9eCcC1965A193B7388713', [
+            'function getClients(uint256) view returns (address[])', 'function getLastIndex(uint256,address) view returns (uint64)',
+            'function readFeedback(uint256,address,uint64) view returns (int128,uint8,string,string,bool)'], getHederaProvider());
+          const ratings = [];
+          for (const rater of (await rep.getClients(211)) as string[]) {
+            const last = await rep.getLastIndex(211, rater);
+            for (let i = 1n; i <= BigInt(last); i++) {
+              const [value, , tag1, tag2, revoked] = await rep.readFeedback(211, rater, i);
+              if (!revoked) ratings.push({ rater, value: Number(value), tag1, tag2 });
+            }
+          }
+          reputation = { agentId: 211, ratings };
+        } catch {}
+        fleetCache = { at: Date.now(), data: { active, chains, reputation } };
+        sendJson(res, 200, fleetCache.data);
         return;
       }
 
@@ -629,7 +703,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           desk: 'PROTOCOL',
           kind: 'SWITCH_MARKET',
           title: `Switched to the fresh market ${next}`,
-          detail: 'On-chain cover cannot be un-sold, so each run of the story uses its own real market.',
+          detail: 'Each run of the story ends in a proven breach, which closes its market for good, so each run uses its own real market.',
           evidenceMode: 'LIVE_RUN',
         });
         await refreshChainCache(true);
@@ -765,9 +839,22 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           sendJson(res, 409, { ok: false, error: 'The hunter holds no cover on this market yet: run step 2 first.' });
           return;
         }
-        const percent = Math.min(100, Math.max(10, Number(body.percent) || 50));
-        const shares = (have * BigInt(percent)) / 100n;
+        // the hunter's AI reviews its cover: sell back (and how much) or hold. An explicit percent from the caller overrides.
         const before = (await readSepoliaMarketSnapshot(demo.ensName))?.currentSpreadBps ?? 0;
+        const fresh = oracle.getState().faultMode === 'NORMAL';
+        const [fullRefund] = await hook.quoteSellBack(lotId, have);
+        const decision = body.percent
+          ? { action: 'SELL_BACK' as const, percent: Number(body.percent), thesis: 'Instructed sell-back.', model: 'instructed' }
+          : await decideHunterSellBack({ ensName: demo.ensName, currentSpreadBps: before, heldUsdc: Number(have) / 1e6,
+              supplierServingFreshData: fresh, quotedRefundUsdc: Number(fullRefund) / 1e6 });
+        if (decision.action !== 'SELL_BACK') {
+          pushActivity({ desk: 'HUNTER', kind: 'SELL_BACK_HOLD', title: 'Hunter reviewed its cover and holds',
+            detail: `${decision.thesis} (${decision.model})`, evidenceMode: 'LIVE_RUN', spreadBps: before });
+          sendJson(res, 200, { ok: true, decision });
+          return;
+        }
+        const percent = Math.min(100, Math.max(10, decision.percent));
+        const shares = (have * BigInt(percent)) / 100n;
         const [refund] = await hook.quoteSellBack(lotId, shares);
         reportProgress(`Selling $${formatUsdc6(shares)} of cover back through the v4 pool`);
         const rcpt = await (await hook.sellBackCover(lotId, shares, refund)).wait();
@@ -776,10 +863,10 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         reportProgress(`Sold back for ${formatUsdc6(refund)} hzUSD: odds ${(before / 100).toFixed(2)}% → ${(after / 100).toFixed(2)}%`, url);
         pushActivity({ desk: 'HUNTER', kind: 'SELL_BACK',
           title: `Hunter sold $${formatUsdc6(shares)} of cover back: odds ${(before / 100).toFixed(2)}% → ${(after / 100).toFixed(2)}%`,
-          detail: `Sold back through the Uniswap v4 pool for ${formatUsdc6(refund)} hzUSD, paid from this week's premiums, never the bond. The odds fall on a trade.`,
+          detail: `${decision.thesis} (${decision.model}). Sold back through the Uniswap v4 pool for ${formatUsdc6(refund)} hzUSD, paid from this week's premiums, never the bond.`,
           evidenceMode: 'LIVE_RUN', txHash: rcpt.hash, explorerUrl: url, spreadBps: after });
         await refreshChainCache(true);
-        sendJson(res, 200, { ok: true, lotId, shares: formatUsdc6(shares), refund: formatUsdc6(refund), txHash: rcpt.hash, spreadBefore: before, spreadAfter: after });
+        sendJson(res, 200, { ok: true, decision, lotId, shares: formatUsdc6(shares), refund: formatUsdc6(refund), txHash: rcpt.hash, spreadBefore: before, spreadAfter: after });
         return;
       }
 
@@ -950,8 +1037,47 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
               detail: 'The hook pays nothing for cover bought at or after the notarised breach time.', evidenceMode: 'LIVE_RUN', refusalCode: 'POST_BREACH_SNIPE_REFUSED' });
           }
         }
+        // Retire the breached supplier in ENS (the hook says BREACHED: code decides), pointing it at the next fresh
+        // market. Signed by the scoped pruner key, which may write only these retirement records.
+        let retired: { from: string; to: string; txs: string[] } | undefined;
+        try {
+          retired = await retireInEns(demo.ensName);
+        } catch (err: any) {
+          pushActivity({ desk: 'PROTOCOL', kind: 'ENS_RETIRE', title: 'ENS retirement not written this time',
+            detail: String(err?.shortMessage ?? err?.message ?? err).slice(0, 160), evidenceMode: 'LIVE_RUN' });
+        }
         await refreshChainCache(true);
-        sendJson(res, 200, { ok: true, results });
+        sendJson(res, 200, { ok: true, results, retired });
+        return;
+      }
+
+      // Self-healing: the buyer calls hazard.fetch() on the breached supplier; ENS agent.successor sends it to the next
+      // freshly bonded market, which passes every gate again, and the buyer trades at the size the new odds allow.
+      if (req.method === 'POST' && reqUrl.pathname === '/api/action/heal') {
+        const from = demo.ensName;
+        const successor = await resolveEnsTextV2(from, 'agent.successor').catch(() => null);
+        if (!successor) {
+          sendJson(res, 409, { ok: false, error: `${from} has not been retired in ENS yet: run "Pay out cover" first.` });
+          return;
+        }
+        oracle.setFaultMode('NORMAL'); // the re-insured supplier serves fresh quotes again
+        interactiveClient.clearCache();
+        const out = await runDesk1BuyerCycle(rig, {
+          oracleUrl: `${oracle.baseUrl}/v1/quote?pair=HBAR-SAUCE`,
+          ensName: from,
+          maxSpreadBps: demo.maxSpreadBps,
+          fullSizeBelowBps: demo.fullSizeBelowBps,
+          coverUsdc: demo.coverUsdc,
+          maxStalenessSec: 60,
+        });
+        const healedTo = (out.fetchResult as any)?.ensName ?? successor;
+        if (demoMarkets.includes(healedTo)) demo.ensName = healedTo; // the site follows the buyer to the live market
+        pushActivity({ desk: 'BUYER', kind: 'HEALED',
+          title: `Buyer healed via ENS: ${from} (BREACHED) -> ${healedTo}`,
+          detail: `hazard.fetch() read agent.successor on ENS, checked the successor's odds and status, and traded ${out.swapResult?.executedHbar ?? '0'} HBAR.`,
+          evidenceMode: 'LIVE_RUN', explorerUrl: out.swapResult?.swap?.hashscanUrl, spreadBps: (out.fetchResult as any)?.sizing?.marginalSpreadBps });
+        await refreshChainCache(true);
+        sendJson(res, 200, { ok: true, from, to: healedTo, result: out });
         return;
       }
 

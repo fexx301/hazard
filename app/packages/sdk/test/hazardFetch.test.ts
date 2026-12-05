@@ -180,3 +180,40 @@ test('hazard.fetch() refuses POOL_IN_WATCH_LOCK and detects STALE_DATA_200', asy
   assert.equal(rStale.status, 'ALLOW');
   assert.equal(rStale.breachDetected?.breachType, 'STALE_DATA_200');
 });
+
+test('hazard.fetch() heals: a BREACHED supplier is followed to its ENS successor, which passes every gate again', async () => {
+  process.env.HAZARD_DISABLE_ZKFETCH = '1';
+  const fresh = createMockMarket({ breachOI: 0n });
+  const statusOf: Record<string, 'INSURED' | 'BREACHED'> = { 'old.hazard.eth': 'BREACHED', 'new.hazard.eth': 'INSURED' };
+  const adapter = {
+    ...fresh.adapter,
+    async getRiskSnapshot(ensName: string, agentId: string) {
+      const snap = await fresh.adapter.getRiskSnapshot(ensName, agentId);
+      return statusOf[ensName] === 'BREACHED' ? { ...snap, status: 'BREACHED' as const, marginalSpreadBps: 10_000 } : snap;
+    },
+    async getSuccessor(ensName: string) {
+      return ensName === 'old.hazard.eth' ? 'new.hazard.eth' : null;
+    },
+  };
+  const transport = async () => ({
+    status: 200, rawText: '{}', txId: '0.0.7162784@mock.heal', offeredAmountAtomic: '10000', offeredPayTo: '0.0.11654585',
+    body: { schema: 'hazard.quote.v1', pair: 'HBAR-SAUCE', recommendedDirection: 'HBAR_TO_SAUCE', recommendedHbarIn: '1.0',
+      fairRateSaucePerHbar: 56.85, expectedSauceOut: '56850000', slippageBps: 50, minSauceOut: '56565750',
+      quoteTs: Math.floor(Date.now() / 1000), fairValueSource: 'TESTNET_PRE_MOVE_POOL_SNAPSHOT', commentary: 'Fresh quote' },
+  });
+  const client = createHazardClient({ disableHcs: true, marketAdapter: adapter, customFetchTransport: transport });
+  const opts = { maxSpreadBps: 500, fullSizeBelowBps: 250, coverUsdc: 500, requireZkTls: false };
+
+  const healed = await client.fetch('http://oracle.local/v1/quote?pair=HBAR-SAUCE', { ...opts, ensName: 'old.hazard.eth' });
+  assert.equal(healed.status, 'ALLOW');
+  assert.deepEqual(healed.healedFrom, ['old.hazard.eth']);
+  assert.equal(healed.ensName, 'new.hazard.eth');
+  assert.equal(healed.sizing.sizeMultiplierBps, 10_000); // a fresh market: full size again
+  assert.equal(fresh.state.buys, 1); // cover bought on the successor
+
+  // no successor on record: still a hard refusal
+  delete statusOf['new.hazard.eth'];
+  statusOf['lonely.hazard.eth'] = 'BREACHED';
+  const refused = await client.fetch('http://oracle.local/v1/quote?pair=HBAR-SAUCE', { ...opts, ensName: 'lonely.hazard.eth' });
+  assert.equal(refused.status, 'REFUSE');
+});

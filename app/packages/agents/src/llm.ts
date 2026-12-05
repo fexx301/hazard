@@ -188,3 +188,36 @@ export async function decideHunterShort(input: {
     model: 'deterministic-policy',
   };
 }
+
+export interface HunterSellBackDecision {
+  action: 'SELL_BACK' | 'HOLD';
+  percent: number;
+  thesis: string;
+  model: string;
+}
+
+/** v2: the hunter reviews the cover it holds. If the warning that made it buy has cleared (the supplier serves fresh
+ *  data again), selling cover back recovers part of the premium and lowers the odds for everyone; the model decides. */
+export async function decideHunterSellBack(input: {
+  ensName: string;
+  currentSpreadBps: number;
+  heldUsdc: number;
+  supplierServingFreshData: boolean;
+  quotedRefundUsdc: number;
+}): Promise<HunterSellBackDecision> {
+  const llm = await callOpenAiJson<{ action: 'SELL_BACK' | 'HOLD'; percent: number; thesis: string }>(
+    'You are Desk 2 (Canary Risk Hunter) inside Hazard Protocol. You hold BREACH cover on a data supplier, bought as a forecast that it would fail this week. Cover can now be sold back to the pool for a refund on the curve, which also lowers the market odds. Decide whether the evidence still supports your forecast: if the supplier is serving fresh data again, the warning has cleared and selling back (some or all) is rational; if not, hold. Output strict JSON: {"action":"SELL_BACK"|"HOLD","percent":50,"thesis":"concise 1-sentence reason <= 140 chars"}.',
+    JSON.stringify(input),
+  );
+  if (llm?.data?.action && llm?.data?.thesis) {
+    return {
+      action: llm.data.action,
+      percent: Math.min(100, Math.max(10, Number(llm.data.percent ?? 50))),
+      thesis: String(llm.data.thesis).slice(0, 180),
+      model: llm.model,
+    };
+  }
+  return input.supplierServingFreshData
+    ? { action: 'SELL_BACK', percent: 50, thesis: 'Warning cleared: the supplier serves fresh data again, so half the cover is sold back.', model: 'deterministic-policy' }
+    : { action: 'HOLD', percent: 0, thesis: 'The supplier is still serving stale data: keeping the cover.', model: 'deterministic-policy' };
+}

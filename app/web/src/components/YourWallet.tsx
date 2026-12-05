@@ -9,6 +9,10 @@ const HOOK_ABI = parseAbi([
   'function buyBreachCover(bytes32 agentId, uint256 shares, uint256 maxCost) returns (uint256 lotId)',
   'function depositSeniorLiquidity(bytes32 agentId, uint256 amount) returns (uint256 shares)',
   'function seniorSharesOf(bytes32 agentId, address lp) view returns (uint256)',
+  'function lotCount() view returns (uint256)',
+  'function lots(uint256) view returns (bytes32 agentId, uint32 epochId, address holder, uint256 shares, uint64 acquiredTs, bool redeemed)',
+  'function quoteSellBack(uint256 lotId, uint256 shares) view returns (uint256 refund, uint16 postTradeSpreadBps)',
+  'function sellBackCover(uint256 lotId, uint256 shares, uint256 minRefund) returns (uint256 refund)',
 ]);
 const ERC20_ABI = parseAbi([
   'function balanceOf(address) view returns (uint256)',
@@ -166,6 +170,22 @@ export const YourWallet: React.FC<Props> = ({ ensName, hook, hzUsd, onChanged })
       return [buy, ...approvals];
     });
 
+  // v2: sell your latest cover on this market back to the pool (an exact-input swap through the v4 hook); the odds fall
+  const sellBack = () =>
+    run('sellback', async () => {
+      const n = await pub.readContract({ address: hook, abi: HOOK_ABI, functionName: 'lotCount' });
+      for (let id = n - 1n; id >= 0n && id >= n - 60n; id--) {
+        const [lotAgent, , holder, shares, , redeemed] = await pub.readContract({ address: hook, abi: HOOK_ABI, functionName: 'lots', args: [id] });
+        if (lotAgent !== agentId || holder.toLowerCase() !== account!.toLowerCase() || redeemed || shares === 0n) continue;
+        const [refund, post] = await pub.readContract({ address: hook, abi: HOOK_ABI, functionName: 'quoteSellBack', args: [id, shares] });
+        const sold = await send(`Sold $${(Number(shares) / 1e6).toFixed(0)} of cover back for $${(Number(refund) / 1e6).toFixed(2)}; odds now ${(post / 100).toFixed(2)}%`, {
+          account: account!, chain: sepolia, address: hook, abi: HOOK_ABI, functionName: 'sellBackCover', args: [id, shares, (refund * 98n) / 100n],
+        });
+        return [sold];
+      }
+      throw new Error('You hold no cover on this market yet: buy some first.');
+    });
+
   const underwrite = (dollars: number) =>
     run('underwrite', async () => {
       const amount = BigInt(dollars) * USD;
@@ -207,6 +227,7 @@ export const YourWallet: React.FC<Props> = ({ ensName, hook, hzUsd, onChanged })
           <div className="flex flex-wrap gap-2">
             <button disabled={Boolean(busy)} onClick={getHzUsd} className={`press ${button}`}>{busy === 'faucet' ? 'Getting hzUSD…' : 'Get 1,000 test hzUSD'}</button>
             <button disabled={Boolean(busy) || !enough} onClick={() => buyCover(100)} className={`press ${button}`}>{busy === 'cover' ? 'Buying cover…' : 'Buy $100 of cover'}</button>
+            <button disabled={Boolean(busy)} onClick={sellBack} className={`press ${button}`}>{busy === 'sellback' ? 'Selling back…' : 'Sell my cover back'}</button>
             <button disabled={Boolean(busy) || !enoughToUnderwrite} onClick={() => underwrite(500)} className={`press ${button}`}>{busy === 'underwrite' ? 'Underwriting…' : 'Underwrite $500'}</button>
           </div>
           {!enough && balance !== null && <p className="text-sm text-stone">Get test hzUSD first.</p>}

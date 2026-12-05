@@ -432,8 +432,9 @@ export async function createEnsGatewayServer(
         const erc7930HederaRegistry =
           '0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e';
         const label = fullName.split('.')[0];
+        // every supplier market (price-*, oracle*) insures the same price-oracle service, ERC-8004 #211
         const erc8004Id =
-          label === 'price-oracle'
+          label.startsWith('price-') || label.startsWith('oracle')
             ? dep.hederaTestnet?.erc8004AgentIds?.priceOracle ?? 211
             : label === 'buyer'
               ? dep.hederaTestnet?.erc8004AgentIds?.buyer ?? 212

@@ -65,6 +65,8 @@ export interface HazardMarketAdapter {
     sharesUsdc: number,
     maxCostAtomic: bigint,
   ) => Promise<{ lotId: string; costPaidAtomic: bigint; fillTxHash?: string }>;
+  /** ENS agent.successor of a retired supplier (self-healing); adapters without it never follow */
+  getSuccessor?: (ensName: string) => Promise<string | null>;
 }
 
 export interface HazardClientConfig {
@@ -94,6 +96,9 @@ export interface HazardClientConfig {
 export interface ExtendedHazardFetchResult<T = unknown> extends HazardFetchResult<T> {
   hcsTxId?: string;
   hcsConsensusTs?: number;
+  /** Set when the requested supplier was BREACHED and the call followed its ENS agent.successor chain */
+  healedFrom?: string[];
+  ensName?: string;
 }
 
 function validateOracleQuoteSchema(
@@ -137,6 +142,10 @@ function createLiveMarketAdapter(
   };
 
   return {
+    async getSuccessor(ensName: string) {
+      return ensName.endsWith('.eth') ? resolveEnsTextV2(ensName, 'agent.successor').catch(() => null) : null;
+    },
+
     async getRiskSnapshot(ensName: string, agentId: string): Promise<EnsRiskSnapshot> {
       // 1. Primary path: resolve live ENSv2 text records through Sepolia UniversalResolver V2 (0x85ed...92cf)
       if (ensName.endsWith('.eth')) {
@@ -265,7 +274,7 @@ export function createHazardClient(config: HazardClientConfig = {}) {
 
   async function hazardFetch<T = OracleQuoteResponse>(
     url: string,
-    opts: HazardFetchOptions,
+    opts: HazardFetchOptions & { followSuccessor?: boolean; _healedFrom?: string[] },
   ): Promise<ExtendedHazardFetchResult<T>> {
     const agentId = agentIdFromName(opts.ensName);
     const fullSizeBelowBps = opts.fullSizeBelowBps ?? 250;
@@ -337,6 +346,17 @@ export function createHazardClient(config: HazardClientConfig = {}) {
       );
     }
     if (ensSnap.status === 'BREACHED') {
+      // Self-healing: a retired supplier's ENS name points to its successor, a freshly bonded market for the
+      // same service. Follow it (at most 3 hops); the successor goes through every gate above and below again.
+      const trail = opts._healedFrom ?? [];
+      if (opts.followSuccessor !== false && trail.length < 3) {
+        const successor = market.getSuccessor ? await market.getSuccessor(opts.ensName) : null;
+        if (successor && successor !== opts.ensName && !trail.includes(successor)) {
+          reportProgress(`${opts.ensName} is BREACHED; ENS points to its successor ${successor}`);
+          const healed = await hazardFetch<T>(url, { ...opts, ensName: successor, _healedFrom: [...trail, opts.ensName] });
+          return { ...healed, healedFrom: [...trail, opts.ensName], ensName: successor };
+        }
+      }
       return buildRefusal(
         'SPREAD_EXCEEDS_MAX_BPS',
         {
