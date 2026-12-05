@@ -160,6 +160,36 @@
         "payment-preference",
         "agent.risk.hcs_topic"
       ]
+    },
+    "oracle-v2": {
+      "name": "oracle-v2.hazard.eth",
+      "node": "0x84cb8b6397fa71a2a2bdfac3e2d3061cefee560a3aad073dca3118e58b084690",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
+    },
+    "oracle-v2b": {
+      "name": "oracle-v2b.hazard.eth",
+      "node": "0x9d33042dbbc4bf6872b6810d67fd12494894dd7ba055c4041444514593edf650",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
     }
   },
   "universalResolverV2": "0x85edf8b6b7d4211e2b07aa687506b746357b92cf",
@@ -167,6 +197,6 @@
   "fleetActive": [
     "buyer.hazard.eth",
     "hunter.hazard.eth",
-    "oracle.hazard.eth"
+    "oracle-v2.hazard.eth"
   ]
 }

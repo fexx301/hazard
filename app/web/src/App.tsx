@@ -634,6 +634,19 @@ function Forecast({
           hzUsd={state.deployments?.sepolia?.hzUsdToken}
           onChanged={onChanged}
         />
+        <section aria-labelledby="sellback-title" className="rounded-xl bg-sheet p-5 shadow-[0_1px_0_rgba(15,31,39,0.06)]">
+          <h2 id="sellback-title" className="text-[19px] font-semibold">Sell cover back</h2>
+          <p className="mt-1 text-[15px] text-stone">
+            The hunter sells half its latest cover back through the v4 pool. The refund comes from this week’s premiums, never the bond, and the odds fall on the trade.
+          </p>
+          <button
+            onClick={() => runAction('sellback', '/api/action/sell-back', { percent: 50 })}
+            disabled={!!busy}
+            className="press mt-3 rounded-md border border-ink/25 px-4 py-2 text-[15px] hover:border-ink disabled:opacity-50"
+          >
+            {busy === 'sellback' ? 'Selling back…' : 'Hunter sells half back'}
+          </button>
+        </section>
         <RunReplay />
       </aside>
       </div>

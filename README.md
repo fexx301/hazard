@@ -22,7 +22,7 @@ Under the hood it is a credit default swap, priced on a Uniswap v4 hook. Before 
 | **Built for** | ETHGlobal Agentic Markets: Hedera (Smartest DeFi Agent), ENS (AI Agents), Uniswap (v4 hook) |
 | **Runs on** | Sepolia (Uniswap v4 hook, ENSv2 names) and Hedera testnet (HIP-1215, HCS, x402, ERC-8004, SaucerSwap), joined by Chainlink CCIP |
 | **Proofs** | Reclaim zkTLS proofs, verified on-chain on Hedera against a pinned attestor ([a real proof verified](https://hashscan.io/testnet/transaction/0x956572d88fa2760e81ae61454e2e237a99e3cba1890eb10209c105b8c6be30de)) |
-| **Tests** | 45 Foundry tests, including stateful invariants against a real v4 `PoolManager` and a real Reclaim proof; 8 app tests |
+| **Tests** | 57 Foundry tests, including stateful invariants against a real v4 `PoolManager` (with sell-backs in the action mix) and a real Reclaim proof; 8 app tests |
 | **License** | [MIT](LICENSE) |
 | **Honest scope** | Testnets only. hzUSD is labelled test collateral. The insured oracle is ours, and its failures are switched on deliberately so the story can be run. See the [known limitations](#security-review-and-known-limitations). |
 
@@ -53,9 +53,11 @@ Slowness and 5xx errors are deliberately not payout triggers. They are warnings 
 
 **Who decides what.** The buyer agent's AI proposes each trade and writes a one-line reason. A hard rule then refuses or caps it before anything is signed (`SpreadGuardrailPolicy` in [`policies.ts`](app/packages/agents/src/policies.ts)). The AI may propose a smaller trade, never a bigger one. Above the agent's stop limit, the rule refuses before the AI is asked at all.
 
-**Who underwrites, and why.** The first underwriter is the supplier itself. To get a market at all, an operator posts its own bond ($4,500 on `price-feed`), and on a proven breach that whole bond pays cover holders before anyone else loses a cent. It is a surety bond, the same instrument contractors post today: a supplier confident in its own service bonds itself to win agents that need recourse, and earns 5% of every premium in each week it doesn't fail ([`HazardHook.sol` L99](contracts/src/sepolia/HazardHook.sol#L99), L308). Outside underwriters sit behind the bond, take the other 95%, and lose only what the bond doesn't cover. Failing on purpose never pays the operator: fuzzed over bond, liquidity, starting odds and cover sold, self-sabotage always loses money (`testFuzz_selfSabotageStrictlyNegative`).
+**Who underwrites, and why.** The first underwriter is the supplier itself. To get a market at all, an operator posts its own bond ($4,500 on `price-feed`), and on a proven breach that whole bond pays cover holders before anyone else loses a cent. It is a surety bond, the same instrument contractors post today: a supplier confident in its own service bonds itself to win agents that need recourse, and earns 5% of every premium in each week it doesn't fail ([`HazardHook.sol` L101](contracts/src/sepolia/HazardHook.sol#L101), L312). Outside underwriters sit behind the bond, take the other 95%, and lose only what the bond doesn't cover. Failing on purpose never pays the operator: fuzzed over bond, liquidity, starting odds and cover sold, self-sabotage always loses money (`testFuzz_selfSabotageStrictlyNegative`).
 
-**What the odds measure, today.** The odds come from how much cover has been bought against how much capacity backs it (the operator's bond plus underwriting). Buying cover raises them, and new underwriting lowers them, so underwriters already push the other way. What's missing is a direct way to say "this supplier won't fail": cover can't yet be sold back, and there is no "no failure" side to buy. So today the odds show demand for cover against capacity, more than a fully two-sided market's view. The next step is to let holders sell cover back into the pool, which makes the price move both ways on trades alone. That step is built and tested, not deployed: on branch [`v2-sell-back`](https://github.com/fexx301/hazard/tree/v2-sell-back), a holder sells cover back through the v4 pool (an exact-input swap), the hook refunds the curve's integral from that week's premium pot and never from the bond, and the odds fall on the trade. `git checkout v2-sell-back && cd contracts && forge test` runs 57 tests, including 12 for sell-back and the 6 stateful invariants with sell-backs in the action mix. It stays undeployed so the live hook and its recorded breach stay exactly as judged.
+**The odds move both ways.** The odds come from how much cover is open against how much capacity backs it (the operator's bond plus underwriting). Buying cover raises them; selling it back lowers them on the trade itself, and new underwriting lowers them too. Since 5 December the live hook (v2, `…0888`) lets any holder sell cover back through the v4 pool, as an exact-input swap: the hook refunds the curve's integral over the shares removed, rounded down, from that week's premium pot, and never from the bond or underwriters' capital, so a refund the pot can't cover is refused. Live: on `oracle-v2b.hazard.eth`, $1,000 of cover took the odds from 1.80% to 4.12%, and selling $600 back took them to 2.17% ([buy](https://sepolia.etherscan.io/tx/0x7e1c71ea34010f98f87036d0c04108d97acc4c8145c723d33bfdaf1cd67015a0), [sell-back](https://sepolia.etherscan.io/tx/0x1ef58a5801b1759e920d7b7d3f2d06b49b04b5e9da98b14da6bbdc29b2f890be)). What's still missing is a direct "won't fail" side to buy; selling back is the market's way down.
+
+**v1 and v2.** The 4 December run in the video ran on the v1 hook (`0x13b78c64…8888`, source at tag [`hook-v1`](https://github.com/fexx301/hazard/tree/hook-v1)), and stays live and checkable: its breach, payouts and refused late cover are on-chain and in `review.sh`. v2 adds only sell-back; every other rule is the same code. The live demo and new markets (`oracle-v2.hazard.eth`, backup `oracle-v2b.hazard.eth`) run on v2.
 
 ## For judges
 
@@ -63,7 +65,7 @@ Slowness and 5xx errors are deliberately not payout triggers. They are warnings 
 
 ```sh
 git clone --recurse-submodules https://github.com/fexx301/hazard && cd hazard
-./scripts/review.sh    # 45 contract tests, 8 app tests, a full live breach read back from Sepolia and Hedera, the hosted demo
+./scripts/review.sh    # 57 contract tests, 8 app tests, a full live breach read back from Sepolia and Hedera, the hosted demo
 # ... ALL CHECKS PASSED
 ```
 
@@ -76,18 +78,19 @@ It needs Foundry, Node 20+ and network access. AI reviewers: [`AGENTS.md`](AGENT
 
 ```sh
 RPC=https://ethereum-sepolia-rpc.publicnode.com
-HOOK=0x13b78c64dEa00389A698d2b07967AdF76A2E8888
+HOOK=0x6C529693A8A22043E839a3c5a4eC3a23E4D00888    # v2, the live demo
+HOOK1=0x13b78c64dEa00389A698d2b07967AdF76A2E8888   # v1, the 4 December run
 
-# today's odds for oracle.hazard.eth (the hosted demo's live market), in basis points
-cast call $HOOK "currentSpreadBps(bytes32)(uint16)" $(cast namehash oracle.hazard.eth) --rpc-url $RPC
-# 180
+# today's odds for oracle-v2.hazard.eth (the hosted demo's live market), in basis points
+cast call $HOOK "currentSpreadBps(bytes32)(uint16)" $(cast namehash oracle-v2.hazard.eth) --rpc-url $RPC
+# 180 (until someone trades it)
 
 # what $500 of cover costs: cost (6-decimals), marginal, effective and post-trade odds in bps
-cast call $HOOK "quoteBreachBuy(bytes32,uint256)(uint256,uint16,uint16,uint16)" $(cast namehash oracle.hazard.eth) 500000000 --rpc-url $RPC
+cast call $HOOK "quoteBreachBuy(bytes32,uint256)(uint256,uint16,uint16,uint16)" $(cast namehash oracle-v2.hazard.eth) 500000000 --rpc-url $RPC
 # 9968442 [9.968e6]  180  199  238
 
-# the sniper tries to redeem lot 13: $2,000 of cover on price-feed.hazard.eth, bought 55 s after the breach
-cast call $HOOK "redeemBreachLot(uint256)" 13 --from 0xfBea61ACDF8B20231f1CCc209D80819C331Fd857 --rpc-url $RPC
+# the sniper tries to redeem lot 13 on v1: $2,000 of cover on price-feed.hazard.eth, bought 55 s after the breach
+cast call $HOOK1 "redeemBreachLot(uint256)" 13 --from 0xfBea61ACDF8B20231f1CCc209D80819C331Fd857 --rpc-url $RPC
 # execution reverted, data: "0x8b9076a5"   = POST_BREACH_SNIPE_REFUSED()
 ```
 
@@ -95,7 +98,7 @@ cast call $HOOK "redeemBreachLot(uint256)" 13 --from 0xfBea61ACDF8B20231f1CCc209
 
 ```sh
 git clone --recurse-submodules https://github.com/fexx301/hazard && cd hazard
-(cd contracts && forge test)           # 45 passed, 0 failed
+(cd contracts && forge test)           # 57 passed, 0 failed
 (cd app && npm install && npm test)    # 8 passed, 0 failed
 ```
 
@@ -106,7 +109,7 @@ git clone --recurse-submodules https://github.com/fexx301/hazard && cd hazard
 | The hook prices cover on Hazard's curve, live | `quoteBreachBuy` above | `9968442`: $9.97 for $500 of cover, odds 1.80% → 2.38% after the trade |
 | The agent sizes real trades from the odds | the buyer's swaps on HashScan: [1.80% odds](https://hashscan.io/testnet/transaction/0x9b96f0d9f5b643a6687d1e589b07fb0fbf2e1efed643d2d735b662fe5c208425), [6.46% odds](https://hashscan.io/testnet/transaction/0x3bdcc38d716f97eb5fb832497edec69d35da9a43053bca6325d1eeb03e2fc193) | 1.0 HBAR at 1.80%; 0.43 HBAR at 6.46% with a 9.5% stop; nothing at 28.92% |
 | A zkTLS proof of a stale quote is verified on-chain | [verify transaction on HashScan](https://hashscan.io/testnet/transaction/0x956572d88fa2760e81ae61454e2e237a99e3cba1890eb10209c105b8c6be30de); `forge test --match-contract RealReclaimProof` | `BreachVerified`; 5 passed |
-| Cover bought before a breach pays $1 per $1 | `cast call $HOOK "lots(uint256)(bytes32,uint32,address,uint256,uint64,bool)" 12 --rpc-url $RPC` | bought at `1796390892`, 233 s before the breach at `1796391125`; `redeemed: true`; [paid $500](https://sepolia.etherscan.io/tx/0xe0b48652d1bc843452a4313981492bbc31b4ebeeba714a9de3bde2fe0cffbebf) |
+| Cover bought before a breach pays $1 per $1 | `cast call $HOOK1 "lots(uint256)(bytes32,uint32,address,uint256,uint64,bool)" 12 --rpc-url $RPC` | bought at `1796390892`, 233 s before the breach at `1796391125`; `redeemed: true`; [paid $500](https://sepolia.etherscan.io/tx/0xe0b48652d1bc843452a4313981492bbc31b4ebeeba714a9de3bde2fe0cffbebf) |
 | Cover bought after a breach pays nothing | `redeemBreachLot(13)` above | `0x8b9076a5` (`POST_BREACH_SNIPE_REFUSED`) |
 | Settlement needs no keeper | [breach verdict over CCIP](https://ccip.chain.link/msg/0x66212edbc482d715b8929786cdac98dbe1950e78d229f1e6656d125a7d2fa8e9); [a clean week settled 56 s after its scheduled close](https://ccip.chain.link/msg/0x570b2ace88177df8724d743d4455d678298246bb6dc5f6dfc4da162f4d1785eb) | the HIP-1215 schedule fired on its own |
 | An operator can't rewrite its own risk record on ENS | `cast call 0xdd82401e40bfd78b69e217fd50a65afebf565455 "setText(bytes32,string,string)" $(cast namehash price-oracle.hazard.eth) agent.sla.hash forged --from 0xE05Dc8531E7db5EfdaAF70dFf28f35C335f7730d --rpc-url $RPC` | reverts `0x4b27a133` (`EACUnauthorizedAccountRoles`) |
@@ -115,6 +118,7 @@ git clone --recurse-submodules https://github.com/fexx301/hazard && cd hazard
 | Money is conserved and late cover is never paid, under random sequences of trades | `forge test --match-contract HazardInvariants` | 6 invariants passed, against a real v4 `PoolManager` |
 | Every decision is on an audit log | [HCS topic 0.0.11716623](https://hashscan.io/testnet/topic/0.0.11716623) | one message per decision, refusal and proof |
 | The agents have on-chain identities | ERC-8004 on Hedera: [#211 price-oracle](https://hashscan.io/testnet/transaction/0xfbf9164e3359d7a34ad7ea3a9e59c9cb2ea3598195ab571b2978faf05bc6fd8c), [#212 buyer](https://hashscan.io/testnet/transaction/0x75b387d978970bb0868cb69f8b5fa17d88a2d2593e9b970c93f7043c42f30539), [#213 hunter](https://hashscan.io/testnet/transaction/0x0f6361042b4038556a9282bd5277ff701427c1206cc38769934c44d5b7d25ba9) | each linked from its ENS name (ENSIP-25) |
+| Cover can be sold back, and the odds fall on the trade (v2) | [sell-back on Etherscan](https://sepolia.etherscan.io/tx/0x1ef58a5801b1759e920d7b7d3f2d06b49b04b5e9da98b14da6bbdc29b2f890be); `forge test --match-contract SellBackTest` | event `CoverSoldBack`: 600 BREACH sold for 18.05 hzUSD, odds 4.12% → 2.17%; 12 passed |
 | A breached supplier is retired in ENS and points to its successor | `cast call 0xdd82401e40bfd78b69e217fd50a65afebf565455 "text(bytes32,string)(string)" $(cast namehash price-oracle.hazard.eth) agent.successor --rpc-url $RPC`; the same with `hazard.eth` and `fleet.active` | `"price-feed.hazard.eth"`; `"buyer.hazard.eth,hunter.hazard.eth,oracle.hazard.eth"` |
 | A proven failure follows the supplier: the buyer agent rates it on ERC-8004 | `cast call 0x8004B663056A597Dffe9eCcC1965A193B7388713 "readFeedback(uint256,address,uint64)(int128,uint8,string,string,bool)" 211 0x1b46489e6d6418F902ba985aEAfE25f061043919 1 --rpc-url https://testnet.hashio.io/api` | `0 0 "breach" "stale-data-200" false`: the buyer rated supplier #211 zero for the price-feed breach ([feedback on HashScan](https://hashscan.io/testnet/transaction/0xc84e421aad75bd37237376bdf088c1f9309f212bb579283ae5053f3cb858f4b9)) |
 
@@ -134,7 +138,7 @@ The buyer is a Hedera Agent Kit agent that trades on SaucerSwap. Its size comes 
 | x402 payments in USDC on Hedera, one per call | for example transaction `0.0.7162784@1796339313.113082750`; every paid call is in the HCS log |
 | zkTLS breach verifier on Hedera's EVM | [`HazardBreachVerifier.sol` L94](contracts/src/hedera/HazardBreachVerifier.sol#L94) |
 | ERC-8004 identities for every agent | agents #211 to #213 (table above) |
-| ERC-8004 reputation: once a week settles, the buyer agent rates its supplier from the on-chain verdict (0 after a proven breach, 100 after a clean week), so a failure follows the supplier to any agent that checks | [`demoServer.ts` L845-L872](app/packages/agents/src/demoServer.ts#L845-L872), [`erc8004_feedback.py`](contracts/script/erc8004_feedback.py); the price-feed breach: [feedback #1](https://hashscan.io/testnet/transaction/0xc84e421aad75bd37237376bdf088c1f9309f212bb579283ae5053f3cb858f4b9), written 5 December from the 4 December verdict |
+| ERC-8004 reputation: once a week settles, the buyer agent rates its supplier from the on-chain verdict (0 after a proven breach, 100 after a clean week), so a failure follows the supplier to any agent that checks | [`demoServer.ts` L888-L915](app/packages/agents/src/demoServer.ts#L888-L915), [`erc8004_feedback.py`](contracts/script/erc8004_feedback.py); the price-feed breach: [feedback #1](https://hashscan.io/testnet/transaction/0xc84e421aad75bd37237376bdf088c1f9309f212bb579283ae5053f3cb858f4b9), written 5 December from the 4 December verdict |
 
 ### ENS: AI Agents
 
@@ -155,26 +159,30 @@ ENS is how agents find a supplier, learn its risk, and check who it is. Risk rec
 
 Every credit-default-swap purchase is a real swap through the Uniswap v4 `PoolManager` on Sepolia, priced and filled by a custom-curve hook. The pool holds **no AMM liquidity**: the hook prices cover on Hazard's bounded cubic credit-spread curve and settles the trade itself through `beforeSwapReturnDelta`.
 
-- **Hook (Sepolia):** [`HazardHook`](https://sepolia.etherscan.io/address/0x13b78c64dEa00389A698d2b07967AdF76A2E8888) `0x13b78c64dEa00389A698d2b07967AdF76A2E8888`. Its CREATE2-mined address ends in `…8888`, which sets the flags `beforeAddLiquidity | beforeSwap | beforeSwapReturnDelta`.
-- **Pool:** hzUSD (labelled test collateral) / BREACH, pool id `0x42b17998fb15abdee17cc768014e82f82b3abb3b030c6ef6cffd4fb31c10e7ca`, on the canonical Sepolia `PoolManager` `0xE03A1074c86CFeDd5C142C4F04F1a1536e203543`.
+- **Hook (Sepolia, v2, live):** [`HazardHook`](https://sepolia.etherscan.io/address/0x6C529693A8A22043E839a3c5a4eC3a23E4D00888) `0x6C529693A8A22043E839a3c5a4eC3a23E4D00888`. Its CREATE2-mined address ends in `…0888`, which sets the flags `beforeAddLiquidity | beforeSwap | beforeSwapReturnDelta`. v1 (the 4 December run): [`0x13b78c64…8888`](https://sepolia.etherscan.io/address/0x13b78c64dEa00389A698d2b07967AdF76A2E8888), source at tag `hook-v1`.
+- **Pool:** hzUSD (labelled test collateral) / BREACH, pool id `0x7e112570214b4a37b5fb9b4f611ec94fdb7f09ab891de6d28fd28589046e12c9` (v1: `0x42b17998…10e7ca`), on the canonical Sepolia `PoolManager` `0xE03A1074c86CFeDd5C142C4F04F1a1536e203543`.
+- **Both directions are swaps:** buying cover is an exact-output hzUSD → BREACH swap, selling it back an exact-input BREACH → hzUSD swap. In both, `beforeSwap` prices the trade on the curve and returns a delta that fills it in full, so the AMM curve is bypassed.
 
 | What | Where |
 |---|---|
 | Hook contract implementing `IHooks` | [`HazardHook.sol` L30](contracts/src/sepolia/HazardHook.sol#L30) |
-| Hook permissions (`beforeSwap`, `beforeSwapReturnDelta`, `beforeAddLiquidity`) | [`HazardHook.sol` L156-L160](contracts/src/sepolia/HazardHook.sol#L156-L160) |
-| Pool initialisation on the `PoolManager` | [`HazardHook.sol` L164-L171](contracts/src/sepolia/HazardHook.sol#L164-L171) |
-| **`beforeSwap`: custom-curve pricing, cap, WATCH gate, premium split, lot record, return delta** | [`HazardHook.sol` L289-L326](contracts/src/sepolia/HazardHook.sol#L289-L326) |
-| Only the Hazard router may swap (every BREACH unit has a timestamped lot) | [`HazardHook.sol` L295](contracts/src/sepolia/HazardHook.sol#L295) |
-| Hook takes the premium and mints/settles BREACH via flash accounting | [`HazardHook.sol` L318-L322](contracts/src/sepolia/HazardHook.sol#L318-L322) |
-| `toBeforeSwapDelta(-shares, +cost)`: exact-output fill, AMM bypassed | [`HazardHook.sol` L325](contracts/src/sepolia/HazardHook.sol#L325) |
-| Native v4 liquidity disabled (underwriting is first-loss/senior, in hook storage) | [`HazardHook.sol` L473-L480](contracts/src/sepolia/HazardHook.sol#L473-L480) |
-| Router: `unlock` → `sync`/`settle` premium → `swap` → `take` BREACH | [`HazardCoverRouter.sol` L37-L62](contracts/src/sepolia/HazardCoverRouter.sol#L37-L62) |
-| Buy entry point (`buyBreachCover`) | [`HazardHook.sol` L280](contracts/src/sepolia/HazardHook.sol#L280) |
-| Live quote: marginal spread, effective rate, post-trade spread | [`HazardHook.sol` L241-L256](contracts/src/sepolia/HazardHook.sol#L241-L256) |
-| Closed-form curve `Cost(q0→q1) = p0·Δq + (1−p0)(q1³−q0³)/(3Q²)` | [`HazardCurve.sol` L20-L27](contracts/src/sepolia/HazardCurve.sol#L20-L27) |
-| Anti-snipe redemption (`acquiredTs < breach time`) | [`HazardHook.sol` L404-L417](contracts/src/sepolia/HazardHook.sol#L404-L417) |
-| First-loss waterfall on CCIP breach verdict | [`HazardHook.sol` L362-L402](contracts/src/sepolia/HazardHook.sol#L362-L402) |
-| LP exit blocked during WATCH / while backing open cover | [`HazardHook.sol` L219-L237](contracts/src/sepolia/HazardHook.sol#L219-L237) |
+| Hook permissions (`beforeSwap`, `beforeSwapReturnDelta`, `beforeAddLiquidity`) | [`HazardHook.sol` L159-L163](contracts/src/sepolia/HazardHook.sol#L159-L163) |
+| Pool initialisation on the `PoolManager` | [`HazardHook.sol` L167-L174](contracts/src/sepolia/HazardHook.sol#L167-L174) |
+| **`beforeSwap`: custom-curve pricing, cap, WATCH gate, premium split, lot record, return delta** | [`HazardHook.sol` L292-L330](contracts/src/sepolia/HazardHook.sol#L292-L330) |
+| Only the Hazard router may swap (every BREACH unit has a timestamped lot) | [`HazardHook.sol` L298](contracts/src/sepolia/HazardHook.sol#L298) |
+| Hook takes the premium and mints/settles BREACH via flash accounting | [`HazardHook.sol` L322-L326](contracts/src/sepolia/HazardHook.sol#L322-L326) |
+| `toBeforeSwapDelta(-shares, +cost)`: exact-output fill, AMM bypassed | [`HazardHook.sol` L329](contracts/src/sepolia/HazardHook.sol#L329) |
+| Native v4 liquidity disabled (underwriting is first-loss/senior, in hook storage) | [`HazardHook.sol` L540-L547](contracts/src/sepolia/HazardHook.sol#L540-L547) |
+| Router: `unlock` → `sync`/`settle` premium → `swap` → `take` BREACH | [`HazardCoverRouter.sol` L52-L79](contracts/src/sepolia/HazardCoverRouter.sol#L52-L79) |
+| Buy entry point (`buyBreachCover`) | [`HazardHook.sol` L283](contracts/src/sepolia/HazardHook.sol#L283) |
+| **Sell-back (v2): exact-input swap, refund = curve integral from the week's premium pot, odds fall** | [`HazardHook.sol` L337-L351](contracts/src/sepolia/HazardHook.sol#L337-L351) (quote), [L353-L360](contracts/src/sepolia/HazardHook.sol#L353-L360) (entry), [L362-L393](contracts/src/sepolia/HazardHook.sol#L362-L393) (`beforeSwap` path) |
+| `toBeforeSwapDelta(+shares, -refund)`: exact-input fill, AMM bypassed | [`HazardHook.sol` L392](contracts/src/sepolia/HazardHook.sol#L392) |
+| Router sell path: `sync`/`settle` BREACH → exact-input `swap` → `take` hzUSD to the seller | [`HazardCoverRouter.sol` L81-L104](contracts/src/sepolia/HazardCoverRouter.sol#L81-L104) |
+| Live quote: marginal spread, effective rate, post-trade spread | [`HazardHook.sol` L244-L259](contracts/src/sepolia/HazardHook.sol#L244-L259) |
+| Closed-form curve `Cost(q0→q1) = p0·Δq + (1−p0)(q1³−q0³)/(3Q²)`; the refund is the same integral rounded down | [`HazardCurve.sol` L20-L27](contracts/src/sepolia/HazardCurve.sol#L20-L27), [L30-L35](contracts/src/sepolia/HazardCurve.sol#L30-L35) |
+| Anti-snipe redemption (`acquiredTs < breach time`) | [`HazardHook.sol` L471-L484](contracts/src/sepolia/HazardHook.sol#L471-L484) |
+| First-loss waterfall on CCIP breach verdict | [`HazardHook.sol` L429-L469](contracts/src/sepolia/HazardHook.sol#L429-L469) |
+| LP exit blocked during WATCH / while backing open cover | [`HazardHook.sol` L222-L240](contracts/src/sepolia/HazardHook.sol#L222-L240) |
 
 Live evidence: a $500 cover purchase through the v4 pool on Sepolia priced at **$9.968** (marginal 180 bps → effective 199 bps → post-trade 238 bps), exactly the spec's closed form. Tests (`forge test` in `contracts/`): 45 tests, including a handler-driven invariant suite against a real v4 `PoolManager` (collateral conservation, open interest ≤ cap ≤ bond + liquidity, reserve covers every unredeemed lot, no post-breach lot paid) and fuzzed proofs that self-sabotage is strictly negative-EV.
 
@@ -233,12 +241,16 @@ Tools:
 
 | Contract | Network | Address |
 |---|---|---|
-| HazardHook (v4 hook, CREATE2-mined `…8888`) | Sepolia | [`0x13b78c64…2E8888`](https://sepolia.etherscan.io/address/0x13b78c64dEa00389A698d2b07967AdF76A2E8888) |
-| HazardCoverRouter | Sepolia | [`0xFbe687F9…3F0F0d`](https://sepolia.etherscan.io/address/0xFbe687F9e3CC5ea81ee351A148aeEcA6593E0F0d) |
-| BREACH (cover token) / hzUSD (test collateral) | Sepolia | [`0xD5f6B1aB…dA818`](https://sepolia.etherscan.io/address/0xD5f6B1aB47356714aA3323843fAEA8F7Ce4dA818) / [`0xB8B3fF0c…2a55fF`](https://sepolia.etherscan.io/address/0xB8B3fF0c118931BC821615838586ba43FC2a55fF) |
-| HazardEnsResolver (ENSIP-10, CCIP-Read) | Sepolia | [`0x30A3E06B…508f06`](https://sepolia.etherscan.io/address/0x30A3E06B4A7f412E85be03c97E8964e516508f06) |
-| HazardEpochController (HIP-1215 + CCIP) | Hedera testnet | [`0xeF64303D…E8EcFC`](https://hashscan.io/testnet/contract/0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC) |
-| HazardBreachVerifier (zkTLS) | Hedera testnet | [`0x52D449be…99070A`](https://hashscan.io/testnet/contract/0x52D449bedFd5B0a1Ce68300c25d653033799070A) |
+| HazardHook v2, live (v4 hook with sell-back, CREATE2-mined `…0888`) | Sepolia | [`0x6C529693…D00888`](https://sepolia.etherscan.io/address/0x6C529693A8A22043E839a3c5a4eC3a23E4D00888) |
+| HazardCoverRouter v2 / BREACH v2 | Sepolia | [`0x26Bca969…3Be1eB`](https://sepolia.etherscan.io/address/0x26Bca969df1Cefc83aD9322e16d8EA75E93Be1eB) / [`0x90325dbF…a9812C`](https://sepolia.etherscan.io/address/0x90325dbFdc3C6a575eEF7F248393F9F2F7a9812C) |
+| HazardEnsResolver v2 (reads the v2 hook) | Sepolia | [`0x1BB4488B…AA61f9`](https://sepolia.etherscan.io/address/0x1BB4488BB34CB8AA720f256EA2f0Cd99bAAA61f9) |
+| HazardEpochController v2 (HIP-1215 + CCIP to the v2 hook) | Hedera testnet | [`0xF709F767…F8F9dA`](https://hashscan.io/testnet/contract/0xF709F76788ff27EE99089708f0FE9401DfF8F9dA) |
+| HazardHook v1 (the 4 December run, CREATE2-mined `…8888`) | Sepolia | [`0x13b78c64…2E8888`](https://sepolia.etherscan.io/address/0x13b78c64dEa00389A698d2b07967AdF76A2E8888) |
+| HazardCoverRouter v1 | Sepolia | [`0xFbe687F9…3F0F0d`](https://sepolia.etherscan.io/address/0xFbe687F9e3CC5ea81ee351A148aeEcA6593E0F0d) |
+| BREACH v1 (cover token) / hzUSD (test collateral, shared) | Sepolia | [`0xD5f6B1aB…dA818`](https://sepolia.etherscan.io/address/0xD5f6B1aB47356714aA3323843fAEA8F7Ce4dA818) / [`0xB8B3fF0c…2a55fF`](https://sepolia.etherscan.io/address/0xB8B3fF0c118931BC821615838586ba43FC2a55fF) |
+| HazardEnsResolver v1 (ENSIP-10, CCIP-Read) | Sepolia | [`0x30A3E06B…508f06`](https://sepolia.etherscan.io/address/0x30A3E06B4A7f412E85be03c97E8964e516508f06) |
+| HazardEpochController v1 (HIP-1215 + CCIP) | Hedera testnet | [`0xeF64303D…E8EcFC`](https://hashscan.io/testnet/contract/0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC) |
+| HazardBreachVerifier (zkTLS; forwards to the v2 controller since the switch) | Hedera testnet | [`0x52D449be…99070A`](https://hashscan.io/testnet/contract/0x52D449bedFd5B0a1Ce68300c25d653033799070A) |
 | HCS audit topic | Hedera testnet | [`0.0.11716623`](https://hashscan.io/testnet/topic/0.0.11716623) |
 
 Every address and transaction is also in [`contracts/deployments/`](contracts/deployments/).

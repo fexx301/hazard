@@ -21,7 +21,7 @@ HEDERA = "https://testnet.hashio.io/api"
 HOOK = E.HOOK
 HZUSD = "0xB8B3fF0c118931BC821615838586ba43FC2a55fF"
 VERIFIER = "0x52D449bedFd5B0a1Ce68300c25d653033799070A"
-CONTROLLER = "0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC"
+CONTROLLER = __import__("os").environ.get("HAZARD_CONTROLLER", "0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC")  # v1 default; v2: HAZARD_CONTROLLER
 ORACLE_URL = "https://hazard-cds.fly.dev/oracle/v1/quote?pair=HBAR-SAUCE"
 EPOCH_HOURS = int(__import__('os').environ.get('EPOCH_HOURS', 8))  # 8 h covers a rehearsal; a market judges use needs days
 CONTROLLER_MIN_HBAR = 25
@@ -53,8 +53,9 @@ def prepare(label):
 
     # ENS: subname, protocol-locked records, ENSIP-31, discovery grants for the operator (W1)
     if label not in s["subnames"]:
+        resolver = __import__("os").environ.get("HAZARD_ENS_RESOLVER", s["hazardEnsResolver"])  # v2 names read the v2 hook
         E.send(s["userRegistry"], "register(string,address,address,address,uint256,uint64)",
-               label, E.ME, "0x" + "00" * 20, s["hazardEnsResolver"], E.ALL_ROLES, str(int(time.time()) + E.YEAR))
+               label, E.ME, "0x" + "00" * 20, resolver, E.ALL_ROLES, str(int(time.time()) + E.YEAR))
         s["subnames"][label] = {"name": name, "node": node}
         E.save(s)
     E.OPERATORS.setdefault(label, E.OPERATORS["price-oracle"])

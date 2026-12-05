@@ -39,11 +39,11 @@
     "ccipBnM": "0xFd57b4ddBf88a4e07fF4e34C487b99af2Fe82a05",
     "universalResolver": "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
     "hzUsdToken": "0xB8B3fF0c118931BC821615838586ba43FC2a55fF",
-    "breachClaimToken": "0xD5f6B1aB47356714aA3323843fAEA8F7Ce4dA818",
+    "breachClaimToken": "0x90325dbFdc3C6a575eEF7F248393F9F2F7a9812C",
     "reclaimVerifier": null,
     "hazardBreachVerifier": null,
-    "hazardHook": "0x13b78c64dEa00389A698d2b07967AdF76A2E8888",
-    "hazardEnsResolver": "0x30A3E06B4A7f412E85be03c97E8964e516508f06",
+    "hazardHook": "0x6C529693A8A22043E839a3c5a4eC3a23E4D00888",
+    "hazardEnsResolver": "0x1BB4488BB34CB8AA720f256EA2f0Cd99bAAA61f9",
     "ensRootName": "hazard.eth",
     "ensSubnames": {
       "priceOracle": "price-oracle.hazard.eth",
@@ -51,7 +51,7 @@
       "hunter": "hunter.hazard.eth",
       "priceOracleV2": null
     },
-    "hazardCoverRouter": "0xFbe687F9e3CC5ea81ee351A148aeEcA6593E0F0d",
+    "hazardCoverRouter": "0x26Bca969df1Cefc83aD9322e16d8EA75E93Be1eB",
     "v4PoolId": "0x42b17998fb15abdee17cc768014e82f82b3abb3b030c6ef6cffd4fb31c10e7ca",
     "ensPermissionedResolver": "0xdd82401e40bfd78b69e217fd50a65afebf565455",
     "ensUserRegistry": "0xc37a3cfd2be2637d1cc9c9c3d946603604c38ec0",
@@ -69,7 +69,7 @@
     "erc8004ReputationRegistry": "0x8004B663056A597Dffe9eCcC1965A193B7388713",
     "reclaimVerifier": null,
     "hazardBreachVerifier": "0x52D449bedFd5B0a1Ce68300c25d653033799070A",
-    "hazardEpochController": "0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC",
+    "hazardEpochController": "0xF709F76788ff27EE99089708f0FE9401DfF8F9dA",
     "hcsTopicId": "0.0.11716623",
     "erc8004AgentIds": {
       "priceOracle": 211,
@@ -86,7 +86,7 @@
     "webUrl": "https://hazard-cds.fly.dev"
   },
   "attackLab": {
-    "note": "Persistent live fixtures on the real HazardHook. Attack Lab #2-#4 are eth_calls against these; nothing is simulated.",
+    "note": "Persistent live fixtures on the real HazardHook. Attack Lab #2-#4 are eth_calls against these; nothing is simulated. The fixtures live on the v1 hook (attackLab.hook).",
     "watchMarket": {
       "name": "attack-watch.hazard.eth",
       "agentId": "0x4084af1291756c1f48b982c158bec5dd25a792f11fd92090d94870065d1b2bc9",
@@ -103,6 +103,16 @@
       "finalizeTx": "0xf1d299f5a08ffeb3b7a2c6dc65fd4b3a8a37eb13a7b00e332a72c2969c6ab59f",
       "ccipMessageId": "0x1acc0028ef68c902fabd0afb594163ac1e6990a5a1dda9badcf2aec6a1ad0763",
       "slaNote": "Fixture SLA is deliberately strict (0 s staleness) so the real captured proof counts as a breach; labelled as an Attack Lab fixture."
-    }
+    },
+    "hook": "0x13b78c64dEa00389A698d2b07967AdF76A2E8888"
+  },
+  "sepoliaV1": {
+    "hazardHook": "0x13b78c64dEa00389A698d2b07967AdF76A2E8888",
+    "hazardCoverRouter": "0xFbe687F9e3CC5ea81ee351A148aeEcA6593E0F0d",
+    "breachClaimToken": "0xD5f6B1aB47356714aA3323843fAEA8F7Ce4dA818",
+    "hazardEnsResolver": "0x30A3E06B4A7f412E85be03c97E8964e516508f06"
+  },
+  "hederaTestnetV1": {
+    "hazardEpochController": "0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC"
   }
 }

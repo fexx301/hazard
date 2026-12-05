@@ -126,10 +126,31 @@
       "fullSizeBelowBpsDefault": 250,
       "maxSpreadBpsDefault": 500,
       "exampleBeats": [
-        { "marginalSpreadBps": 180, "sizeMultiplierBps": 10000, "proposedHbar": "1.0", "executedHbar": "1.0" },
-        { "marginalSpreadBps": 238, "sizeMultiplierBps": 10000, "proposedHbar": "1.0", "executedHbar": "1.0" },
-        { "marginalSpreadBps": 375, "sizeMultiplierBps": 5000, "proposedHbar": "1.0", "executedHbar": "0.5" },
-        { "marginalSpreadBps": 2100, "sizeMultiplierBps": 0, "proposedHbar": "1.0", "executedHbar": "0.0", "refusalCode": "SPREAD_EXCEEDS_MAX_BPS" }
+        {
+          "marginalSpreadBps": 180,
+          "sizeMultiplierBps": 10000,
+          "proposedHbar": "1.0",
+          "executedHbar": "1.0"
+        },
+        {
+          "marginalSpreadBps": 238,
+          "sizeMultiplierBps": 10000,
+          "proposedHbar": "1.0",
+          "executedHbar": "1.0"
+        },
+        {
+          "marginalSpreadBps": 375,
+          "sizeMultiplierBps": 5000,
+          "proposedHbar": "1.0",
+          "executedHbar": "0.5"
+        },
+        {
+          "marginalSpreadBps": 2100,
+          "sizeMultiplierBps": 0,
+          "proposedHbar": "1.0",
+          "executedHbar": "0.0",
+          "refusalCode": "SPREAD_EXCEEDS_MAX_BPS"
+        }
       ]
     },
     "testnetSwap": {
@@ -202,11 +223,18 @@
         "error COVER_CAP_EXCEEDED()",
         "error STALE_WATCH_ATTESTATION()",
         "error EPOCH_NOT_SETTLED_CLEAN()",
-        "error JUNIOR_PREMIUM_ALREADY_CLAIMED()"
+        "error JUNIOR_PREMIUM_ALREADY_CLAIMED()",
+        "function quoteSellBack(uint256 lotId, uint256 shares) view returns (uint256 refund, uint16 postTradeSpreadBps)",
+        "function sellBackCover(uint256 lotId, uint256 shares, uint256 minRefund) returns (uint256 refund)",
+        "event CoverSoldBack(uint256 indexed lotId, bytes32 indexed agentId, address indexed seller, uint256 shares, uint256 refund, uint256 newSpreadBps)",
+        "error SELLBACK_EXCEEDS_PREMIUMS()",
+        "error MinRefundNotMet(uint256 refund, uint256 minRefund)"
       ]
     },
     "HazardBreachVerifier": {
-      "chains": ["hederaTestnet"],
+      "chains": [
+        "hederaTestnet"
+      ],
       "humanReadableAbi": [
         "function pinSla(bytes32 agentId, tuple(bytes32 urlHash, bytes32 schemaIdHash, bytes32 payeeHash, bytes32 tokenHash, uint256 maxPriceAtomic, uint64 maxStalenessSec, bool active) sla) external",
         "function slas(bytes32 agentId) external view returns (bytes32 urlHash, bytes32 schemaIdHash, bytes32 payeeHash, bytes32 tokenHash, uint256 maxPriceAtomic, uint64 maxStalenessSec, bool active)",
@@ -247,8 +275,18 @@
   "hcsSchema": {
     "version": "hazard.hcs.v1",
     "maxBytes": 1024,
-    "kinds": ["CALL_RECEIPT", "CANARY_WARNING", "BREACH_PROOF_ANCHOR", "EPOCH_CLOSE"],
-    "warningSignals": ["NONE", "LATENCY_SPIKE", "HTTP_5XX", "POOL_DIVERGENCE"],
+    "kinds": [
+      "CALL_RECEIPT",
+      "CANARY_WARNING",
+      "BREACH_PROOF_ANCHOR",
+      "EPOCH_CLOSE"
+    ],
+    "warningSignals": [
+      "NONE",
+      "LATENCY_SPIKE",
+      "HTTP_5XX",
+      "POOL_DIVERGENCE"
+    ],
     "fields": {
       "v": "hazard.hcs.v1",
       "kind": "CALL_RECEIPT | CANARY_WARNING | BREACH_PROOF_ANCHOR | EPOCH_CLOSE",

@@ -271,12 +271,14 @@ export async function createEnsGatewayServer(
       const provider = new ethers.JsonRpcProvider(
         process.env.SEPOLIA_RPC_URL ?? interfaces.networks.sepolia.rpcUrl,
       );
-      const hook = new ethers.Contract(
-        hookAddr,
-        interfaces.contracts.HazardHook.humanReadableAbi,
-        provider,
-      );
-      const m = await hook.markets(node);
+      let hook = new ethers.Contract(hookAddr, interfaces.contracts.HazardHook.humanReadableAbi, provider);
+      let m = await hook.markets(node);
+      const v1Hook = dep.sepoliaV1?.hazardHook;
+      if ((!m || m.operator === ethers.ZeroAddress) && v1Hook) {
+        // markets opened before v2 (the 4 December run, the breached names) live on the v1 hook
+        hook = new ethers.Contract(v1Hook, interfaces.contracts.HazardHook.humanReadableAbi, provider);
+        m = await hook.markets(node);
+      }
       if (!m || m.operator === ethers.ZeroAddress) {
         return {
           found: false,

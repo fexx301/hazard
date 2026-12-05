@@ -28,7 +28,7 @@ for tool in forge cast npm curl python3; do
   command -v $tool >/dev/null || { echo "missing $tool: install it first (see README, For judges)"; exit 2; }
 done
 
-step "1/5 contract tests (expect 45 passed, 0 failed)"
+step "1/5 contract tests (expect 57 passed, 0 failed)"
 out=$(cd contracts && forge test 2>&1); rc=$?
 echo "$out" | grep -E "^Ran [0-9]+ test suites" | sed 's/^/  /'
 [ $rc -eq 0 ] && echo "$out" | grep -qE "[0-9]+ tests passed, 0 failed" && pass "forge test" || bad "forge test (run it in contracts/ to see why)"
@@ -62,8 +62,16 @@ got=$(cast call $ENS_RESOLVER 'setText(bytes32,string,string)' "$(cast namehash 
 succ=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash price-oracle.hazard.eth)" agent.successor --rpc-url "$SEPOLIA")
 succ2=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash price-feed.hazard.eth)" agent.successor --rpc-url "$SEPOLIA")
 fleet=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash hazard.eth)" fleet.active --rpc-url "$SEPOLIA")
-[ "$succ" = '"price-feed.hazard.eth"' ] && [ "$succ2" = '"oracle.hazard.eth"' ] && [ "$fleet" = '"buyer.hazard.eth,hunter.hazard.eth,oracle.hazard.eth"' ] \
-  && pass "ENS fleet: breached price-oracle -> price-feed -> oracle, and fleet.active lists only live agents" || bad "ENS fleet: succ=$succ succ2=$succ2 fleet=$fleet"
+[ "$succ" = '"price-feed.hazard.eth"' ] && [ "$succ2" = '"oracle.hazard.eth"' ] && [ "$fleet" = '"buyer.hazard.eth,hunter.hazard.eth,oracle-v2.hazard.eth"' ] \
+  && pass "ENS fleet: breached price-oracle -> price-feed -> oracle; fleet.active lists only live agents (now on v2)" || bad "ENS fleet: succ=$succ succ2=$succ2 fleet=$fleet"
+
+# v2 hook (sell-back): deployed with the new code, and a real sell-back on oracle-v2b emitted CoverSoldBack
+HOOK2=0x6C529693A8A22043E839a3c5a4eC3a23E4D00888
+code=$(cast code $HOOK2 --rpc-url "$SEPOLIA")
+sold=$(cast receipt 0x1ef58a5801b1759e920d7b7d3f2d06b49b04b5e9da98b14da6bbdc29b2f890be --rpc-url "$SEPOLIA" --json 2>/dev/null \
+  | python3 -c "import json,sys; r=json.load(sys.stdin); print(sum(1 for l in r['logs'] if l['topics'][0]=='$(cast sig-event 'CoverSoldBack(uint256,bytes32,address,uint256,uint256,uint256)')'))" 2>/dev/null)
+echo "$code" | grep -q "$(cast sig 'sellBackCover(uint256,uint256,uint256)' | cut -c3-)" && [ "${sold:-0}" = 1 ] \
+  && pass "v2 hook $HOOK2 has sell-back, and a live sell-back on oracle-v2b emitted CoverSoldBack" || bad "v2 sell-back: code or event missing (sold=$sold)"
 
 step "4/5 the same breach on Hedera: recorded, then sent over CCIP"
 e=$(cast call $CONTROLLER "$EPOCH" "$NODE" 1 --rpc-url "$HEDERA")

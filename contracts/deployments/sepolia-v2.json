@@ -1,0 +1,23 @@
+{
+  "chainId": 11155111,
+  "note": "v2 set (sell-back); v1 in sepolia.json stays live and untouched",
+  "hzUSD": "0xB8B3fF0c118931BC821615838586ba43FC2a55fF",
+  "HazardHook": "0x6C529693A8A22043E839a3c5a4eC3a23E4D00888",
+  "BREACH": "0x90325dbFdc3C6a575eEF7F248393F9F2F7a9812C",
+  "HazardCoverRouter": "0x26Bca969df1Cefc83aD9322e16d8EA75E93Be1eB",
+  "hazardEnsResolver": "0x1BB4488BB34CB8AA720f256EA2f0Cd99bAAA61f9",
+  "hederaController": "0xF709F76788ff27EE99089708f0FE9401DfF8F9dA",
+  "wired": true,
+  "smokeSellBack": {
+    "market": "oracle-v2b.hazard.eth",
+    "lotId": 0,
+    "buyTx": "0x7e1c71ea34010f98f87036d0c04108d97acc4c8145c723d33bfdaf1cd67015a0",
+    "buyShares": "1000 BREACH",
+    "oddsAfterBuyBps": 412,
+    "sellTx": "0x1ef58a5801b1759e920d7b7d3f2d06b49b04b5e9da98b14da6bbdc29b2f890be",
+    "sellShares": "600 BREACH",
+    "refundHzUsd": 18.051692,
+    "oddsAfterSellBps": 217
+  },
+  "switchedAt": "2026-12-05 13:22 UTC"
+}

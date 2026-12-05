@@ -740,6 +740,49 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         return;
       }
 
+      // Action (v2): the hunter sells part of its latest cover back through the v4 pool, so the odds fall on a trade.
+      // The refund is the hook's own quote, paid from this week's premiums (never the bond).
+      if (req.method === 'POST' && reqUrl.pathname === '/api/action/sell-back') {
+        if (!desks) throw new Error('sell-back needs desks.env');
+        const body = await readJsonBody(req);
+        const ifaces = loadInterfaces();
+        const hook = new ethers.Contract(loadDeployments().sepolia.hazardHook, ifaces.contracts.HazardHook.humanReadableAbi,
+          new ethers.Wallet(desks.HUNTER.privateKey, getSepoliaProvider()));
+        const agentId = agentIdFromName(demo.ensName).toLowerCase();
+        const hunterAddr = desks.HUNTER.evmAddress.toLowerCase();
+        const n = Number(await hook.lotCount());
+        let lotId = -1;
+        let have = 0n;
+        for (let id = n - 1; id >= 0 && id >= n - 60; id--) {
+          const lot = await hook.lots(id);
+          if (String(lot.agentId).toLowerCase() === agentId && String(lot.holder).toLowerCase() === hunterAddr && !lot.redeemed && BigInt(lot.shares) > 0n) {
+            lotId = id;
+            have = BigInt(lot.shares);
+            break;
+          }
+        }
+        if (lotId < 0) {
+          sendJson(res, 409, { ok: false, error: 'The hunter holds no cover on this market yet: run step 2 first.' });
+          return;
+        }
+        const percent = Math.min(100, Math.max(10, Number(body.percent) || 50));
+        const shares = (have * BigInt(percent)) / 100n;
+        const before = (await readSepoliaMarketSnapshot(demo.ensName))?.currentSpreadBps ?? 0;
+        const [refund] = await hook.quoteSellBack(lotId, shares);
+        reportProgress(`Selling $${formatUsdc6(shares)} of cover back through the v4 pool`);
+        const rcpt = await (await hook.sellBackCover(lotId, shares, refund)).wait();
+        const after = Number(await hook.currentSpreadBps(agentIdFromName(demo.ensName)));
+        const url = `https://sepolia.etherscan.io/tx/${rcpt.hash}`;
+        reportProgress(`Sold back for ${formatUsdc6(refund)} hzUSD: odds ${(before / 100).toFixed(2)}% → ${(after / 100).toFixed(2)}%`, url);
+        pushActivity({ desk: 'HUNTER', kind: 'SELL_BACK',
+          title: `Hunter sold $${formatUsdc6(shares)} of cover back: odds ${(before / 100).toFixed(2)}% → ${(after / 100).toFixed(2)}%`,
+          detail: `Sold back through the Uniswap v4 pool for ${formatUsdc6(refund)} hzUSD, paid from this week's premiums, never the bond. The odds fall on a trade.`,
+          evidenceMode: 'LIVE_RUN', txHash: rcpt.hash, explorerUrl: url, spreadBps: after });
+        await refreshChainCache(true);
+        sendJson(res, 200, { ok: true, lotId, shares: formatUsdc6(shares), refund: formatUsdc6(refund), txHash: rcpt.hash, spreadBefore: before, spreadAfter: after });
+        return;
+      }
+
       // Action: Oracle Fault Toggle & Pre-Move Snapshot Freeze
       if (req.method === 'POST' && reqUrl.pathname === '/api/action/oracle-fault') {
         const body = await readJsonBody(req);
@@ -1020,7 +1063,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         if (attack === 'POOL_IN_WATCH_LOCK' || attack === 'POST_BREACH_SNIPE_REFUSED' || attack === 'SELF_RATING_UNAUTHORIZED') {
           const lab = (dep as any).attackLab;
           const sepolia = new ethers.JsonRpcProvider(interfaces.networks.sepolia.rpcUrl);
-          const hookAddr = dep.sepolia?.hazardHook as string;
+          const hookAddr = (lab?.hook ?? dep.sepolia?.hazardHook) as string; // fixtures live on the v1 hook
           const hookIface = new ethers.Interface(interfaces.contracts.HazardHook.humanReadableAbi);
           const plan: Record<string, { to: string; data: string; from: string; expected: string; layer: string; story: string }> = {
             POOL_IN_WATCH_LOCK: {
