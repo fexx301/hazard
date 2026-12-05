@@ -20,9 +20,9 @@ SEPOLIA = E.RPC
 HEDERA = "https://testnet.hashio.io/api"
 HOOK = E.HOOK
 HZUSD = "0xB8B3fF0c118931BC821615838586ba43FC2a55fF"
-VERIFIER = "0x52D449bedFd5B0a1Ce68300c25d653033799070A"
+VERIFIER = __import__("os").environ.get("HAZARD_VERIFIER", "0x52D449bedFd5B0a1Ce68300c25d653033799070A")  # v3: HAZARD_VERIFIER
 CONTROLLER = __import__("os").environ.get("HAZARD_CONTROLLER", "0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC")  # v1 default; v2: HAZARD_CONTROLLER
-ORACLE_URL = "https://hazard-cds.fly.dev/oracle/v1/quote?pair=HBAR-SAUCE"
+ORACLE_URL = __import__("os").environ.get("HAZARD_SLA_URL", "https://hazard-cds.fly.dev/oracle/v1/quote?pair=HBAR-SAUCE")  # a third-party supplier: HAZARD_SLA_URL
 EPOCH_HOURS = int(__import__('os').environ.get('EPOCH_HOURS', 8))  # 8 h covers a rehearsal; a market judges use needs days
 CONTROLLER_MIN_HBAR = 25
 

@@ -211,6 +211,38 @@
         "payment-preference",
         "agent.risk.hcs_topic"
       ]
+    },
+    "oracle-v3": {
+      "name": "oracle-v3.hazard.eth",
+      "node": "0x9e23d4b701bf4889f2098862a7296ef4faa06867c81cd06a3148082bae5613ff",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][211]",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
+    },
+    "oracle-v3b": {
+      "name": "oracle-v3b.hazard.eth",
+      "node": "0x4d07af2a04337273385cdc69894cec2ef8805a0bf6056476a6fdf1d3a7e9d908",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][211]",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
     }
   },
   "universalResolverV2": "0x85edf8b6b7d4211e2b07aa687506b746357b92cf",

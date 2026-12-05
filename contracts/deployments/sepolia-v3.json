@@ -1,0 +1,12 @@
+{
+  "chainId": 11155111,
+  "note": "v3 set; v1 (sepolia.json) and v2 (sepolia-v2.json) stay live",
+  "hzUSD": "0xB8B3fF0c118931BC821615838586ba43FC2a55fF",
+  "HazardHook": "0x50b7093cee7227A690579616a726868C8F604888",
+  "BREACH": "0x024c21521eD3CD986ed9B4caf35b182806726F0A",
+  "HazardCoverRouter": "0x93D96C687dB7A6A9a3B0018F262D209150B995Ec",
+  "hazardEnsResolver": "0x002b3c5E68A8f043CC225A6329F81bb67c23EEAa",
+  "hederaController": "0x95406A9Bd007110d85d56d7182440cA52d80D869",
+  "hederaBreachVerifier": "0x884E3f049262ee9B9973abb61B9462A8f8E6FedB",
+  "wired": true
+}
