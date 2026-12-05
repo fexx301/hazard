@@ -203,5 +203,15 @@
     "buyer.hazard.eth",
     "hunter.hazard.eth",
     "oracle-v2.hazard.eth"
-  ]
+  ],
+  "prunerRoles": [
+    "oracle-v2.hazard.eth|agent.successor",
+    "oracle-v2.hazard.eth|agent.predecessor",
+    "oracle-v2.hazard.eth|agent.risk.breach_count",
+    "oracle-v2b.hazard.eth|agent.successor",
+    "oracle-v2b.hazard.eth|agent.predecessor",
+    "oracle-v2b.hazard.eth|agent.risk.breach_count",
+    "hazard.eth|fleet.active"
+  ],
+  "pruner": "0xF827120A1CD78Ed656b8ae48847fbD410b73CfB6"
 }

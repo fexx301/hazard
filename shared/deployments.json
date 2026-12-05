@@ -83,7 +83,8 @@
     "ensGatewaySigner": "0xBD4C008444770495196127F9e6564B0Cd8785921",
     "oracleUrl": "https://hazard-cds.fly.dev/oracle/v1/quote?pair=HBAR-SAUCE",
     "apiUrl": "https://hazard-cds.fly.dev/api",
-    "webUrl": "https://hazard-cds.fly.dev"
+    "webUrl": "https://hazard-cds.fly.dev",
+    "ensPruner": "0xF827120A1CD78Ed656b8ae48847fbD410b73CfB6"
   },
   "attackLab": {
     "note": "Persistent live fixtures on the real HazardHook. Attack Lab #2-#4 are eth_calls against these; nothing is simulated. The fixtures live on the v1 hook (attackLab.hook).",
