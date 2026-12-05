@@ -258,6 +258,22 @@
         "payment-preference",
         "agent.risk.hcs_topic"
       ]
+    },
+    "oracle-v3c": {
+      "name": "oracle-v3c.hazard.eth",
+      "node": "0xbc960596a8f66c8960e9f7c9e1e09f21618bace7263196d852b2cd971ab0b05a",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][211]",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
     }
   },
   "universalResolverV2": "0x85edf8b6b7d4211e2b07aa687506b746357b92cf",
