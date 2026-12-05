@@ -147,7 +147,9 @@ def step_records(s):
         locked = {"agent.risk.pool_address": HOOK, "agent.risk.breach_count": "0",
                   "agent.sla.hash": cast("keccak", f"hazard.sla.v1:{label}")}
         # ENSIP-25: point at the agent's ERC-8004 entry on Hedera Testnet (chain 296); ENSIP-25 allows any chain
-        erc8004 = json.loads((STATE.parent / "erc8004-hedera.json").read_text())["agents"].get(label)
+        agents = json.loads((STATE.parent / "erc8004-hedera.json").read_text())["agents"]
+        # every supplier market (price-*, oracle*) insures the same price-oracle service, ERC-8004 #211
+        erc8004 = agents.get(label) or (agents["price-oracle"] if label.startswith(("price-", "oracle")) else None)
         if erc8004:
             locked[f"agent-registration[{ERC7930_HEDERA_REGISTRY}][{erc8004['agentId']}]"] = "1"
         for key, value in locked.items():

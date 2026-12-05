@@ -128,7 +128,8 @@
         "grant:agent-endpoint[mcp]",
         "grant:description",
         "payment-preference",
-        "agent.risk.hcs_topic"
+        "agent.risk.hcs_topic",
+        "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][211]"
       ]
     },
     "oracle": {
@@ -143,7 +144,8 @@
         "grant:agent-endpoint[mcp]",
         "grant:description",
         "payment-preference",
-        "agent.risk.hcs_topic"
+        "agent.risk.hcs_topic",
+        "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][211]"
       ]
     },
     "oracle-2": {
@@ -158,7 +160,8 @@
         "grant:agent-endpoint[mcp]",
         "grant:description",
         "payment-preference",
-        "agent.risk.hcs_topic"
+        "agent.risk.hcs_topic",
+        "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][211]"
       ]
     },
     "oracle-v2": {
@@ -173,7 +176,8 @@
         "grant:agent-endpoint[mcp]",
         "grant:description",
         "payment-preference",
-        "agent.risk.hcs_topic"
+        "agent.risk.hcs_topic",
+        "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][211]"
       ]
     },
     "oracle-v2b": {
@@ -188,7 +192,8 @@
         "grant:agent-endpoint[mcp]",
         "grant:description",
         "payment-preference",
-        "agent.risk.hcs_topic"
+        "agent.risk.hcs_topic",
+        "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][211]"
       ]
     }
   },

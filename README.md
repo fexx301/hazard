@@ -184,7 +184,7 @@ Every credit-default-swap purchase is a real swap through the Uniswap v4 `PoolMa
 | First-loss waterfall on CCIP breach verdict | [`HazardHook.sol` L429-L469](contracts/src/sepolia/HazardHook.sol#L429-L469) |
 | LP exit blocked during WATCH / while backing open cover | [`HazardHook.sol` L222-L240](contracts/src/sepolia/HazardHook.sol#L222-L240) |
 
-Live evidence: a $500 cover purchase through the v4 pool on Sepolia priced at **$9.968** (marginal 180 bps → effective 199 bps → post-trade 238 bps), exactly the spec's closed form. Tests (`forge test` in `contracts/`): 45 tests, including a handler-driven invariant suite against a real v4 `PoolManager` (collateral conservation, open interest ≤ cap ≤ bond + liquidity, reserve covers every unredeemed lot, no post-breach lot paid) and fuzzed proofs that self-sabotage is strictly negative-EV.
+Live evidence: a $500 cover purchase through the v4 pool on Sepolia priced at **$9.968** (marginal 180 bps → effective 199 bps → post-trade 238 bps), exactly the spec's closed form. Tests (`forge test` in `contracts/`): 57 tests, including 12 for sell-back and a handler-driven invariant suite (with sell-backs in the action mix) against a real v4 `PoolManager` (collateral conservation, open interest ≤ cap ≤ bond + liquidity, reserve covers every unredeemed lot, no post-breach lot paid) and fuzzed proofs that self-sabotage is strictly negative-EV.
 
 ## Product tour
 
