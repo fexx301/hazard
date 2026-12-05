@@ -77,6 +77,7 @@ contract HazardHandler is Test {
     uint256 public nRedeemed;
     uint256 public nSnipesRefused;
     uint256 public nJuniorClaims;
+    uint256 public nSellBacks;
     bool public juniorPaidTwice;
     bool public juniorPaidWhenNotClean;
     mapping(uint32 => bool) public juniorPaid;
@@ -123,6 +124,21 @@ contract HazardHandler is Test {
         vm.prank(_actor(seed));
         hook.buyBreachCover(AGENT, shares, type(uint256).max);
         nBuys++;
+    }
+
+    /// v2 sell-back: any holder sells part of a lot back through the v4 pool. Refused by design in WATCH, for a past
+    /// week's lot, or when the refund exceeds this week's premium pot.
+    function sellBack(uint256 lotSeed, uint256 shares) external {
+        uint256 n = hook.lotCount();
+        if (n == 0) return;
+        uint256 id = lotSeed % n;
+        (,, address holder, uint256 have,, bool redeemed) = hook.lots(id);
+        if (redeemed || have == 0) return;
+        shares = bound(shares, 1, have);
+        vm.prank(holder);
+        try hook.sellBackCover(id, shares, 0) {
+            nSellBacks++;
+        } catch {}
     }
 
     function deposit(uint256 seed, uint256 amount) external {
@@ -279,7 +295,7 @@ contract HazardInvariants is Test {
                 string.concat(
                     "buys=", vm.toString(handler.nBuys()), " breaches=", vm.toString(handler.nBreaches()),
                     " cleans=", vm.toString(handler.nCleans()), " redeemed=", vm.toString(handler.nRedeemed()),
-                    " snipesRefused=", vm.toString(handler.nSnipesRefused()), " juniorClaims=", vm.toString(handler.nJuniorClaims())
+                    " snipesRefused=", vm.toString(handler.nSnipesRefused()), " juniorClaims=", vm.toString(handler.nJuniorClaims()), " sellBacks=", vm.toString(handler.nSellBacks())
                 )
             );
         }

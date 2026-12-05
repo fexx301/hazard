@@ -54,6 +54,8 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
     error UnhookedNotImplemented();
     error EpochNotBreached();
     error InvalidBreachType();
+    error SELLBACK_EXCEEDS_PREMIUMS();
+    error MinRefundNotMet(uint256 refund, uint256 minRefund);
 
     struct AgentMarket {
         address operator;
@@ -118,6 +120,7 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
     event BreachCoverBought(
         uint256 indexed lotId, bytes32 indexed agentId, address indexed buyer, uint256 shares, uint256 cost, uint64 acquiredTs, uint256 newSpreadBps
     );
+    event CoverSoldBack(uint256 indexed lotId, bytes32 indexed agentId, address indexed seller, uint256 shares, uint256 refund, uint256 newSpreadBps);
     event WatchFrozen(bytes32 indexed agentId, uint64 hcsConsensusTs, BreachType breachType, bytes32 proofDigest);
     event EpochSettledCCIP(
         bytes32 indexed agentId, uint32 indexed epochId, bool breached, uint256 juniorSlashed, uint256 seniorLoss, uint256 ccipRebateReceived, bytes32 ccipMessageId
@@ -291,8 +294,9 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
         onlyPoolManager
         returns (bytes4, BeforeSwapDelta, uint24)
     {
-        // all flow must come through buyBreachCover so every BREACH unit has a timestamped lot
+        // all flow must come through buyBreachCover / sellBackCover so every BREACH unit has a timestamped lot
         if (sender != address(coverRouter)) revert OnlyHazardRouting();
+        if (params.amountSpecified < 0) return _sellBack(params, hookData); // exact input BREACH: a sell-back
         (bytes32 agentId, address buyer, uint256 expectedCost) = abi.decode(hookData, (bytes32, address, uint256));
         AgentMarket storage m = _openMarket(agentId);
         if (m.status != PoolStatus.INSURED) revert POOL_IN_WATCH_LOCK(); // no new cover once a breach is in flight
@@ -323,6 +327,69 @@ contract HazardHook is IHooks, HazardSettlementReceiver, EIP712, Ownable {
 
         // exact output: specified = BREACH (hook pays -shares), unspecified = hzUSD (hook is owed +cost)
         return (IHooks.beforeSwap.selector, toBeforeSwapDelta(-int128(int256(shares)), int128(int256(cost))), 0);
+    }
+
+    // ================================================================== selling cover back (routes through the v4 pool)
+
+    /// @notice What selling `shares` of lot `lotId` back to the pool refunds now, and the odds after. The refund is the
+    ///         curve's integral over the shares removed (rounded down), paid from this week's premium pot: never from
+    ///         the bond or underwriters' capital, so a refund larger than the pot is refused.
+    function quoteSellBack(uint256 lotId, uint256 shares) public view returns (uint256 refund, uint16 postTradeSpreadBps) {
+        BreachLot storage lot = lots[lotId];
+        AgentMarket storage m = markets[lot.agentId];
+        if (m.status != PoolStatus.INSURED) revert POOL_IN_WATCH_LOCK(); // no exits once a breach is in flight
+        if (lot.epochId != m.epochId) revert WrongEpoch(lot.epochId, m.epochId);
+        if (lot.redeemed) revert AlreadyRedeemed();
+        if (shares == 0 || shares > lot.shares) revert ZeroAmount();
+        uint256 qCap = HazardCurve.cap(m.juniorBond, m.seniorLiquidity);
+        refund = HazardCurve.refund(m.baselineSpreadBps, m.breachOI - shares, m.breachOI, qCap);
+        EpochLedger storage l = epochLedgers[lot.agentId][m.epochId];
+        if (refund > l.seniorPremiumsAccrued + l.juniorPremiumsAccrued) revert SELLBACK_EXCEEDS_PREMIUMS();
+        postTradeSpreadBps = uint16(HazardCurve.spreadBps(m.baselineSpreadBps, m.breachOI - shares, qCap));
+    }
+
+    /// @notice Sell `shares` of your lot back to the pool for hzUSD, lowering the odds. Routed as an exact-input
+    ///         BREACH -> hzUSD swap through the v4 pool by HazardCoverRouter.
+    function sellBackCover(uint256 lotId, uint256 shares, uint256 minRefund) external returns (uint256 refund) {
+        BreachLot storage lot = lots[lotId];
+        if (lot.holder != msg.sender) revert NotLotHolder();
+        (refund,) = quoteSellBack(lotId, shares);
+        if (refund < minRefund) revert MinRefundNotMet(refund, minRefund);
+        IERC20(address(breach)).safeTransfer(address(coverRouter), shares);
+        coverRouter.routeSell(poolKey, address(collateral), address(breach), lot.agentId, msg.sender, shares, refund, lotId);
+    }
+
+    function _sellBack(SwapParams calldata params, bytes calldata hookData) internal returns (bytes4, BeforeSwapDelta, uint24) {
+        (bytes32 agentId, address seller, uint256 expectedRefund, uint256 lotId) = abi.decode(hookData, (bytes32, address, uint256, uint256));
+        uint256 shares = uint256(-params.amountSpecified);
+        BreachLot storage lot = lots[lotId];
+        if (lot.holder != seller || lot.agentId != agentId) revert NotLotHolder();
+        (uint256 refund, uint16 newSpread) = quoteSellBack(lotId, shares); // re-checks status, week, size and the pot
+        require(refund == expectedRefund, "price moved");
+        AgentMarket storage m = markets[agentId];
+        m.breachOI -= shares;
+        lot.shares -= shares;
+        if (refund > 0) {
+            // debit the pot pro rata (95/5 as it was paid); junior clamped so neither bucket can underflow on rounding
+            EpochLedger storage ledger = epochLedgers[agentId][m.epochId];
+            uint256 s = ledger.seniorPremiumsAccrued;
+            uint256 junior = refund - (refund * s) / (s + ledger.juniorPremiumsAccrued);
+            if (junior > ledger.juniorPremiumsAccrued) junior = ledger.juniorPremiumsAccrued;
+            ledger.juniorPremiumsAccrued -= junior;
+            ledger.seniorPremiumsAccrued = s - (refund - junior);
+        }
+        emit CoverSoldBack(lotId, agentId, seller, shares, refund, newSpread);
+
+        // hook takes the BREACH units back and burns them, and pays the refund: the AMM curve is bypassed entirely
+        poolManager.take(Currency.wrap(address(breach)), address(this), shares);
+        breach.burn(address(this), shares);
+        Currency c = Currency.wrap(address(collateral));
+        poolManager.sync(c);
+        collateral.safeTransfer(address(poolManager), refund);
+        poolManager.settle();
+
+        // exact input: specified = BREACH (hook takes +shares), unspecified = hzUSD (hook pays -refund)
+        return (IHooks.beforeSwap.selector, toBeforeSwapDelta(int128(int256(shares)), -int128(int256(refund))), 0);
     }
 
     // ================================================================== breach lifecycle
