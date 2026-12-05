@@ -294,7 +294,16 @@
     "hazard.eth|fleet.active",
     "oracle-v2c.hazard.eth|agent.successor",
     "oracle-v2c.hazard.eth|agent.predecessor",
-    "oracle-v2c.hazard.eth|agent.risk.breach_count"
+    "oracle-v2c.hazard.eth|agent.risk.breach_count",
+    "oracle-v3.hazard.eth|agent.successor",
+    "oracle-v3.hazard.eth|agent.predecessor",
+    "oracle-v3.hazard.eth|agent.risk.breach_count",
+    "oracle-v3b.hazard.eth|agent.successor",
+    "oracle-v3b.hazard.eth|agent.predecessor",
+    "oracle-v3b.hazard.eth|agent.risk.breach_count",
+    "oracle-v3c.hazard.eth|agent.successor",
+    "oracle-v3c.hazard.eth|agent.predecessor",
+    "oracle-v3c.hazard.eth|agent.risk.breach_count"
   ],
   "pruner": "0xF827120A1CD78Ed656b8ae48847fbD410b73CfB6"
 }
