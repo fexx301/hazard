@@ -543,7 +543,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         const read = (n: string, k: string) => resolveEnsTextV2(n, k).catch(() => null);
         const active = String((await read('hazard.eth', 'fleet.active')) ?? '').split(',').filter(Boolean);
         const chains: Array<Array<{ name: string; status: string | null; oddsBps: number | null; breachCount: string | null }>> = [];
-        for (const root of ['price-oracle.hazard.eth', 'oracle-v2.hazard.eth']) {
+        for (const root of ['price-oracle.hazard.eth', 'oracle-v2.hazard.eth', 'oracle-v3.hazard.eth', 'hbar-rate.hazard.eth']) {
           const chain: (typeof chains)[number] = [];
           for (let name: string | null = root; name && chain.length < 6 && !chain.some((c) => c.name === name); ) {
             const [status, odds, breachCount, next]: (string | null)[] = await Promise.all([read(name, 'agent.risk.status'), read(name, 'agent.risk.spread_bps'),
