@@ -33,7 +33,7 @@ out=$(cd contracts && forge test 2>&1); rc=$?
 echo "$out" | grep -E "^Ran [0-9]+ test suites" | sed 's/^/  /'
 [ $rc -eq 0 ] && echo "$out" | grep -qE "[0-9]+ tests passed, 0 failed" && pass "forge test" || bad "forge test (run it in contracts/ to see why)"
 
-step "2/5 app tests (expect 8 pass, 0 fail)"
+step "2/5 app tests (expect 9 pass, 0 fail)"
 [ -d app/node_modules ] || (cd app && npm install --no-audit --no-fund >/dev/null 2>&1)
 out=$(cd app && npm test 2>&1); rc=$?
 echo "$out" | grep -E "^ℹ (tests|pass|fail) " | sed 's/^/  /'
