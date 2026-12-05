@@ -13,6 +13,7 @@ const HOOK_ABI = parseAbi([
   'function lots(uint256) view returns (bytes32 agentId, uint32 epochId, address holder, uint256 shares, uint64 acquiredTs, bool redeemed)',
   'function quoteSellBack(uint256 lotId, uint256 shares) view returns (uint256 refund, uint16 postTradeSpreadBps)',
   'function sellBackCover(uint256 lotId, uint256 shares, uint256 minRefund) returns (uint256 refund)',
+  'error SELLBACK_TOO_SOON()',
 ]);
 const ERC20_ABI = parseAbi([
   'function balanceOf(address) view returns (uint256)',
@@ -177,6 +178,9 @@ export const YourWallet: React.FC<Props> = ({ ensName, hook, hzUsd, onChanged })
       for (let id = n - 1n; id >= 0n && id >= n - 60n; id--) {
         const [lotAgent, , holder, shares, , redeemed] = await pub.readContract({ address: hook, abi: HOOK_ABI, functionName: 'lots', args: [id] });
         if (lotAgent !== agentId || holder.toLowerCase() !== account!.toLowerCase() || redeemed || shares === 0n) continue;
+        const [, , , , acquiredTs] = await pub.readContract({ address: hook, abi: HOOK_ABI, functionName: 'lots', args: [id] });
+        const wait = Number(acquiredTs) + 600 - Math.floor(Date.now() / 1000);
+        if (wait > 0) throw new Error(`Cover must be held 10 minutes before it can be sold back: try again in ${Math.ceil(wait / 60)} min.`);
         const [refund, post] = await pub.readContract({ address: hook, abi: HOOK_ABI, functionName: 'quoteSellBack', args: [id, shares] });
         const sold = await send(`Sold $${(Number(shares) / 1e6).toFixed(0)} of cover back for $${(Number(refund) / 1e6).toFixed(2)}; odds now ${(post / 100).toFixed(2)}%`, {
           account: account!, chain: sepolia, address: hook, abi: HOOK_ABI, functionName: 'sellBackCover', args: [id, shares, (refund * 98n) / 100n],

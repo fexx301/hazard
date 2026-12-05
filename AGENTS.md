@@ -8,7 +8,7 @@ This repository is an ETHGlobal Agentic Markets entry. These notes say how to re
 - Clone with submodules: `git clone --recurse-submodules https://github.com/fexx301/hazard`. Without them, `forge test` can't find its libraries.
 - It spends nothing and needs no key, wallet or account: every on-chain check is a read (`eth_call`), never a transaction.
 - What it checks:
-  1. `forge test` in `contracts/`: 57 tests, including 6 stateful invariants against a real Uniswap v4 `PoolManager` (with sell-backs in the action mix), 12 sell-back tests, a fuzzed proof that failing on purpose never pays the operator, and a real Reclaim zkTLS proof verified against the pinned attestor.
+  1. `forge test` in `contracts/`: 63 tests, including 6 stateful invariants against a real Uniswap v4 `PoolManager` (with sell-backs in the action mix), 12 sell-back tests, a fuzzed proof that failing on purpose never pays the operator, and a real Reclaim zkTLS proof verified against the pinned attestor.
   2. `npm test` in `app/`: 8 tests (ENS CCIP-Read gateway signatures, `hazard.fetch()` sizing and refusals).
   3. A complete live breach on Sepolia (`price-feed.hazard.eth`, 4 December 2026): the market is `BREACHED` with type `STALE_DATA_200`; lots 10, 11 and 12, bought before the breach, were paid; lot 13, bought 55 s after it, reverts `POST_BREACH_SNIPE_REFUSED` when redeemed; the operator can't rewrite its own ENS SLA record; and the breached names are retired in ENS (`price-oracle` → `price-feed` → `oracle`, with `fleet.active` on `hazard.eth` listing only live agents); the v2 hook (`0x6C529693…D00888`) carries sell-back, and a real sell-back on `oracle-v2b.hazard.eth` emitted `CoverSoldBack`.
   4. The same breach on Hedera: the epoch records the same breach time and type and shows the verdict dispatched over Chainlink CCIP; the HCS audit log is readable; and the buyer agent's ERC-8004 feedback rates the breached supplier (#211) 0 on the ReputationRegistry.
@@ -35,7 +35,8 @@ Reviewing needs only `./scripts/review.sh`, `forge test`, `npm test`, read-only 
 ## Scope and honest labels
 
 - Everything runs on testnets (Sepolia, Hedera testnet). hzUSD is labelled test collateral.
-- Two hook versions are live: v1 (`0x13b78c64…8888`, source at tag `hook-v1`) holds the 4 December recorded run; v2 (`0x6C529693…D00888`, current `main`) adds only sell-back and runs the hosted demo. `contracts/deployments/sepolia.json` (v1) and `sepolia-v2.json` (v2) list both sets.
+- Three hook versions are live: v1 (`0x13b78c64…8888`, tag `hook-v1`) holds the 4 December run; v2 (`0x6C529693…0888`, tag `hook-v2`) adds sell-back and holds the 5 December self-healing run; v3 (`0x50b7093c…4888`, current `main`) adds the review fixes and runs the hosted demo. `contracts/deployments/sepolia.json`, `sepolia-v2.json` and `sepolia-v3.json` list the sets.
+- `hbar-rate.hazard.eth` insures a supplier Hazard does not run (Hedera's HBAR/USD rate); its real zkTLS proof is in `shared/hbar-rate-zktls-proof.json` and checked in `forge test`.
 - The insured oracle is part of this project, and its failures are switched on deliberately so the story can run. Each such switch is labelled on screen and in the HCS log.
 - The hunter agent's bets in the story are placed when a person presses the step's button. Its AI writes a thesis and may advise holding; when it does, the bet is still placed and the log says "Instructed bet; model advised hold".
 - One market-moving swap on a quiet SaucerSwap testnet pool is made by a separate wallet and labelled as such.

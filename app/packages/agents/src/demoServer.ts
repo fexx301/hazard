@@ -863,6 +863,12 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
         // the hunter's AI reviews its cover: sell back (and how much) or hold. An explicit percent from the caller overrides.
         const before = (await readSepoliaMarketSnapshot(demo.ensName))?.currentSpreadBps ?? 0;
         const fresh = oracle.getState().faultMode === 'NORMAL';
+        // v3: cover must be held 10 minutes before it can be sold back (no push-and-revert in one breath)
+        const heldFor = Math.floor(Date.now() / 1000) - Number((await hook.lots(lotId)).acquiredTs);
+        if (heldFor < 600) {
+          sendJson(res, 409, { ok: false, error: `The hunter's cover is ${heldFor}s old: v3 needs it held 10 minutes before selling back, so the odds can't be pushed and reverted in one breath. Try again in ${600 - heldFor}s.` });
+          return;
+        }
         const [fullRefund] = await hook.quoteSellBack(lotId, have);
         const decision = body.percent
           ? { action: 'SELL_BACK' as const, percent: Number(body.percent), thesis: 'Instructed sell-back.', model: 'instructed' }

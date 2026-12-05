@@ -228,7 +228,9 @@
         "function sellBackCover(uint256 lotId, uint256 shares, uint256 minRefund) returns (uint256 refund)",
         "event CoverSoldBack(uint256 indexed lotId, bytes32 indexed agentId, address indexed seller, uint256 shares, uint256 refund, uint256 newSpreadBps)",
         "error SELLBACK_EXCEEDS_PREMIUMS()",
-        "error MinRefundNotMet(uint256 refund, uint256 minRefund)"
+        "error MinRefundNotMet(uint256 refund, uint256 minRefund)",
+        "error SELLBACK_TOO_SOON()",
+        "function SELLBACK_MIN_HOLD() view returns (uint64)"
       ]
     },
     "HazardBreachVerifier": {

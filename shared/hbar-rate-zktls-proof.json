@@ -1,0 +1,30 @@
+{
+  "capturedAt": "2026-12-05T21:22:13.003Z",
+  "supplier": "Hedera mirror node HBAR/USD exchange rate (not operated by Hazard)",
+  "url": "https://testnet.mirrornode.hedera.com/api/v1/network/exchangerate",
+  "extractedParameters": {
+    "quoteTs": "1796504461"
+  },
+  "witnessAddresses": [
+    "0x244897572368eadf65bfbc5aec98d8e5443a9072"
+  ],
+  "proofDigest": "0x21e883577876705b414186f0cba452f2d398a75b79f1cd149ffa3d9da3b9cfab",
+  "onchainProof": {
+    "claimInfo": {
+      "context": "{\"extractedParameters\":{\"quoteTs\":\"1796504461\"},\"providerHash\":\"0xf74cf018ff537befc385947fe1f2446e72c76b39e1629866c435f4af5d8eba1e\"}",
+      "parameters": "{\"body\":\"\",\"headers\":{\"User-Agent\":\"reclaim/0.0.1\",\"accept\":\"application/json\"},\"method\":\"GET\",\"responseMatches\":[{\"type\":\"regex\",\"value\":\"\\\"timestamp\\\":\\\"(?<quoteTs>\\\\d+)\"}],\"responseRedactions\":[],\"url\":\"https://testnet.mirrornode.hedera.com/api/v1/network/exchangerate\"}",
+      "provider": "http"
+    },
+    "signedClaim": {
+      "claim": {
+        "epoch": 1,
+        "identifier": "0x3f233d5faddc80410f063b96167dfe7814169bb8e6dff3f65316072dcd13b395",
+        "owner": "0x58c2c6a4603ca1ec24be4b3166e3d1a4f796e072",
+        "timestampS": 1796505732
+      },
+      "signatures": [
+        "0x081b2aafaf39418146a481954900dea6bd7f35e8863be5b4d8f1d8eced0e129e628d2cd9ff5d638acf5ffc65ccbd209e8c8167bb026f8c286d0ea189b057a2b81c"
+      ]
+    }
+  }
+}

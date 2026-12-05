@@ -243,6 +243,21 @@
         "payment-preference",
         "agent.risk.hcs_topic"
       ]
+    },
+    "hbar-rate": {
+      "name": "hbar-rate.hazard.eth",
+      "node": "0x72b68d96d31997f3406d2cc32d875233616979fcdc328e7007101af4f80076d8",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
     }
   },
   "universalResolverV2": "0x85edf8b6b7d4211e2b07aa687506b746357b92cf",
@@ -250,7 +265,8 @@
   "fleetActive": [
     "buyer.hazard.eth",
     "hunter.hazard.eth",
-    "oracle-v2.hazard.eth"
+    "oracle-v3.hazard.eth",
+    "hbar-rate.hazard.eth"
   ],
   "prunerRoles": [
     "oracle-v2.hazard.eth|agent.successor",

@@ -8,5 +8,20 @@
   "hazardEnsResolver": "0x002b3c5E68A8f043CC225A6329F81bb67c23EEAa",
   "hederaController": "0x95406A9Bd007110d85d56d7182440cA52d80D869",
   "hederaBreachVerifier": "0x884E3f049262ee9B9973abb61B9462A8f8E6FedB",
-  "wired": true
+  "wired": true,
+  "pinnedExtraction": {
+    "oracle-v3": "0xc02b191dc5f38fb5810ae6a129cab6897c47b01c75473fc58ebb03d88fdf74d4",
+    "oracle-v3b": "0xc02b191dc5f38fb5810ae6a129cab6897c47b01c75473fc58ebb03d88fdf74d4",
+    "hbar-rate": "0xf74cf018ff537befc385947fe1f2446e72c76b39e1629866c435f4af5d8eba1e",
+    "oracleMatches": [
+      "\"schema\":\"(?<schema>[^\"]+)\"",
+      "\"quoteTs\":(?<quoteTs>\\d+)",
+      "\"recommendedHbarIn\":\"(?<recommendedHbarIn>[^\"]+)\"",
+      "\"expectedSauceOut\":\"(?<expectedSauceOut>[^\"]+)\"",
+      "\"minSauceOut\":\"(?<minSauceOut>[^\"]+)\""
+    ],
+    "rateMatches": [
+      "\"timestamp\":\"(?<quoteTs>\\d+)"
+    ]
+  }
 }

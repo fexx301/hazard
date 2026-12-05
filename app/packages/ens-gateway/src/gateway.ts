@@ -271,12 +271,12 @@ export async function createEnsGatewayServer(
       const provider = new ethers.JsonRpcProvider(
         process.env.SEPOLIA_RPC_URL ?? interfaces.networks.sepolia.rpcUrl,
       );
+      // newest hook first; markets opened earlier (the v2 self-healing run, the v1 4 December run) live on older hooks
       let hook = new ethers.Contract(hookAddr, interfaces.contracts.HazardHook.humanReadableAbi, provider);
       let m = await hook.markets(node);
-      const v1Hook = dep.sepoliaV1?.hazardHook;
-      if ((!m || m.operator === ethers.ZeroAddress) && v1Hook) {
-        // markets opened before v2 (the 4 December run, the breached names) live on the v1 hook
-        hook = new ethers.Contract(v1Hook, interfaces.contracts.HazardHook.humanReadableAbi, provider);
+      for (const older of [dep.sepoliaV2?.hazardHook, dep.sepoliaV1?.hazardHook].filter(Boolean)) {
+        if (m && m.operator !== ethers.ZeroAddress) break;
+        hook = new ethers.Contract(older, interfaces.contracts.HazardHook.humanReadableAbi, provider);
         m = await hook.markets(node);
       }
       if (!m || m.operator === ethers.ZeroAddress) {

@@ -39,11 +39,11 @@
     "ccipBnM": "0xFd57b4ddBf88a4e07fF4e34C487b99af2Fe82a05",
     "universalResolver": "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
     "hzUsdToken": "0xB8B3fF0c118931BC821615838586ba43FC2a55fF",
-    "breachClaimToken": "0x90325dbFdc3C6a575eEF7F248393F9F2F7a9812C",
+    "breachClaimToken": "0x024c21521eD3CD986ed9B4caf35b182806726F0A",
     "reclaimVerifier": null,
     "hazardBreachVerifier": null,
-    "hazardHook": "0x6C529693A8A22043E839a3c5a4eC3a23E4D00888",
-    "hazardEnsResolver": "0x1BB4488BB34CB8AA720f256EA2f0Cd99bAAA61f9",
+    "hazardHook": "0x50b7093cee7227A690579616a726868C8F604888",
+    "hazardEnsResolver": "0x002b3c5E68A8f043CC225A6329F81bb67c23EEAa",
     "ensRootName": "hazard.eth",
     "ensSubnames": {
       "priceOracle": "price-oracle.hazard.eth",
@@ -51,7 +51,7 @@
       "hunter": "hunter.hazard.eth",
       "priceOracleV2": null
     },
-    "hazardCoverRouter": "0x26Bca969df1Cefc83aD9322e16d8EA75E93Be1eB",
+    "hazardCoverRouter": "0x93D96C687dB7A6A9a3B0018F262D209150B995Ec",
     "v4PoolId": "0x42b17998fb15abdee17cc768014e82f82b3abb3b030c6ef6cffd4fb31c10e7ca",
     "ensPermissionedResolver": "0xdd82401e40bfd78b69e217fd50a65afebf565455",
     "ensUserRegistry": "0xc37a3cfd2be2637d1cc9c9c3d946603604c38ec0",
@@ -68,8 +68,8 @@
     "erc8004IdentityRegistry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
     "erc8004ReputationRegistry": "0x8004B663056A597Dffe9eCcC1965A193B7388713",
     "reclaimVerifier": null,
-    "hazardBreachVerifier": "0x52D449bedFd5B0a1Ce68300c25d653033799070A",
-    "hazardEpochController": "0xF709F76788ff27EE99089708f0FE9401DfF8F9dA",
+    "hazardBreachVerifier": "0x884E3f049262ee9B9973abb61B9462A8f8E6FedB",
+    "hazardEpochController": "0x95406A9Bd007110d85d56d7182440cA52d80D869",
     "hcsTopicId": "0.0.11716623",
     "erc8004AgentIds": {
       "priceOracle": 211,
@@ -115,5 +115,15 @@
   },
   "hederaTestnetV1": {
     "hazardEpochController": "0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC"
+  },
+  "sepoliaV2": {
+    "hazardHook": "0x6C529693A8A22043E839a3c5a4eC3a23E4D00888",
+    "hazardCoverRouter": "0x26Bca969df1Cefc83aD9322e16d8EA75E93Be1eB",
+    "breachClaimToken": "0x90325dbFdc3C6a575eEF7F248393F9F2F7a9812C",
+    "hazardEnsResolver": "0x1BB4488BB34CB8AA720f256EA2f0Cd99bAAA61f9"
+  },
+  "hederaTestnetV2": {
+    "hazardEpochController": "0xF709F76788ff27EE99089708f0FE9401DfF8F9dA",
+    "hazardBreachVerifier": "0x52D449bedFd5B0a1Ce68300c25d653033799070A"
   }
 }
