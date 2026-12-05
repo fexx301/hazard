@@ -51,6 +51,8 @@ import {
   runDesk2HunterShort,
 } from './desks.js';
 import { checkLlm, decideHunterSellBack } from './llm.js';
+import { createHazardMcpServer } from '@hazard/mcp';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIST_DIR = path.resolve(__dirname, '../../../web/dist');
@@ -510,6 +512,25 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           ensGatewayBaseUrl: gateway.baseUrl,
           ensGatewaySigner: gateway.signerAddress,
         });
+        return;
+      }
+
+      // Hosted MCP (read-only): the address in each supplier's ENS agent-endpoint[mcp] record. Stateless Streamable HTTP;
+      // only hazard_get_risk_quote is registered, so nothing here can spend funds.
+      if (reqUrl.pathname === '/mcp') {
+        if (req.method !== 'POST') {
+          sendJson(res, 405, { jsonrpc: '2.0', error: { code: -32000, message: 'POST JSON-RPC to /mcp (stateless Streamable HTTP)' }, id: null });
+          return;
+        }
+        const body = await readJsonBody(req);
+        const mcp = createHazardMcpServer({ readOnly: true });
+        const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+        res.on('close', () => {
+          transport.close();
+          mcp.close();
+        });
+        await mcp.connect(transport);
+        await transport.handleRequest(req, res, body);
         return;
       }
 

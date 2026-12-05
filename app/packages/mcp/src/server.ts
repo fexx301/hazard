@@ -8,17 +8,18 @@ import {
   readSepoliaMarketSnapshot,
 } from '@hazard/sdk';
 
-export function createHazardMcpServer() {
-  // Paid calls use your own Hedera testnet account when these are set (falls back to ~/.config/hazard/desks.env).
-  // Read-only tools need no keys at all.
-  const client = createHazardClient({
-    buyerAccountId: process.env.HAZARD_BUYER_ACCOUNT_ID,
-    buyerPrivateKey: process.env.HAZARD_BUYER_PRIVATE_KEY,
-  });
-
+/** readOnly: only hazard_get_risk_quote (the hosted endpoint), so a public server can never spend anyone's funds. */
+export function createHazardMcpServer(opts: { readOnly?: boolean } = {}) {
   const server = new McpServer({
     name: 'hazard-protocol',
     version: '0.1.0',
+  });
+
+  // Paid calls use your own Hedera testnet account when these are set (falls back to ~/.config/hazard/desks.env).
+  if (!opts.readOnly) {
+  const client = createHazardClient({
+    buyerAccountId: process.env.HAZARD_BUYER_ACCOUNT_ID,
+    buyerPrivateKey: process.env.HAZARD_BUYER_PRIVATE_KEY,
   });
 
   server.tool(
@@ -85,6 +86,8 @@ export function createHazardMcpServer() {
       };
     },
   );
+
+  }
 
   server.tool(
     'hazard_get_risk_quote',
