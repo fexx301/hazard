@@ -158,6 +158,7 @@ ENS is how agents find a supplier, learn its risk, and check who it is. Risk rec
 | Fleet management and pruning: a breached supplier is retired only when the hook itself reports `BREACHED`; its name gets `agent.successor`, the successor gets `agent.predecessor`, its breach is counted, and `fleet.active` on `hazard.eth` swaps it for the successor | [`ens_setup.py` L177-L212](contracts/script/ens_setup.py#L177-L212); live: `price-oracle` → `price-feed` → `oracle`, each breached on-chain before it was retired |
 | Self-healing: `hazard.fetch()` follows a retired supplier's `agent.successor` to its freshly bonded successor; the site retires breached names automatically with a key scoped to the retirement records | [`hazardFetch.ts` L348-L359](app/packages/sdk/src/hazardFetch.ts#L348-L359), [`demoServer.ts` L365-L393](app/packages/agents/src/demoServer.ts#L365-L393); try it: story step 10 |
 | Supplier lineage on the ENS tab: `agent.successor` chains with live status and odds, plus the ERC-8004 rating | [`demoServer.ts` L517](app/packages/agents/src/demoServer.ts#L517) (`/api/fleet`) |
+| ENSIP-26 endpoint that works from the name alone: `agent-endpoint[mcp]` resolves to a hosted, read-only MCP server | `https://hazard-cds.fly.dev/mcp` ([`demoServer.ts`](app/packages/agents/src/demoServer.ts), [`server.ts`](app/packages/mcp/src/server.ts)) |
 | `hazard.fetch()` resolves the supplier by name before every paid call | [`hazardFetch.ts` L163](app/packages/sdk/src/hazardFetch.ts#L163) |
 
 ### Uniswap: the v4 hook
@@ -220,6 +221,15 @@ Uniswap-specific notes are in [`FEEDBACK.md`](FEEDBACK.md).
 ## Use Hazard from your own agent (MCP)
 
 Hazard ships an MCP server, so Claude Desktop, Claude Code or any MCP client can check a supplier's live risk before acting on it.
+
+**Hosted, no install:** each supplier's ENS record `agent-endpoint[mcp]` resolves to `https://hazard-cds.fly.dev/mcp`, a read-only MCP endpoint (stateless Streamable HTTP) with `hazard_get_risk_quote`. So an agent that has only the name can find the tool and call it:
+
+```bash
+curl -s https://hazard-cds.fly.dev/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hazard_get_risk_quote","arguments":{"ensName":"oracle-v2b.hazard.eth"}}}'
+```
+
+The paid tool is not exposed there; to run `hazard_paid_fetch` with your own testnet account, run the server locally:
 
 ```bash
 git clone https://github.com/fexx301/hazard && cd hazard/app && npm install
