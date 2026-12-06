@@ -26,21 +26,21 @@
 
   <!-- ENS -->
   <rect x="270" y="72" width="270" height="168" rx="10" fill="#fff" stroke="#0f1f27" stroke-width="1.5"/>
-  <text x="290" y="104" font-size="19" font-weight="700" fill="#0f1f27">price-oracle.hazard.eth</text>
+  <text x="290" y="104" font-size="19" font-weight="700" fill="#0f1f27">oracle-v3.hazard.eth</text>
   <text x="290" y="130" font-size="14" fill="#5a6a70">ENSv2 name for the supplier</text>
   <text x="290" y="160" font-size="14" fill="#0f1f27">· odds read live via CCIP-Read</text>
-  <text x="290" y="182" font-size="14" fill="#0f1f27">· risk records locked to the protocol</text>
-  <text x="290" y="204" font-size="14" fill="#0f1f27">· linked to its ERC-8004 identity</text>
-  <text x="300" y="226" font-size="14" fill="#0f1f27">on Hedera (ENSIP-25)</text>
+  <text x="290" y="182" font-size="14" fill="#0f1f27">· locked records, ERC-8004 link</text>
+  <text x="290" y="204" font-size="14" fill="#0f1f27">· breached: retired, pointing</text>
+  <text x="300" y="226" font-size="14" fill="#0f1f27">to its successor (it heals)</text>
 
   <!-- hook -->
   <rect x="600" y="72" width="548" height="168" rx="10" fill="#fff" stroke="#0f1f27" stroke-width="1.5"/>
   <text x="620" y="104" font-size="19" font-weight="700" fill="#0f1f27">Uniswap v4 pool + HazardHook</text>
   <text x="620" y="130" font-size="14" fill="#5a6a70">a credit default swap market for that supplier</text>
   <text x="620" y="160" font-size="14" fill="#0f1f27">· prices cover on a bounded curve: more cover sold, higher odds</text>
-  <text x="620" y="182" font-size="14" fill="#0f1f27">· on a proven failure the operator's bond pays first</text>
-  <text x="620" y="204" font-size="14" fill="#0f1f27">· pays $1 per $1 of cover bought before the failure,</text>
-  <text x="630" y="226" font-size="14" fill="#0f1f27">nothing for cover bought after it</text>
+  <text x="620" y="182" font-size="14" fill="#0f1f27">· cover can be sold back to the pool, so the odds also fall</text>
+  <text x="620" y="204" font-size="14" fill="#0f1f27">· on a proven failure the bond pays first: $1 per $1 of cover</text>
+  <text x="630" y="226" font-size="14" fill="#0f1f27">bought before the failure, nothing for cover bought after it</text>
 
   <!-- x402 supplier -->
   <rect x="270" y="404" width="246" height="168" rx="10" fill="#fff" stroke="#0f1f27" stroke-width="1.5"/>
@@ -48,7 +48,8 @@
   <text x="290" y="462" font-size="14" fill="#5a6a70">the supplier being insured</text>
   <text x="290" y="492" font-size="14" fill="#0f1f27">· paid per call in USDC (x402)</text>
   <text x="290" y="514" font-size="14" fill="#0f1f27">· agent trades on SaucerSwap</text>
-  <text x="300" y="536" font-size="14" fill="#0f1f27">at the size the odds allow</text>
+  <text x="300" y="536" font-size="14" fill="#0f1f27">through an on-chain guard</text>
+  <text x="300" y="558" font-size="14" fill="#0f1f27">that caps size by the odds</text>
 
   <!-- verifier -->
   <rect x="560" y="404" width="270" height="168" rx="10" fill="#fff" stroke="#0f1f27" stroke-width="1.5"/>

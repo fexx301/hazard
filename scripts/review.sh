@@ -105,7 +105,7 @@ gmid=$(cast call $GUARD "allowedAt(uint16)(uint256)" 646 --rpc-url "$HEDERA" | c
 gtop=$(cast call $GUARD "allowedAt(uint16)(uint256)" 950 --rpc-url "$HEDERA" | cut -d" " -f1)
 gok=$(cast receipt 0xa618f841fd8f6fb28e9d83aab765efa04e820e003ab5bf57bbe412cf82f048b3 status --rpc-url "$HEDERA" 2>/dev/null | cut -d" " -f1)
 gno=$(cast receipt 0xe8cba72f86c520881b07e5761f1c56b04c4aa7dff528ee05ff2fe6ce51ae3e6a status --rpc-url "$HEDERA" 2>/dev/null | cut -d" " -f1)
-[ "$gsup" = "$(cast namehash oracle-v3.hazard.eth)" ] && [ "$gfull" = 100000000 ] && [ "$gmid" = 43420000 ] && [ "$gtop" = 0 ] && [ "$gok" = 1 ] && [ "$gno" = 0 ] \
+[ "$gsup" = "$(cast namehash oracle-v3.hazard.eth)" ] && [ "$gfull" = 100000000 ] && [ "$gmid" = 43420000 ] && [ "$gtop" = 0 ] && [ "$gok" = true ] && [ "$gno" = false ] \
   && pass "on-chain guardrail: HazardSpendGuard allows 1 HBAR at 1.80% odds, 0.4342 at 6.46%, nothing at 9.5%; an allowed swap succeeded and a 1.5 HBAR swap was refused on Hedera" || bad "guard: supplier=$gsup full=$gfull mid=$gmid top=$gtop ok=$gok no=$gno"
 
 step "4/5 the same breach on Hedera: recorded, then sent over CCIP"
