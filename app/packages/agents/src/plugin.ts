@@ -15,7 +15,10 @@ import {
   type HcsMessageV1,
   type WarningSignal,
 } from '@hazard/core';
+import { ethers } from 'ethers';
+import { signOddsReading } from '@hazard/ens-gateway';
 import {
+  executeGuardedSaucerSwap,
   executeSaucerSwapHbarToSauce,
   readSaucerSwapPoolSnapshot,
   submitHcsMessage,
@@ -24,6 +27,7 @@ import {
   agentIdFromName,
   createHazardClient,
   ensureHzUsdAndBuyCover,
+  getHederaProvider as getHederaEvmProvider,
 } from '@hazard/sdk';
 
 export interface HazardPluginRuntime {
@@ -181,13 +185,23 @@ export class SaucerSwapSwapTool extends BaseTool {
     _context: Context,
     _client: Client,
   ) {
+    // HAZARD_SPEND_GUARD: when the on-chain guard is pinned to this supplier, the swap goes through it and the guard
+    // enforces the owner's limits and the signed market odds; its refusal is final (no fallback to a direct swap)
+    const guardAddr = process.env.HAZARD_SPEND_GUARD;
+    const guarded = !this.runtime.swapExecutor && guardAddr
+      ? (await new ethers.Contract(guardAddr, ['function supplier() view returns (bytes32)'], getHederaEvmProvider())
+          .supplier().catch(() => null)) === ethers.namehash(norm.ensName)
+      : false;
     const swapReceipt = this.runtime.swapExecutor
       ? await this.runtime.swapExecutor(norm.executedHbar, norm.scaledMinOut)
-      : await executeSaucerSwapHbarToSauce(
-          this.runtime.buyerPrivateKey,
-          norm.executedHbar,
-          norm.scaledMinOut,
-        );
+      : guarded
+        ? await executeGuardedSaucerSwap(this.runtime.buyerPrivateKey, guardAddr!,
+            await signOddsReading(norm.ensName, guardAddr!), norm.executedHbar, norm.scaledMinOut)
+        : await executeSaucerSwapHbarToSauce(
+            this.runtime.buyerPrivateKey,
+            norm.executedHbar,
+            norm.scaledMinOut,
+          );
 
     // Post-trade transparent miss comparison vs oracle advice (NEVER called pre-trade!)
     const actualOut = BigInt(swapReceipt.actualSauceOutAtomic);

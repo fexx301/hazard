@@ -7,6 +7,7 @@ primary_region = "lhr"
 [env]
   ORACLE_PUBLIC_URL = "https://hazard-cds.fly.dev/oracle"
   HAZARD_DEMO_ENS = "oracle-v3.hazard.eth"
+  HAZARD_SPEND_GUARD = "0x963E38dfb5a9732F923865feF6C6273dDB4f1A65"
   HAZARD_DEMO_MARKETS = "oracle-v3.hazard.eth,oracle-v3b.hazard.eth,oracle-v3c.hazard.eth"
 
 [http_service]

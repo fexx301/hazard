@@ -71,7 +71,7 @@ async function resolveOnchainRecords(
 }
 
 /** Reads ENS_GATEWAY_SIGNER_KEY from ~/.config/hazard/gateway.env (dedicated gateway key, mode 600). */
-function readGatewayEnvKey(): string | undefined {
+export function readGatewayEnvKey(): string | undefined {
   const file = process.env.HAZARD_GATEWAY_ENV ?? path.join(os.homedir(), '.config/hazard/gateway.env');
   try {
     const line = fs.readFileSync(file, 'utf8').split('\n').find((l) => l.startsWith('ENS_GATEWAY_SIGNER_KEY='));

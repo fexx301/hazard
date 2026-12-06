@@ -43,7 +43,7 @@ import {
   runEmpiricalSweep,
 } from '@hazard/monitor';
 import { createOracleServer, type OracleFaultMode } from '@hazard/oracle';
-import { createEnsGatewayServer } from '@hazard/ens-gateway';
+import { createEnsGatewayServer, signOddsReading } from '@hazard/ens-gateway';
 import {
   createHazardAgentRig,
   runAct4MarketMoverShock,
@@ -535,6 +535,18 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
       }
 
       // Supplier lineage through ENS (agent.successor chains, live status and odds) + the ERC-8004 rating on Hedera
+      // a live signed odds reading, the input HazardSpendGuard (Hedera) checks before it lets the buyer swap
+      if (req.method === 'GET' && reqUrl.pathname === '/api/odds-reading') {
+        const guard = process.env.HAZARD_SPEND_GUARD ?? loadDeployments().hederaTestnet?.hazardSpendGuard;
+        const name = String(reqUrl.searchParams.get('ens') ?? demo.ensName);
+        if (!/^[a-z0-9-]+\.hazard\.eth$/.test(name) || !guard) {
+          sendJson(res, 400, { ok: false, error: 'ens must be a <label>.hazard.eth name' });
+          return;
+        }
+        sendJson(res, 200, { ok: true, guard, reading: await signOddsReading(name, guard),
+          note: 'EIP-712 (chain 296, verifyingContract = guard); the guard accepts it for 120 s, only from its agent, only for its pinned supplier' });
+        return;
+      }
       if (req.method === 'GET' && reqUrl.pathname === '/api/fleet') {
         if (fleetCache && Date.now() - fleetCache.at < 60_000) {
           sendJson(res, 200, fleetCache.data);

@@ -165,6 +165,47 @@ export async function executeSaucerSwapHbarToSauce(
   };
 }
 
+const SPEND_GUARD_ABI = [
+  'function swap(bytes32 agentId, uint16 spreadBps, uint8 status, uint64 issuedAt, bytes sig, uint256 amountOutMin, uint256 deadline) payable returns (uint256[] amounts)',
+];
+
+/**
+ * The same HBAR -> SAUCE swap, sent through HazardSpendGuard (Hedera): the guard checks the owner's limits and the signed
+ * market odds on-chain, then forwards exactly the HBAR to SaucerSwap with the SAUCE going straight to this wallet.
+ * A swap the odds don't allow reverts in the guard (ODDS_CAP_EXCEEDED, ODDS_ABOVE_LIMIT, MarketNotInsured, ...).
+ */
+export async function executeGuardedSaucerSwap(
+  hexPrivateKey: string,
+  guardAddress: string,
+  reading: { agentId: string; spreadBps: number; status: number; issuedAt: number; sig: string },
+  hbarAmountStr: string,
+  minSauceOutAtomic: bigint,
+): Promise<SaucerSwapExecutionReceipt & { guard: string }> {
+  const net = loadInterfaces().networks.hederaTestnet;
+  const wallet = new ethers.Wallet(hexPrivateKey, getHederaProvider());
+  const guard = new ethers.Contract(guardAddress, SPEND_GUARD_ABI, wallet);
+  const sauce = new ethers.Contract(net.sauceEvmAddress, ERC20_TRANSFER_ABI, wallet);
+  const balBefore: bigint = await sauce.balanceOf(wallet.address).catch(() => 0n);
+  const tx = await guard.swap(reading.agentId, reading.spreadBps, reading.status, reading.issuedAt, reading.sig,
+    minSauceOutAtomic, Math.floor(Date.now() / 1000) + 600,
+    { value: ethers.parseEther(hbarAmountStr), gasLimit: 1_500_000n }); // explicit gas: a refusal still lands on HashScan
+  const receipt = await tx.wait();
+  if (!receipt || receipt.status !== 1) throw new Error(`HazardSpendGuard swap reverted: ${tx.hash}`);
+  const actualOut = (await sauce.balanceOf(wallet.address)) - balBefore;
+  const actualSauceNum = Number(actualOut > 0n ? actualOut : 0n) / 1e6;
+  return {
+    txHash: receipt.hash,
+    hashscanUrl: `${net.hashscanBaseUrl}/transaction/${receipt.hash}`,
+    blockNumber: receipt.blockNumber,
+    hbarIn: hbarAmountStr,
+    minSauceOutAtomic: minSauceOutAtomic.toString(),
+    actualSauceOutAtomic: (actualOut > 0n ? actualOut : 0n).toString(),
+    actualSauceOut: Number(actualSauceNum.toFixed(6)),
+    effectiveSaucePerHbar: Number(hbarAmountStr) > 0 ? actualSauceNum / Number(hbarAmountStr) : 0,
+    guard: guardAddress,
+  };
+}
+
 /**
  * Executes the explicitly labeled Act 4 pool-moving swap from Wallet 4 (MARKET_MOVER)
  * on the quiet testnet WHBAR/SAUCE pool (~50 HBAR -> ~13 bps shift inside 50 bps slippage tolerance).

@@ -75,7 +75,8 @@
       "priceOracle": 211,
       "buyer": 212,
       "hunter": 213
-    }
+    },
+    "hazardSpendGuard": "0x963E38dfb5a9732F923865feF6C6273dDB4f1A65"
   },
   "services": {
     "publicBaseUrl": "https://hazard-cds.fly.dev",

@@ -1,0 +1,65 @@
+{
+  "chainId": 296,
+  "guard": "0x963E38dfb5a9732F923865feF6C6273dDB4f1A65",
+  "owner": "0xe79418DFA5e37646339f1e77480391c2500F55d5",
+  "agent": "0x1b46489e6d6418F902ba985aEAfE25f061043919",
+  "oddsSigner": "0xBD4C008444770495196127F9e6564B0Cd8785921",
+  "supplier": "oracle-v3.hazard.eth",
+  "supplierNode": "0x9e23d4b701bf4889f2098862a7296ef4faa06867c81cd06a3148082bae5613ff",
+  "limits": {
+    "maxPerTrade": 100000000,
+    "dailyCap": 2000000000,
+    "fullSizeBelowBps": 250,
+    "maxOddsBps": 950
+  },
+  "evidence": {
+    "capturedAt": "2026-12-06T05:44:37.500Z",
+    "items": [
+      {
+        "label": "allowed: 0.25 HBAR at the live odds",
+        "txHash": "0xa618f841fd8f6fb28e9d83aab765efa04e820e003ab5bf57bbe412cf82f048b3",
+        "status": 1,
+        "hashscan": "https://hashscan.io/testnet/transaction/0xa618f841fd8f6fb28e9d83aab765efa04e820e003ab5bf57bbe412cf82f048b3",
+        "hbar": "0.25",
+        "spreadBps": 180,
+        "sauceOut": 13.75532
+      },
+      {
+        "label": "refused: 1.5 HBAR, over the odds-scaled cap",
+        "txHash": "0xe8cba72f86c520881b07e5761f1c56b04c4aa7dff528ee05ff2fe6ce51ae3e6a",
+        "status": 0,
+        "reason": "ODDS_CAP_EXCEEDED(150000000, 100000000)",
+        "hashscan": "https://hashscan.io/testnet/transaction/0xe8cba72f86c520881b07e5761f1c56b04c4aa7dff528ee05ff2fe6ce51ae3e6a",
+        "hbar": "1.5",
+        "spreadBps": 180,
+        "readingStatus": 1
+      },
+      {
+        "label": "refused: a valid reading from a key that is not the agent",
+        "txHash": "0xd9aa9ad5f2511aa6b6a0178d2d593b343ef28d581acecdbe5ab2a232e4ca9c62",
+        "status": 0,
+        "reason": "NotAgent()",
+        "hashscan": "https://hashscan.io/testnet/transaction/0xd9aa9ad5f2511aa6b6a0178d2d593b343ef28d581acecdbe5ab2a232e4ca9c62",
+        "hbar": "0.1",
+        "spreadBps": 180,
+        "readingStatus": 1
+      },
+      {
+        "label": "refused: the pinned supplier is breached (oracle-v2)",
+        "txHash": "0x06245554d2b7d7e1a7376cbcf6845e65c553ad1344452f8b20bfaf1ae9a4f212",
+        "status": 0,
+        "reason": "MarketNotInsured(3)",
+        "hashscan": "https://hashscan.io/testnet/transaction/0x06245554d2b7d7e1a7376cbcf6845e65c553ad1344452f8b20bfaf1ae9a4f212",
+        "hbar": "0.1",
+        "spreadBps": 10000,
+        "readingStatus": 3,
+        "ownerPinTx": "0x766afd7af7acf5175f96828b41061d6711499154989c63f1f042fd6b466a949f"
+      },
+      {
+        "label": "owner restores the pin to oracle-v3",
+        "txHash": "0x4b563bb73ad8f4be17acba81f135ec866772d2a445f4760f1a6f8988417ce9c1",
+        "hashscan": "https://hashscan.io/testnet/transaction/0x4b563bb73ad8f4be17acba81f135ec866772d2a445f4760f1a6f8988417ce9c1"
+      }
+    ]
+  }
+}
