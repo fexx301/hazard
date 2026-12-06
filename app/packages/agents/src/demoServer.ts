@@ -69,6 +69,7 @@ export interface ActivityEvent {
   explorerUrl?: string;
   hcsSequence?: number;
   spreadBps?: number;
+  spreadAfterBps?: number; // odds after the desk's own cover purchase moved them
   sizeMultiplierBps?: number;
   proposedHbar?: string;
   executedHbar?: string;
@@ -165,9 +166,9 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
       at: '2026-12-03T17:41:26Z',
       desk: 'PROTOCOL',
       kind: 'EPOCH_SETTLED_CCIP',
-      title: 'Live Autonomous HIP-1215 → CCIP → Sepolia Uniswap v4 Settlement Verified',
+      title: 'A week settled on its own, from Hedera to Sepolia',
       detail:
-        'smoke.hazard bought 500 BREACH for 9.968442 hzUSD (180→238 bps); Hedera HIP-1215 fired autonomously and settled CLEAN on Sepolia HazardHook 0x13b7…8888 in 56s.',
+        'A test buyer bought $500 of cover for $9.97, moving the odds from 1.80% to 2.38%. Hedera’s scheduled call fired with no keeper, sent the verdict over Chainlink CCIP, and the Sepolia hook settled the week clean in 56 seconds.',
       evidenceMode: 'CAPTURED_REAL_TX',
       txHash: '0x570b2ace88177df8724d743d4455d678298246bb6dc5f6dfc4da162f4d1785eb',
       explorerUrl:
@@ -179,7 +180,10 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
   const ACTIVITY_FILE = path.join(process.env.HAZARD_DATA_DIR ?? path.join(__dirname, '../data'), 'activity.json');
   try {
     const saved = JSON.parse(fs.readFileSync(ACTIVITY_FILE, 'utf8'));
-    if (Array.isArray(saved) && saved.length) activity.splice(0, activity.length, ...saved);
+    if (Array.isArray(saved) && saved.length) {
+      const seed = activity[0];
+      activity.splice(0, activity.length, ...saved.map((ev: ActivityEvent) => (ev.id === seed.id ? { ...ev, title: seed.title, detail: seed.detail } : ev)));
+    }
   } catch {}
 
   function pushActivity(ev: Omit<ActivityEvent, 'id' | 'at'>) {
@@ -782,6 +786,11 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           });
         } else {
           const swap = out.swapResult;
+          // the agent decides on the odds before it buys; its own new cover then raises them, so record both
+          const boughtCover = out.fetchResult?.coverPolicy && !out.fetchResult.coverPolicy.cached;
+          const spreadAfterBps = boughtCover
+            ? (await readSepoliaMarketSnapshot(demo.ensName).catch(() => null))?.currentSpreadBps
+            : undefined;
           pushActivity({
             desk: 'BUYER',
             kind: out.fetchResult?.breachDetected ? 'BREACH_DETECTED' : 'SWAP_EXECUTED',
@@ -796,6 +805,7 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
             explorerUrl: swap?.swap?.hashscanUrl,
             hcsSequence: out.fetchResult?.hcsSequence,
             spreadBps: out.fetchResult?.sizing?.marginalSpreadBps,
+            spreadAfterBps: spreadAfterBps != null ? Number(spreadAfterBps) : undefined,
             sizeMultiplierBps: out.fetchResult?.sizing?.sizeMultiplierBps,
             proposedHbar: swap?.proposedHbar ?? out.decision.proposedHbar,
             executedHbar: swap?.executedHbar ?? '0.0',
@@ -835,7 +845,9 @@ export async function startHazardDemoServer(opts: { port?: number } = {}) {
           kind: 'CANARY_SHORT',
           // say what happened on chain: a held or failed bet must not read as a bet
           title: out.shortResult?.newSpreadBps
-            ? `Hunter bet $${sharesUsdc} against the oracle: odds ${(curSpread / 100).toFixed(2)}% → ${(out.shortResult.newSpreadBps / 100).toFixed(2)}%`
+            ? (curSpread / 100).toFixed(2) === (out.shortResult.newSpreadBps / 100).toFixed(2)
+              ? `Hunter bet $${sharesUsdc} against the oracle: too small to move the odds (${(curSpread / 100).toFixed(2)}%)`
+              : `Hunter bet $${sharesUsdc} against the oracle: odds ${(curSpread / 100).toFixed(2)}% → ${(out.shortResult.newSpreadBps / 100).toFixed(2)}%`
             : `Hunter did not bet: no cover was bought, odds stay ${(curSpread / 100).toFixed(2)}%`,
           detail: out.decision.thesis,
           evidenceMode: walletsAvailable ? 'LIVE_RUN' : 'SIMULATED_DESK',

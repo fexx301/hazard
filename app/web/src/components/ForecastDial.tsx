@@ -61,12 +61,12 @@ export const ForecastDial: React.FC<ForecastDialProps> = ({ oddsPct, fullBelowPc
     { id: 'watch', from: f, to: st, delay: 120 },
     { id: 'warning', from: st, to: 1, delay: 240 },
   ] as const;
-  const live = breached || oddsPct >= stopAtPct ? 'warning' : oddsPct >= fullBelowPct ? 'watch' : 'clear';
+  const live = breached || oddsPct >= stopAtPct ? 'warning' : oddsPct > fullBelowPct ? 'watch' : 'clear';
 
   return (
     <figure className="w-full max-w-[540px]">
       <svg viewBox="0 0 464 244" className="w-full" role="img"
-        aria-label={`${readout} odds of failure this week. Full size below ${fullBelowPct}%, trading stops at ${stopAtPct}%.`}>
+        aria-label={`${readout} odds of failure this week. Full size up to ${fullBelowPct}%, trading stops at ${stopAtPct}%.`}>
         <defs>
           {bands.map((b) => {
             const [x1, y1] = point(b.from);
@@ -118,7 +118,7 @@ export const ForecastDial: React.FC<ForecastDialProps> = ({ oddsPct, fullBelowPc
         </text>
       </svg>
       <figcaption className="mt-2 flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm">
-        <span className="inline-flex items-center gap-2"><i className="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg, ${RAMP.clear[0]}, ${RAMP.clear[1]})` }} />Full size below {fullBelowPct}%</span>
+        <span className="inline-flex items-center gap-2"><i className="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg, ${RAMP.clear[0]}, ${RAMP.clear[1]})` }} />Full size up to {fullBelowPct}%</span>
         <span className="inline-flex items-center gap-2"><i className="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg, ${RAMP.watch[0]}, ${RAMP.watch[1]})` }} />Reduced</span>
         <span className="inline-flex items-center gap-2"><i className="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg, ${RAMP.warning[0]}, ${RAMP.warning[1]})` }} />Refused from {stopAtPct}%</span>
       </figcaption>

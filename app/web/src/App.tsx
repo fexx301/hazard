@@ -90,6 +90,11 @@ const VERDICT_STYLE: Record<Verdict, { text: string; chip: string; figure: strin
 
 const short = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '—');
 const pct = (bps: number, d = 2) => `${(bps / 100).toFixed(d)}%`;
+const stamp = (d: Date) => `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString()}`;
+const feedTime = (iso: string) => {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString() : stamp(d);
+};
 const usd = (v?: string | number) => {
   const n = typeof v === 'string' ? parseFloat(v) : v ?? 0;
   return `$${n.toLocaleString(undefined, { minimumFractionDigits: n < 100 ? 2 : 0, maximumFractionDigits: n < 100 ? 2 : 0 })}`;
@@ -446,12 +451,14 @@ function Forecast({
     : onWatch
       ? 'A failure has been proven and is being settled. No new trades until it clears.'
       : verdict === 'full'
-        ? `The odds are under ${pct(market.fullSizeBelowBps, 1)}, so the agent trades the full advised size.`
+        ? `The odds are at or below ${pct(market.fullSizeBelowBps, 1)}, so the agent trades the full advised size.`
         : verdict === 'reduced'
           ? `The odds are between ${pct(market.fullSizeBelowBps, 1)} and ${pct(market.maxSpreadBps, 1)}, so the agent trades less.`
           : `The odds are above the ${pct(market.maxSpreadBps, 1)} limit, so the agent refuses to trade.`;
 
   const [done, setDone] = useState<Record<string, number>>({});
+  // collapsed: only the step to run next (or the one running) is shown
+  const [showAll, setShowAll] = useState(false);
   const elapsed = useSecondsSince(busy && progress && !progress.done ? (progress as any).startedAt : undefined);
   const runStep = async (key: string, run: () => Promise<any>) => {
     const t0 = Date.now();
@@ -481,6 +488,10 @@ function Forecast({
     { key: 'heal', title: 'Buyer heals via ENS', detail: 'The breached name points to its successor; the buyer follows it and trades again',
       run: () => runAction('heal', '/api/action/heal') },
   ];
+
+  const lastDone = steps.reduce((acc, s, i) => (done[s.key] !== undefined ? i : acc), -1);
+  const runningIdx = steps.findIndex((s) => s.key === busy);
+  const nextIdx = runningIdx >= 0 ? runningIdx : Math.min(lastDone + 1, steps.length - 1);
 
   return (
     <div className="space-y-10">
@@ -571,8 +582,9 @@ function Forecast({
             Switch to a fresh market
           </button>
         </div>
-        <ol className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ol className={`mt-5 grid gap-3 ${showAll ? 'sm:grid-cols-2 xl:grid-cols-3' : ''}`}>
           {steps.map((s, i) => {
+            if (!showAll && i !== nextIdx) return null;
             const running = busy === s.key;
             const took = done[s.key];
             const startHere = i === 0 && Object.keys(done).length === 0 && !busy;
@@ -605,6 +617,18 @@ function Forecast({
             );
           })}
         </ol>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <ol aria-label="Story progress" className="flex gap-1.5">
+            {steps.map((s, i) => (
+              <li key={s.key} title={`${i + 1}. ${s.title}`}
+                className={`h-1.5 w-6 rounded-full ${done[s.key] !== undefined ? 'bg-clear' : i === nextIdx ? 'bg-ink' : 'bg-ink/15'}`} />
+            ))}
+          </ol>
+          <button onClick={() => setShowAll(!showAll)} aria-expanded={showAll}
+            className="text-[15px] text-stone underline decoration-mist hover:text-ink">
+            {showAll ? 'Show only the next step' : `Step ${nextIdx + 1} of ${steps.length} · show all steps`}
+          </button>
+        </div>
         {progress && progress.stages.length > 0 && (
           <div aria-live="polite" className="mt-5 border-l-4 border-ink bg-sheet px-4 py-3">
             <p className="font-semibold">
@@ -627,6 +651,9 @@ function Forecast({
             </ol>
           </div>
         )}
+        <div className="mt-6">
+          <RunReplay />
+        </div>
       </section>
 
       <aside className="space-y-5">
@@ -649,7 +676,6 @@ function Forecast({
             {busy === 'sellback' ? 'Reviewing…' : 'Hunter reviews its cover'}
           </button>
         </section>
-        <RunReplay />
       </aside>
       </div>
 
@@ -679,8 +705,8 @@ function Decision({
   breached: boolean;
 }) {
   const style = VERDICT_STYLE[verdict];
-  const size = useTween(tradeHbar, { from: 0, duration: 900 });
-  const cost = useTween(quote ? parseFloat(quote.costUsdc) : 0, { from: 0, duration: 900 });
+  const size = useTween(tradeHbar, { duration: 900 });
+  const cost = useTween(quote ? parseFloat(quote.costUsdc) : 0, { duration: 900 });
   const pulse = usePulseOnChange(verdict);
   const tone = verdict === 'full' ? 'clear' : verdict === 'reduced' ? 'watch' : 'warning';
   const opened = market.openingCostUsdc ? parseFloat(market.openingCostUsdc) : null;
@@ -748,13 +774,20 @@ function Tape({ events }: { events: ActivityEvent[] }) {
                   <span className="font-semibold text-ink">{DESK_LABEL[ev.desk] ?? ev.desk}</span>{' '}
                   {EVIDENCE_LABEL[ev.evidenceMode] ?? ev.evidenceMode}
                 </span>
-                <time dateTime={ev.at}>{new Date(ev.at).toLocaleTimeString()}</time>
+                <time dateTime={ev.at}>{feedTime(ev.at)}</time>
               </div>
               <p className="mt-1 font-semibold leading-snug">{ev.title}</p>
               <p className="mt-1 max-w-[80ch] text-[15px] leading-relaxed text-stone [overflow-wrap:anywhere]">{ev.detail}</p>
               {(ev.spreadBps !== undefined || ev.executedHbar !== undefined || ev.hcsSequence !== undefined || ev.explorerUrl) && (
                 <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                  {ev.spreadBps !== undefined && <span>Odds {pct(ev.spreadBps)}</span>}
+                  {ev.spreadBps !== undefined && (
+                    <span>
+                      Odds {pct(ev.spreadBps)}
+                      {ev.spreadAfterBps !== undefined && ev.spreadAfterBps !== ev.spreadBps && (
+                        <> → {pct(ev.spreadAfterBps)} after its own cover</>
+                      )}
+                    </span>
+                  )}
                   {ev.executedHbar !== undefined && <span>Traded {ev.executedHbar} of {ev.proposedHbar ?? '1.0'} HBAR</span>}
                   {ev.hcsSequence !== undefined && <span>Audit log entry {ev.hcsSequence}</span>}
                   {ev.fillMissBps !== undefined && ev.fillMissBps > 0 && (
@@ -892,6 +925,7 @@ function Failures({ state, busy, runAction }: { state: HazardTerminalState; busy
     { n: s.priceDriftHigher, label: 'charge more than they advertise', tone: 'text-warning' },
     { n: s.deadOrError, label: 'were down or erroring', tone: 'text-watch-ink' },
     { n: s.match, label: 'behaved as listed', tone: 'text-clear' },
+    { n: s.priceDriftLower + s.non402Other, label: `charged less (${s.priceDriftLower}) or had no paywall (${s.non402Other})`, tone: 'text-stone' },
   ];
   return (
     <div className="space-y-8">
@@ -905,7 +939,7 @@ function Failures({ state, busy, runAction }: { state: HazardTerminalState; busy
           <p className="mt-3 max-w-[70ch] text-[17px] leading-relaxed text-stone">
             {offline
               ? 'Every probe failed to resolve, so these numbers say nothing about the APIs. Run a new scan.'
-              : `Unpaid probes of the Kite catalog's x402 endpoints on Base, used as an outside estimate for Hedera. Scanned ${new Date(t.sweptAt).toLocaleString()}, taking ${(t.durationMs / 1000).toFixed(0)} seconds. No payments or proofs are spent.`}
+              : `Unpaid probes of the Kite catalog's x402 endpoints on Base, used as an outside estimate for Hedera. Scanned ${stamp(new Date(t.sweptAt))}, taking ${(t.durationMs / 1000).toFixed(0)} seconds. No payments or proofs are spent.`}
           </p>
         </div>
         <button
@@ -919,13 +953,13 @@ function Failures({ state, busy, runAction }: { state: HazardTerminalState; busy
       </section>
 
       {!offline && (
-        <dl className="grid gap-6 border-y border-line py-6 sm:grid-cols-3">
+        <dl className="grid gap-6 border-y border-line py-6 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((st, i) => (
             <div key={st.label} className="rise-in" style={{ animationDelay: `${i * 90}ms` }}>
               <dt className="sr-only">{st.label}</dt>
               <dd>
                 <span className={`font-display text-[64px] font-bold leading-none ${st.tone}`}><CountUp value={st.n} /></span>
-                <span className="ml-2 text-[17px]">{st.label}</span>
+                <span className="mt-1 block text-[17px]">{st.label}</span>
               </dd>
             </div>
           ))}
@@ -955,8 +989,8 @@ function Failures({ state, busy, runAction }: { state: HazardTerminalState; busy
                     {ROW_LABEL[row.classification] ?? row.classification}
                   </td>
                   <td className="py-2.5 pr-4 text-right">${row.listedUsd.toFixed(4)}</td>
-                  <td className="py-2.5 pr-4 text-right">{row.liveAmountUsd !== null ? `$${row.liveAmountUsd.toFixed(4)}` : row.liveHttp ? `HTTP ${row.liveHttp}` : 'No answer'}</td>
-                  <td className="py-2.5 text-right text-stone">{(row.latencyMs / 1000).toFixed(1)} s</td>
+                  <td className="py-2.5 pr-4 text-right">{row.liveAmountUsd !== null ? `$${row.liveAmountUsd.toFixed(4)}` : row.classification === 'NON_402_OTHER' && row.liveHttp === 200 ? 'Nothing (served free)' : row.liveHttp ? `HTTP ${row.liveHttp}` : 'No answer'}</td>
+                  <td className="py-2.5 text-right text-stone">{row.latencyMs < 50 ? '<0.1' : (row.latencyMs / 1000).toFixed(1)} s</td>
                 </tr>
               ))}
             </tbody>
@@ -1005,7 +1039,7 @@ function RiskBoard({ board }: { board: NonNullable<NonNullable<HazardTerminalSta
           <thead className="border-b border-ink/30 text-sm text-stone">
             <tr>
               <th className="py-2 pr-4 font-normal">Endpoint</th>
-              <th className="py-2 pr-4 text-right font-normal">Failures seen</th>
+              <th className="py-2 pr-4 text-right font-normal">Failed checks</th>
               <th className="py-2 pr-4 text-right font-normal">Odds this week</th>
               <th className="py-2 pr-4 text-right font-normal">$500 of cover costs</th>
               <th className="py-2 font-normal">Agent would</th>
@@ -1081,7 +1115,10 @@ function Pricing({ state }: { state: HazardTerminalState }) {
             <div className="flex items-center overflow-hidden whitespace-nowrap bg-clear px-4 font-semibold text-sheet transition-[width] delay-300 duration-1000 ease-out" style={{ width: grown ? `${(senior / total) * 100}%` : '0%' }}>
               Underwriters {usd(senior)}
             </div>
-            <div className="absolute inset-y-0 w-[3px] bg-ink" style={{ left: `${Math.min(100, (sold / total) * 100)}%` }} />
+          </div>
+          <div className="relative h-0">
+            {/* overlaps only the bar's bottom edge, below the centred labels */}
+            <div className="absolute -top-2 z-10 h-4 w-[3px] bg-ink" style={{ left: `${Math.min(100, (sold / total) * 100)}%` }} />
           </div>
           <p className="mt-2 text-sm text-stone" style={{ marginLeft: `max(0px, calc(${Math.min(92, (sold / total) * 100)}% - 4rem))` }}>
             Cover sold: {usd(sold)}
@@ -1155,7 +1192,11 @@ function Lineage() {
           ERC-8004 reputation of the price-oracle service (#{fleet.reputation.agentId}) on Hedera:{' '}
           {fleet.reputation.ratings.length === 0
             ? 'no ratings yet'
-            : fleet.reputation.ratings.map((r) => `${r.value}/100 (${[r.tag1, r.tag2].filter(Boolean).join(', ')}) from ${r.rater.slice(0, 6)}…`).join('; ')}
+            : Object.entries(
+                fleet.reputation.ratings
+                  .map((r) => `${r.value}/100 (${[r.tag1, r.tag2].filter(Boolean).join(', ')}) from ${r.rater.slice(0, 6)}…`)
+                  .reduce<Record<string, number>>((acc, line) => ({ ...acc, [line]: (acc[line] ?? 0) + 1 }), {}),
+              ).map(([line, n]) => (n > 1 ? `${line} ×${n}` : line)).join('; ')}
         </p>
       )}
     </section>
@@ -1168,7 +1209,7 @@ function Identity({ state }: { state: HazardTerminalState }) {
   const fromMarket = (k: string) => ['agent.risk.spread_bps', 'agent.risk.coverage_usdc', 'agent.risk.status'].includes(k);
   const fromGateway = (k: string) => ['agent.risk.empirical_fail_bps', 'agent.risk.last_hcs_seq'].includes(k);
   const LABEL: Record<string, string> = {
-    'agent.risk.spread_bps': 'Odds of failure (basis points)',
+    'agent.risk.spread_bps': 'Odds of failure',
     'agent.risk.coverage_usdc': 'Cover still available (hzUSD)',
     'agent.risk.status': 'Market status',
     'agent.risk.empirical_fail_bps': 'Failure rate seen across real APIs',
@@ -1182,6 +1223,12 @@ function Identity({ state }: { state: HazardTerminalState }) {
     'agent-endpoint[mcp]': 'MCP tool (operator-editable)',
     'payment-preference': 'Accepted payment (ENSIP-31)',
   };
+  const valueFor = (k: string, v: string) =>
+    k.endsWith('_bps') && v.trim() !== '' && Number.isFinite(Number(v))
+      ? `${(Number(v) / 100).toFixed(2)}% (${v} basis points)`
+      : k.startsWith('agent-registration[') && v === '1'
+        ? 'Registered (ENSIP-25 record set to 1)'
+        : v;
   const labelFor = (k: string) => LABEL[k] ?? (k.startsWith('agent-registration[') ? 'ERC-8004 identity on Hedera (ENSIP-25)' : k);
   return (
     <div className="grid gap-12 lg:grid-cols-2">
@@ -1199,7 +1246,7 @@ function Identity({ state }: { state: HazardTerminalState }) {
                 <span className="block truncate font-mono text-[12px] text-stone" title={k}>{k}</span>
               </dt>
               <dd className="text-[15px] [overflow-wrap:anywhere]">
-                {String(v) || <span className="text-stone">not set</span>}
+                {String(v) === '' ? <span className="text-stone">not set</span> : valueFor(k, String(v))}
                 {fromMarket(k) && <span className="ml-2 inline-flex items-center gap-1.5 text-sm text-clear"><span className="live-dot inline-block h-2 w-2 rounded-full bg-clear" aria-hidden="true" />read live from the market</span>}
                 {fromGateway(k) && <span className="ml-2 text-sm text-stone">signed by the gateway (CCIP-Read)</span>}
               </dd>
@@ -1224,7 +1271,7 @@ function Identity({ state }: { state: HazardTerminalState }) {
             <li key={msg.sequenceNumber} className="border-b border-line py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-stone">
                 <span><span className="font-semibold text-ink">Entry {msg.sequenceNumber}</span> {String(msg.payload?.kind ?? '').toLowerCase().replace(/_/g, ' ')}</span>
-                <time>{new Date(msg.consensusTimestampSec * 1000).toLocaleString()}</time>
+                <time>{stamp(new Date(msg.consensusTimestampSec * 1000))}</time>
               </div>
               {msg.payload?.thesis && <p className="mt-1 text-[15px] leading-relaxed">{msg.payload.thesis}</p>}
               <p className="mt-1 flex flex-wrap gap-x-5 text-sm text-stone">

@@ -27,13 +27,14 @@ export const CurveChart: React.FC<CurveChartProps> = ({
   const yMax = 3000; // 30% keeps the demo range (1.8% -> 3.75% -> 21%) readable
 
   const xOf = (q: number) => pad.left + (Math.min(qCapUsdc, Math.max(0, q)) / Math.max(1, qCapUsdc)) * plotW;
-  const yOf = (bps: number) => pad.top + plotH - (Math.min(yMax, Math.max(0, bps)) / yMax) * plotH;
+  const yRaw = (bps: number) => pad.top + plotH - Math.sqrt(Math.max(0, bps) / yMax) * plotH;
+  const yOf = (bps: number) => yRaw(Math.min(yMax, bps));
 
   const band = (fromBps: number, toBps: number, fill: string) => (
     <rect x={pad.left} width={plotW} y={yOf(toBps)} height={yOf(fromBps) - yOf(toBps)} fill={fill} />
   );
 
-  const yTicks = [0, 500, 1000, 2000, 3000];
+  const yTicks = [...new Set([0, fullSizeBelowBps, maxSpreadBps, 1000, 2000, 3000])].sort((a, b) => a - b);
   const xTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * qCapUsdc);
   const curX = xOf(currentOIUsdc);
   const curY = yOf(currentSpreadBps);
@@ -66,12 +67,12 @@ export const CurveChart: React.FC<CurveChartProps> = ({
         <rect x={pad.left} y={pad.top} width={plotW} height={plotH} />
       </clipPath>
       {/* unclamped line, clipped: past 30% it leaves the top of the chart instead of looking flat */}
-      <path d={series.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.openInterestUsdc).toFixed(1)} ${(pad.top + plotH - (p.marginalSpreadBps / yMax) * plotH).toFixed(1)}`).join(' ')}
+      <path d={series.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.openInterestUsdc).toFixed(1)} ${yRaw(p.marginalSpreadBps).toFixed(1)}`).join(' ')}
         fill="none" stroke="var(--color-ink)" strokeWidth="2.5" clipPath="url(#plot-area)" pathLength={1} className="arc-draw" style={{ animationDuration: '1400ms' }} />
 
       <line x1={curX} x2={curX} y1={curY} y2={pad.top + plotH} stroke="var(--color-ink)" strokeDasharray="3 4" />
       <circle cx={curX} cy={curY} r="7" fill="var(--color-sheet)" stroke="var(--color-ink)" strokeWidth="3" />
-      <text x={Math.min(curX + 12, width - 150)} y={Math.max(curY - 12, pad.top + 12)} fontSize="13" fontWeight="600" className="fill-ink">
+      <text x={Math.min(curX + 12, width - 150)} y={Math.min(curY + 22, pad.top + plotH - 6)} fontSize="13" fontWeight="600" className="fill-ink">
         Now: {(currentSpreadBps / 100).toFixed(2)}%
       </text>
     </svg>

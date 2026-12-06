@@ -18,6 +18,7 @@ export interface ActivityEvent {
   explorerUrl?: string;
   hcsSequence?: number;
   spreadBps?: number;
+  spreadAfterBps?: number; // odds after the desk's own cover purchase moved them
   sizeMultiplierBps?: number;
   proposedHbar?: string;
   executedHbar?: string;
