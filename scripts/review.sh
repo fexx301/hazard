@@ -95,7 +95,7 @@ gpin=$(cast call $VER3 "providerHashOf(bytes32)(bytes32)" $GN --rpc-url "$HEDERA
 gwant=$(cast keccak "$(cast from-utf8 0x3eeb9753c7872a6fed67529e1c39dbb0653059c7c3de2f5adc680fed2f7ca993)")
 gschema=$(cast call $VER3 "slas(bytes32)(bytes32,bytes32,bytes32,bytes32,uint256,uint64,bool)" $GN --rpc-url "$HEDERA" | sed -n 2p)
 [ "$gpin" = "$gwant" ] && [ "$gschema" = "$(cast keccak gas_price)" ] \
-  && pass "real paid x402 API: base-gas.hazard.eth insures Vibe Springs (Base mainnet) against its own terms (type gas_price, extraction pinned); its paid-response proof is checked in forge test" || bad "base-gas: pin=$gpin schema=$gschema"
+  && pass "real paid x402 API: base-gas.hazard.eth insures Vibe Springs (Base mainnet) against the response type its listing advertises (gas_price, extraction pinned); its paid-response proof is checked in forge test" || bad "base-gas: pin=$gpin schema=$gschema"
 
 step "4/5 the same breach on Hedera: recorded, then sent over CCIP"
 e=$(cast call $CONTROLLER "$EPOCH" "$NODE" 1 --rpc-url "$HEDERA")
