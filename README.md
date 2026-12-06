@@ -8,7 +8,7 @@
 
 **[Watch the demo video (3:10)](https://youtu.be/s6bhNewcnJ0)** · **[Live demo](https://hazard-cds.fly.dev)** · **[For judges: re-check everything in one command](#for-judges)** · **[Prize fit, with line links](#prize-fit)**
 
-The video shows the 4 December run (v1) and the 5 December sell-back and self-healing run (v2). Since then, v3 has added a hold and an underwriter share on sell-back, insurance for two suppliers we don't run (a real paid x402 API, `base-gas.hazard.eth`, and Hedera's HBAR/USD rate, `hbar-rate.hazard.eth`), a hosted MCP endpoint and npm packages. `./scripts/review.sh` checks all of it.
+The video shows the 4 December run (v1) and the 5 December sell-back and self-healing run (v2). Since then, v3 has added a hold and an underwriter share on sell-back, insurance for two suppliers we don't run (a real paid x402 API, `base-gas.hazard.eth`, and Hedera's HBAR/USD rate, `hbar-rate.hazard.eth`), a hosted MCP endpoint and [npm packages](https://www.npmjs.com/package/@fexx301/hazard-mcp). `./scripts/review.sh` checks all of it.
 
 Under the hood it is a credit default swap, priced on a Uniswap v4 hook. Before an agent acts on data it bought, it reads the market's odds that the supplier fails this week and sizes its trade from those odds. When a failure is proven cryptographically, everyone who bought cover beforehand is paid, from the operator's own bond first.
 
@@ -131,6 +131,7 @@ git clone --recurse-submodules https://github.com/fexx301/hazard && cd hazard
 | Every decision is on an audit log | [HCS topic 0.0.11716623](https://hashscan.io/testnet/topic/0.0.11716623) | one message per decision, refusal and proof |
 | The agents have on-chain identities | ERC-8004 on Hedera: [#211 price-oracle](https://hashscan.io/testnet/transaction/0xfbf9164e3359d7a34ad7ea3a9e59c9cb2ea3598195ab571b2978faf05bc6fd8c), [#212 buyer](https://hashscan.io/testnet/transaction/0x75b387d978970bb0868cb69f8b5fa17d88a2d2593e9b970c93f7043c42f30539), [#213 hunter](https://hashscan.io/testnet/transaction/0x0f6361042b4038556a9282bd5277ff701427c1206cc38769934c44d5b7d25ba9) | each linked from its ENS name (ENSIP-25) |
 | Cover can be sold back, and the odds fall on the trade (v2) | [sell-back on Etherscan](https://sepolia.etherscan.io/tx/0x1ef58a5801b1759e920d7b7d3f2d06b49b04b5e9da98b14da6bbdc29b2f890be); `forge test --match-contract SellBackTest` | event `CoverSoldBack`: 600 BREACH sold for 18.05 hzUSD, odds 4.12% → 2.17%; 12 passed |
+| Any agent can install Hazard from npm and read a live market | `npx -y @fexx301/hazard-mcp`, then call `hazard_get_risk_quote` with `base-gas.hazard.eth` | `"status": "INSURED"`, `"currentSpreadBps": 180` |
 | A real paid x402 API Hazard doesn't run is insured, with a zkTLS proof of a paid response | `forge test --match-contract PaidApiProof` | 4 passed: the proof passes every check and the supplier kept its promise; against a different promise it would be a breach; a staleness claim on it is refused; any other extraction is refused |
 | A supplier Hazard doesn't run is insured, with a real zkTLS proof of its live response | `forge test --match-contract HbarRateProof` | 3 passed: the proof passes every check and is within its 3,900 s SLA; the same proof under a 60 s SLA would be a breach; any other extraction is refused |
 | A breached supplier is retired in ENS and points to its successor | `cast call 0xdd82401e40bfd78b69e217fd50a65afebf565455 "text(bytes32,string)(string)" $(cast namehash price-oracle.hazard.eth) agent.successor --rpc-url $RPC`; the same with `hazard.eth` and `fleet.active` | `"price-feed.hazard.eth"`; `"buyer.hazard.eth,hunter.hazard.eth,oracle-v3.hazard.eth,hbar-rate.hazard.eth"` (live suppliers only; it changes when one is retired) |
@@ -242,7 +243,15 @@ curl -s https://hazard-cds.fly.dev/mcp -H 'content-type: application/json' -H 'a
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hazard_get_risk_quote","arguments":{"ensName":"oracle-v3.hazard.eth"}}}'
 ```
 
-The paid tool is not exposed there; to run `hazard_paid_fetch` with your own testnet account, run the server locally:
+**From npm, one line:** [`@fexx301/hazard-mcp`](https://www.npmjs.com/package/@fexx301/hazard-mcp) and [`@fexx301/hazard-sdk`](https://www.npmjs.com/package/@fexx301/hazard-sdk) are published (built by [`app/scripts/build-npm.mjs`](app/scripts/build-npm.mjs)). Add this to your MCP client's config. Without keys it serves the free quote tool; set `HAZARD_BUYER_ACCOUNT_ID` and `HAZARD_BUYER_PRIVATE_KEY` (a Hedera testnet account) to enable `hazard_paid_fetch` too:
+
+```json
+{ "mcpServers": { "hazard": { "command": "npx", "args": ["-y", "@fexx301/hazard-mcp"] } } }
+```
+
+`npm install @fexx301/hazard-sdk` gives your own agent `createHazardClient()` and `hazard.fetch()`.
+
+The paid tool is not exposed on the hosted endpoint; to run it from source instead, run the server locally:
 
 ```bash
 git clone https://github.com/fexx301/hazard && cd hazard/app && npm install
