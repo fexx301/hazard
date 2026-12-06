@@ -28,7 +28,7 @@ for tool in forge cast npm curl python3; do
   command -v $tool >/dev/null || { echo "missing $tool: install it first (see README, For judges)"; exit 2; }
 done
 
-step "1/5 contract tests (expect 67 passed, 0 failed)"
+step "1/5 contract tests (expect 77 passed, 0 failed)"
 out=$(cd contracts && forge test 2>&1); rc=$?
 echo "$out" | grep -E "^Ran [0-9]+ test suites" | sed 's/^/  /'
 [ $rc -eq 0 ] && echo "$out" | grep -qE "[0-9]+ tests passed, 0 failed" && pass "forge test" || bad "forge test (run it in contracts/ to see why)"
@@ -96,6 +96,17 @@ gwant=$(cast keccak "$(cast from-utf8 0x3eeb9753c7872a6fed67529e1c39dbb0653059c7
 gschema=$(cast call $VER3 "slas(bytes32)(bytes32,bytes32,bytes32,bytes32,uint256,uint64,bool)" $GN --rpc-url "$HEDERA" | sed -n 2p)
 [ "$gpin" = "$gwant" ] && [ "$gschema" = "$(cast keccak gas_price)" ] \
   && pass "real paid x402 API: base-gas.hazard.eth insures Vibe Springs (Base mainnet) against the response type its listing advertises (gas_price, extraction pinned); its paid-response proof is checked in forge test" || bad "base-gas: pin=$gpin schema=$gschema"
+
+# on-chain guardrail: the buyer's swaps go through HazardSpendGuard, which enforces the owner's limits and the signed odds
+GUARD=0x963E38dfb5a9732F923865feF6C6273dDB4f1A65
+gsup=$(cast call $GUARD "supplier()(bytes32)" --rpc-url "$HEDERA")
+gfull=$(cast call $GUARD "allowedAt(uint16)(uint256)" 180 --rpc-url "$HEDERA" | cut -d" " -f1)
+gmid=$(cast call $GUARD "allowedAt(uint16)(uint256)" 646 --rpc-url "$HEDERA" | cut -d" " -f1)
+gtop=$(cast call $GUARD "allowedAt(uint16)(uint256)" 950 --rpc-url "$HEDERA" | cut -d" " -f1)
+gok=$(cast receipt 0xa618f841fd8f6fb28e9d83aab765efa04e820e003ab5bf57bbe412cf82f048b3 status --rpc-url "$HEDERA" 2>/dev/null | cut -d" " -f1)
+gno=$(cast receipt 0xe8cba72f86c520881b07e5761f1c56b04c4aa7dff528ee05ff2fe6ce51ae3e6a status --rpc-url "$HEDERA" 2>/dev/null | cut -d" " -f1)
+[ "$gsup" = "$(cast namehash oracle-v3.hazard.eth)" ] && [ "$gfull" = 100000000 ] && [ "$gmid" = 43420000 ] && [ "$gtop" = 0 ] && [ "$gok" = 1 ] && [ "$gno" = 0 ] \
+  && pass "on-chain guardrail: HazardSpendGuard allows 1 HBAR at 1.80% odds, 0.4342 at 6.46%, nothing at 9.5%; an allowed swap succeeded and a 1.5 HBAR swap was refused on Hedera" || bad "guard: supplier=$gsup full=$gfull mid=$gmid top=$gtop ok=$gok no=$gno"
 
 step "4/5 the same breach on Hedera: recorded, then sent over CCIP"
 e=$(cast call $CONTROLLER "$EPOCH" "$NODE" 1 --rpc-url "$HEDERA")
