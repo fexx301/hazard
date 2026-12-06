@@ -155,7 +155,8 @@ export function createHazardMcpServer(opts: { readOnly?: boolean } = {}) {
 }
 
 export async function startHazardMcpStdio() {
-  const server = createHazardMcpServer();
+  // without a Hedera buyer key, serve only the free quote tool (no paid calls, nothing to sign)
+  const server = createHazardMcpServer({ readOnly: !process.env.HAZARD_BUYER_PRIVATE_KEY });
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }

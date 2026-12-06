@@ -28,7 +28,7 @@ for tool in forge cast npm curl python3; do
   command -v $tool >/dev/null || { echo "missing $tool: install it first (see README, For judges)"; exit 2; }
 done
 
-step "1/5 contract tests (expect 63 passed, 0 failed)"
+step "1/5 contract tests (expect 67 passed, 0 failed)"
 out=$(cd contracts && forge test 2>&1); rc=$?
 echo "$out" | grep -E "^Ran [0-9]+ test suites" | sed 's/^/  /'
 [ $rc -eq 0 ] && echo "$out" | grep -qE "[0-9]+ tests passed, 0 failed" && pass "forge test" || bad "forge test (run it in contracts/ to see why)"
@@ -62,8 +62,8 @@ got=$(cast call $ENS_RESOLVER 'setText(bytes32,string,string)' "$(cast namehash 
 succ=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash price-oracle.hazard.eth)" agent.successor --rpc-url "$SEPOLIA")
 succ2=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash price-feed.hazard.eth)" agent.successor --rpc-url "$SEPOLIA")
 fleet=$(cast call $ENS_RESOLVER "text(bytes32,string)(string)" "$(cast namehash hazard.eth)" fleet.active --rpc-url "$SEPOLIA")
-[ "$succ" = '"price-feed.hazard.eth"' ] && [ "$succ2" = '"oracle.hazard.eth"' ] && [ "$fleet" = '"buyer.hazard.eth,hunter.hazard.eth,oracle-v3.hazard.eth,hbar-rate.hazard.eth"' ] \
-  && pass "ENS fleet: breached price-oracle -> price-feed -> oracle; fleet.active lists only live suppliers (oracle-v3, hbar-rate)" || bad "ENS fleet: succ=$succ succ2=$succ2 fleet=$fleet"
+[ "$succ" = '"price-feed.hazard.eth"' ] && [ "$succ2" = '"oracle.hazard.eth"' ] && [ "$fleet" = '"buyer.hazard.eth,hunter.hazard.eth,oracle-v3.hazard.eth,hbar-rate.hazard.eth,base-gas.hazard.eth"' ] \
+  && pass "ENS fleet: breached price-oracle -> price-feed -> oracle; fleet.active lists only live suppliers (oracle-v3, hbar-rate, base-gas)" || bad "ENS fleet: succ=$succ succ2=$succ2 fleet=$fleet"
 
 # v2 hook (sell-back): deployed with the new code, and a real sell-back on oracle-v2b emitted CoverSoldBack
 HOOK2=0x6C529693A8A22043E839a3c5a4eC3a23E4D00888
@@ -89,6 +89,13 @@ pin=$(cast call $VER3 "providerHashOf(bytes32)(bytes32)" $RN --rpc-url "$HEDERA"
 want=$(cast keccak "$(cast from-utf8 0xf74cf018ff537befc385947fe1f2446e72c76b39e1629866c435f4af5d8eba1e)")
 [ "$stale" = 3900 ] && [ "$pin" = "$want" ] \
   && pass "third-party supplier: hbar-rate.hazard.eth insures Hedera's HBAR/USD rate (3,900 s SLA, extraction pinned); its real zkTLS proof is checked in forge test" || bad "hbar-rate: staleness=$stale pin=$pin"
+
+GN=$(cast namehash base-gas.hazard.eth)
+gpin=$(cast call $VER3 "providerHashOf(bytes32)(bytes32)" $GN --rpc-url "$HEDERA")
+gwant=$(cast keccak "$(cast from-utf8 0x3eeb9753c7872a6fed67529e1c39dbb0653059c7c3de2f5adc680fed2f7ca993)")
+gschema=$(cast call $VER3 "slas(bytes32)(bytes32,bytes32,bytes32,bytes32,uint256,uint64,bool)" $GN --rpc-url "$HEDERA" | sed -n 2p)
+[ "$gpin" = "$gwant" ] && [ "$gschema" = "$(cast keccak gas_price)" ] \
+  && pass "real paid x402 API: base-gas.hazard.eth insures Vibe Springs (Base mainnet) against its own terms (type gas_price, extraction pinned); its paid-response proof is checked in forge test" || bad "base-gas: pin=$gpin schema=$gschema"
 
 step "4/5 the same breach on Hedera: recorded, then sent over CCIP"
 e=$(cast call $CONTROLLER "$EPOCH" "$NODE" 1 --rpc-url "$HEDERA")

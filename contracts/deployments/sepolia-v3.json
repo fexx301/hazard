@@ -23,6 +23,10 @@
     "rateMatches": [
       "\"timestamp\":\"(?<quoteTs>\\d+)"
     ],
-    "oracle-v3c": "0xc02b191dc5f38fb5810ae6a129cab6897c47b01c75473fc58ebb03d88fdf74d4"
+    "oracle-v3c": "0xc02b191dc5f38fb5810ae6a129cab6897c47b01c75473fc58ebb03d88fdf74d4",
+    "base-gas": "0x3eeb9753c7872a6fed67529e1c39dbb0653059c7c3de2f5adc680fed2f7ca993",
+    "baseGasMatches": [
+      "\"type\":\"(?<schema>[^\"]+)\""
+    ]
   }
 }

@@ -23,6 +23,7 @@ HZUSD = "0xB8B3fF0c118931BC821615838586ba43FC2a55fF"
 VERIFIER = __import__("os").environ.get("HAZARD_VERIFIER", "0x52D449bedFd5B0a1Ce68300c25d653033799070A")  # v3: HAZARD_VERIFIER
 CONTROLLER = __import__("os").environ.get("HAZARD_CONTROLLER", "0xeF64303D7D1c8c6709c8f11BaB5123A0e6E8EcFC")  # v1 default; v2: HAZARD_CONTROLLER
 ORACLE_URL = __import__("os").environ.get("HAZARD_SLA_URL", "https://hazard-cds.fly.dev/oracle/v1/quote?pair=HBAR-SAUCE")  # a third-party supplier: HAZARD_SLA_URL
+SCHEMA_ID = __import__("os").environ.get("HAZARD_SCHEMA_ID", "hazard.quote.v1")  # the response type the supplier promises
 MAX_STALENESS = int(__import__("os").environ.get("HAZARD_MAX_STALENESS", 60))  # the supplier's own promise; 60 s for our oracle
 EPOCH_HOURS = int(__import__('os').environ.get('EPOCH_HOURS', 8))  # 8 h covers a rehearsal; a market judges use needs days
 CONTROLLER_MIN_HBAR = 25
@@ -75,7 +76,7 @@ def prepare(label):
         desk_send("BUYER_LP", HOOK, "depositSeniorLiquidity(bytes32,uint256)", node, "2000000000")
 
     # Hedera: SLA pin + epoch with a self-scheduled close
-    sla = f"({E.cast('keccak', ORACLE_URL)},{E.cast('keccak', 'hazard.quote.v1')},{E.cast('keccak', '0.0.11654585')},0x{'00' * 31}01,10000,{MAX_STALENESS},true)"  # tokenHash with no preimage: TERM_DRIFT filing disabled (see disable_term_drift.py)
+    sla = f"({E.cast('keccak', ORACLE_URL)},{E.cast('keccak', SCHEMA_ID)},{E.cast('keccak', '0.0.11654585')},0x{'00' * 31}01,10000,{MAX_STALENESS},true)"  # tokenHash with no preimage: TERM_DRIFT filing disabled (see disable_term_drift.py)
     deployer_send(VERIFIER, "pinSla(bytes32,(bytes32,bytes32,bytes32,bytes32,uint256,uint64,bool))", node, sla, rpc=HEDERA)
     epoch = E.cast("call", CONTROLLER, "epochs(bytes32,uint32)(uint64,uint64,uint8,bool,bytes32,bytes32,bytes32,uint256,address,bytes32)", node, "1", "--rpc-url", HEDERA)
     if epoch.splitlines()[0].split()[0] == "0":

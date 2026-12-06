@@ -274,6 +274,21 @@
         "payment-preference",
         "agent.risk.hcs_topic"
       ]
+    },
+    "base-gas": {
+      "name": "base-gas.hazard.eth",
+      "node": "0xdd8544b2d3f8890ff2f731dcc27315fd194685bc13d809dd85bced3ee70df4a7",
+      "records": [
+        "agent.risk.pool_address",
+        "agent.risk.breach_count",
+        "agent.sla.hash",
+        "grant:agent-context",
+        "grant:agent-endpoint[x402]",
+        "grant:agent-endpoint[mcp]",
+        "grant:description",
+        "payment-preference",
+        "agent.risk.hcs_topic"
+      ]
     }
   },
   "universalResolverV2": "0x85edf8b6b7d4211e2b07aa687506b746357b92cf",
@@ -282,7 +297,8 @@
     "buyer.hazard.eth",
     "hunter.hazard.eth",
     "oracle-v3.hazard.eth",
-    "hbar-rate.hazard.eth"
+    "hbar-rate.hazard.eth",
+    "base-gas.hazard.eth"
   ],
   "prunerRoles": [
     "oracle-v2.hazard.eth|agent.successor",

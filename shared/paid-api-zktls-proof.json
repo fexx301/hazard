@@ -1,0 +1,30 @@
+{
+  "capturedAt": "2026-12-06T00:15:28.657Z",
+  "supplier": "Vibe Springs Base gas oracle: a paid x402 API on Base mainnet ($0.001 USDC per call), not operated by Hazard",
+  "url": "https://vibesprings.net/api/price/base-gas",
+  "extractedParameters": {
+    "schema": "gas_price"
+  },
+  "witnessAddresses": [
+    "0x244897572368eadf65bfbc5aec98d8e5443a9072"
+  ],
+  "proofDigest": "0xf3ec3d1b0b9a34725a0501d5fe02efc24e98d8c5c3a9a770e8dfa340ba597df9",
+  "onchainProof": {
+    "claimInfo": {
+      "context": "{\"extractedParameters\":{\"schema\":\"gas_price\"},\"providerHash\":\"0x3eeb9753c7872a6fed67529e1c39dbb0653059c7c3de2f5adc680fed2f7ca993\"}",
+      "parameters": "{\"body\":\"\",\"headers\":{\"User-Agent\":\"reclaim/0.0.1\",\"accept\":\"application/json\"},\"method\":\"GET\",\"responseMatches\":[{\"type\":\"regex\",\"value\":\"\\\"type\\\":\\\"(?<schema>[^\\\"]+)\\\"\"}],\"responseRedactions\":[],\"url\":\"https://vibesprings.net/api/price/base-gas\"}",
+      "provider": "http"
+    },
+    "signedClaim": {
+      "claim": {
+        "epoch": 1,
+        "identifier": "0xf550325e2a684e6aa244efb9e258b542033a5004aa19feb32dccd3cb0dd39e31",
+        "owner": "0xaa3b22112793154f5a6f8c14e0e8bcace42fb7ee",
+        "timestampS": 1796516126
+      },
+      "signatures": [
+        "0xd927e55e93596addfa90c7d4859f6f79bf1184b9a4cb17bf9fff7a9e18a1440966bfa5a442e1c7c7980b8777b6b648c1f28ae10601f32f97cf35da83d2c116a81c"
+      ]
+    }
+  }
+}
